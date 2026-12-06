@@ -58,7 +58,7 @@
 		"@vitejs/plugin-vue": "^6.0.10",
 		"@vue/tsconfig": "^0.9.1",
 		"nanoid": "^6.0.2",
-		"vue-i18n": "^11.4.16"
+		"vue-i18n": "^11.4.22"
 	},
 	"devDependencies": {
 		"@hey-api/openapi-ts": "0.99.0",
