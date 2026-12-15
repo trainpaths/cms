@@ -12,13 +12,19 @@ export function useConfiguredLabel() {
 		te(key) && (!te(key, SOURCE_LANG) || t(key, {}, { locale: SOURCE_LANG }) === fallback) ? t(key) : fallback
 }
 
-/** Site config fields, groups and preset entries: `siteConfig.fields.<key>`, `.groups.<key>`, `.entries.<group>.<key>`. */
+/**
+ * Site config fields, groups and preset entries: `siteConfig.fields.<key>`, `.groups.<key>`, `.entries.<group>.<key>`;
+ * footer variants: `footers.<key>.label`, `footers.<key>.fields.<field>`.
+ */
 export function useConfigLabels() {
 	const label = useConfiguredLabel()
 	return {
 		field: (key: string, fallback: string) => label(`siteConfig.fields.${key}`, fallback),
 		group: (key: string, fallback: string) => label(`siteConfig.groups.${key}`, fallback),
 		entry: (group: string, key: string, fallback: string) => label(`siteConfig.entries.${group}.${key}`, fallback),
+		/** Footer variants and their fields (instance config `footers`): `footers.<key>.label`, `.fields.<field>`. */
+		footer: (key: string, fallback: string) => label(`footers.${key}.label`, fallback),
+		footerField: (key: string, field: string, fallback: string) => label(`footers.${key}.fields.${field}`, fallback),
 	}
 }
 

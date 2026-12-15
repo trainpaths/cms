@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import SettingsSection from './SettingsSection.vue'
+import PageFooterSettings from './PageFooterSettings.vue'
 import { Badge, Button, TagInput } from '@trainpaths/nb-ui'
 import { META_DESCRIPTION_MAX, META_TITLE_MAX, TAG_MAX_LENGTH, TAGS_PER_PAGE, normalizeTag } from '../limits'
 import { documentTitle } from '../../../public/head'
@@ -78,6 +79,9 @@ function downloadJson() {
 			translations: store.pageTranslations,
 			tags: store.pageTags,
 			blocks: store.blocks,
+			kind: store.pageKind,
+			heroMediaId: store.pageHeroMediaId,
+			footer: store.pageFooter,
 		}),
 		pageExportFileName(store.pageSlug),
 	)
@@ -292,6 +296,7 @@ async function commitSlug() {
 				@update:model-value="store.updateTags"
 			/>
 		</SettingsSection>
+		<PageFooterSettings />
 		<SettingsSection :title="$t('admin.pages.export')">
 			<Button
 				variant="outline"

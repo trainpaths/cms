@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { nanoid } from 'nanoid'
-import { Button, FormField, Input, Loading, useToast, useUnsavedChanges } from '@trainpaths/nb-ui'
+import { Button, FormField, Input, Loading, Select, useToast, useUnsavedChanges } from '@trainpaths/nb-ui'
 import { useI18n } from 'vue-i18n'
 import UnsavedDialog from '../../components/UnsavedDialog.vue'
 import { useConfigLabels } from '../../i18n/siteConfigLabels'
@@ -20,25 +20,36 @@ import {
 import { emptyAddress } from '../../lib/siteConfig'
 import ConfigImageField from '../../components/ConfigImageField.vue'
 import ConfigEntryRow from '../../components/config/ConfigEntryRow.vue'
+import FooterFields from '../../components/config/FooterFields.vue'
 import { INPUT_TYPES, valuePlaceholder } from '../../components/config/fieldInput'
 import { useInstanceStore } from '../../stores/instance'
 import { useSiteConfigStore } from '../../stores/siteConfig'
+import { useMediaStore } from '../../stores/media'
 
 /**
  * The owner's site config, shaped by the instance config (`/api/public/instance` → siteConfig): fixed fields (firm
- * name...) and groups of entries (contact, socials...) the owner fills, adds, removes and reorders.
+ * name...) and groups of entries (contact, socials...) the owner fills, adds, removes and reorders; the footer
+ * variant of pages and of posts and each variant's site-wide content (instance config `footer.variants`).
  */
 const toast = useToast()
 const { t } = useI18n()
 const labels = useConfigLabels()
 const siteConfig = useSiteConfigStore()
-const schema = computed(() => useInstanceStore().config.siteConfig)
+const instance = useInstanceStore()
+const schema = computed(() => instance.config.siteConfig)
+const footers = computed(() => instance.config.footers)
+const footerOptions = computed(() => footers.value.map((f) => ({ value: f.key, label: labels.footer(f.key, f.label) })))
+const footersWithFields = computed(() => footers.value.filter((f) => f.fields.length > 0))
+const media = useMediaStore()
 
 const fields = ref<Record<string, string>>({})
 const groups = ref<Record<string, ConfigEntryValue[]>>({})
 const logo = ref<MediaRef | null>(null)
 const icon = ref<MediaRef | null>(null)
 const shareImage = ref<MediaRef | null>(null)
+const footerPages = ref('')
+const footerPosts = ref('')
+const footerValues = ref<Record<string, Record<string, string>>>({})
 const loaded = ref(false)
 const loadFailed = ref(false)
 const saving = ref(false)
@@ -58,7 +69,21 @@ function snapshot(): string {
 		logo: logo.value?.id ?? null,
 		icon: icon.value?.id ?? null,
 		shareImage: shareImage.value?.id ?? null,
+		footer: footerBody(),
 	})
+}
+
+/** Footer as saved: trimmed, empty values left out (the API drops them too). */
+function footerBody() {
+	const values = Object.fromEntries(
+		Object.entries(footerValues.value)
+			.map(([variant, fields]) => [
+				variant,
+				Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)),
+			])
+			.filter(([, fields]) => Object.keys(fields as object).length > 0),
+	)
+	return { pages: footerPages.value, posts: footerPosts.value, values }
 }
 
 function apply(config: SiteConfig) {
@@ -80,6 +105,10 @@ function apply(config: SiteConfig) {
 	logo.value = config.logo ?? null
 	icon.value = config.icon ?? null
 	shareImage.value = config.shareImage ?? null
+	media.seed(config.footer.media)
+	footerPages.value = config.footer.pages
+	footerPosts.value = config.footer.posts
+	footerValues.value = Object.fromEntries(footers.value.map((f) => [f.key, { ...config.footer.values[f.key] }]))
 	saved.value = snapshot()
 }
 
@@ -160,6 +189,7 @@ async function save(): Promise<boolean> {
 				logoMediaId: logo.value?.id ?? null,
 				iconMediaId: icon.value?.id ?? null,
 				shareImageMediaId: shareImage.value?.id ?? null,
+				footer: footerBody(),
 			},
 		})
 		apply(config)
@@ -307,6 +337,54 @@ onBeforeRouteLeave(() => unsaved.confirmLeave())
 					>
 						{{ $t('admin.config.addCustom') }}
 					</button>
+				</div>
+			</section>
+
+			<section
+				v-if="footers.length > 1 || footersWithFields.length"
+				class="flex flex-col gap-16 rounded-lg border border-gray-200 bg-white p-16 shadow-xs"
+				data-testid="config-footer"
+			>
+				<div>
+					<h2 class="m-0 text-base font-semibold text-gray-900">{{ $t('admin.footer.title') }}</h2>
+					<p class="m-0 mt-2 text-xs text-gray-500">{{ $t('admin.footer.configHint') }}</p>
+				</div>
+				<div
+					v-if="footers.length > 1"
+					class="grid grid-cols-1 gap-16 md:grid-cols-2"
+				>
+					<FormField :label="$t('admin.footer.pages')">
+						<Select
+							v-model="footerPages"
+							:options="footerOptions"
+							data-testid="config-footer-pages"
+						/>
+					</FormField>
+					<FormField :label="$t('admin.footer.posts')">
+						<Select
+							v-model="footerPosts"
+							:options="footerOptions"
+							data-testid="config-footer-posts"
+						/>
+					</FormField>
+				</div>
+				<div
+					v-for="variant in footersWithFields"
+					:key="variant.key"
+					class="flex flex-col gap-12 border-t border-gray-100 pt-16"
+				>
+					<h3
+						v-if="footers.length > 1"
+						class="m-0 text-sm font-semibold text-gray-900"
+					>
+						{{ labels.footer(variant.key, variant.label) }}
+					</h3>
+					<FooterFields
+						v-model="footerValues[variant.key]!"
+						:variant="variant"
+						:test-id="`config-footer-${variant.key}`"
+						@error="errorMessage = $event"
+					/>
 				</div>
 			</section>
 

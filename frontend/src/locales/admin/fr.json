@@ -278,6 +278,21 @@
 			"name": "Nom",
 			"alt": "Texte alternatif",
 			"altPlaceholder": "Décrivez l’image…"
+		},
+		"footer": {
+			"title": "Pied de page",
+			"configHint": "Le pied de page des pages et des articles, et le contenu de chaque pied de page. Chaque page ou article peut en choisir un autre dans ses réglages.",
+			"pages": "Pages",
+			"posts": "Articles",
+			"variant": "Pied de page",
+			"siteDefault": "Par défaut du site ({name})",
+			"overrideHint": "Les champs vides reprennent le contenu de la configuration.",
+			"empty": "Vide",
+			"yes": "Oui",
+			"no": "Non",
+			"siteValue": "Par défaut du site ({value})",
+			"siteImage": "Image du site",
+			"useSiteImage": "Utiliser l'image du site"
 		}
 	},
 	"editor": {

@@ -278,6 +278,21 @@
 			"name": "Nome",
 			"alt": "Testo alternativo",
 			"altPlaceholder": "Descrivi l’immagine…"
+		},
+		"footer": {
+			"title": "Piè di pagina",
+			"configHint": "Il piè di pagina di pagine e articoli e il contenuto di ciascuno. Singole pagine e articoli possono sceglierne un altro nelle loro impostazioni.",
+			"pages": "Pagine",
+			"posts": "Articoli",
+			"variant": "Piè di pagina",
+			"siteDefault": "Predefinito del sito ({name})",
+			"overrideHint": "I campi vuoti usano il contenuto della configurazione.",
+			"empty": "Vuoto",
+			"yes": "Sì",
+			"no": "No",
+			"siteValue": "Predefinito del sito ({value})",
+			"siteImage": "Immagine del sito",
+			"useSiteImage": "Usa l'immagine del sito"
 		}
 	},
 	"editor": {

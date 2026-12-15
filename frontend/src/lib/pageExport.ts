@@ -1,5 +1,5 @@
 import type { ImportPageRequest } from '../api/types.gen'
-import type { BlockInstance, PageKind, PageTextTranslation } from './web-editor/core/types'
+import type { BlockInstance, PageFooter, PageKind, PageTextTranslation } from './web-editor/core/types'
 
 /**
  * Page export file: one page's content as JSON, to keep a copy or move it to another page/site.
@@ -10,7 +10,8 @@ export const PAGE_EXPORT_FORMAT = 'cms-page'
 /**
  * 2: + `translations` (title/meta per language; block translations ride inside `blocks` in both). 1 still imports.
  * Translation source hashes (`translationSources`, `translations[code].sources`) and a post's `kind` + `heroMediaId`
- * need no new version: an API that doesn't know them ignores them (a post then imports as a page).
+ * and the `footer` (choice + overrides; keys this site lacks are dropped) need no new version: an API that doesn't know
+ * them ignores them (a post then imports as a page).
  */
 export const PAGE_EXPORT_VERSION = 2
 
@@ -24,6 +25,7 @@ export interface PageExportContent {
 	blocks: BlockInstance[]
 	kind?: PageKind
 	heroMediaId?: string | null
+	footer?: PageFooter
 }
 
 export interface PageExport {
@@ -34,7 +36,7 @@ export interface PageExport {
 }
 
 export function toPageExport(page: PageExportContent, now = new Date()): PageExport {
-	const { title, slug, metaTitle, metaDescription, translations, tags, blocks, kind, heroMediaId } = page
+	const { title, slug, metaTitle, metaDescription, translations, tags, blocks, kind, heroMediaId, footer } = page
 	return {
 		format: PAGE_EXPORT_FORMAT,
 		version: PAGE_EXPORT_VERSION,
@@ -48,6 +50,7 @@ export function toPageExport(page: PageExportContent, now = new Date()): PageExp
 			tags: [...tags],
 			blocks,
 			...(kind === 'post' && { kind, heroMediaId: heroMediaId || null }),
+			...(footer && (footer.variant || Object.keys(footer.values).length > 0) && { footer }),
 		},
 	}
 }
@@ -103,6 +106,8 @@ export function parsePageExport(text: string): ImportPageRequest {
 			kind: 'post' as const,
 			heroMediaId: typeof page.heroMediaId === 'string' && page.heroMediaId ? page.heroMediaId : null,
 		}),
+		// shape checked by the API
+		...(isObject(page.footer) && { footer: page.footer as PageFooter }),
 	}
 }
 

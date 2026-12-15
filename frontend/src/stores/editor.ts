@@ -6,6 +6,7 @@ import type {
 	BlockInstance,
 	BlockContext,
 	PageDetail,
+	PageFooter,
 	PageKind,
 	PageStatus,
 	PageTextTranslation,
@@ -54,6 +55,8 @@ export const useEditorStore = defineStore('editor', () => {
 	const pageKind = ref<PageKind>('page')
 	/** Post hero image (media id), part of the content like the title; not in the undo history. */
 	const pageHeroMediaId = ref<string | null>(null)
+	/** Footer choice (`''` = the site's default for the kind) and overrides; content, not in the undo history. */
+	const pageFooter = ref<PageFooter>({ variant: '', values: {} })
 	const loading = ref(false)
 	const selectedBlockId = ref<string | null>(null)
 	const isMobile = useIsMobile()
@@ -86,6 +89,7 @@ export const useEditorStore = defineStore('editor', () => {
 			pageTranslations.value,
 			blocks.value,
 			pageHeroMediaId.value,
+			pageFooter.value,
 		])
 	}
 	const savedContent = ref('')
@@ -367,6 +371,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageTags.value = page.tags
 		pageKind.value = page.kind ?? 'page'
 		pageHeroMediaId.value = page.heroMediaId || null
+		pageFooter.value = page.footer ?? { variant: '', values: {} }
 		blocks.value = page.blocks
 		selectedBlockId.value = null
 		changeCount.value = 0
@@ -428,6 +433,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageTags.value = []
 		pageKind.value = 'page'
 		pageHeroMediaId.value = null
+		pageFooter.value = { variant: '', values: {} }
 		blocks.value = []
 		selectedBlockId.value = null
 		changeCount.value = 0
@@ -445,6 +451,13 @@ export const useEditorStore = defineStore('editor', () => {
 	/** Post hero (null removes it): a content change like typing, counted towards autosave. */
 	function setHeroMedia(id: string | null): void {
 		pageHeroMediaId.value = id
+		changeCount.value++
+		if (changeCount.value >= autosaveThreshold.value && pageId.value) void savePage()
+	}
+
+	/** Footer choice + overrides (replaced whole): a content change like the hero. */
+	function setFooter(footer: PageFooter): void {
+		pageFooter.value = footer
 		changeCount.value++
 		if (changeCount.value >= autosaveThreshold.value && pageId.value) void savePage()
 	}
@@ -481,6 +494,7 @@ export const useEditorStore = defineStore('editor', () => {
 						...(translations !== savedTranslations && { translations: JSON.parse(translations) }),
 						// "" removes it
 						...(pageKind.value === 'post' && { heroMediaId: pageHeroMediaId.value ?? '' }),
+						footer: pageFooter.value,
 					}
 					const { data: page } = await putApiPagesById({ path: { id }, body: content })
 					usePagesStore().applySaved(page, content)
@@ -596,6 +610,8 @@ export const useEditorStore = defineStore('editor', () => {
 		pageEditable,
 		pageKind,
 		pageHeroMediaId,
+		pageFooter,
+		setFooter,
 		offers,
 		setHeroMedia,
 		pageTags,

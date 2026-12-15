@@ -278,6 +278,21 @@
 			"name": "Name",
 			"alt": "Alternativtext",
 			"altPlaceholder": "Bild beschreiben…"
+		},
+		"footer": {
+			"title": "Fusszeile",
+			"configHint": "Welche Fusszeile Seiten und Beiträge zeigen, und der Inhalt jeder Fusszeile. Einzelne Seiten und Beiträge können in ihren Einstellungen eine andere wählen.",
+			"pages": "Seiten",
+			"posts": "Beiträge",
+			"variant": "Fusszeile",
+			"siteDefault": "Standard der Website ({name})",
+			"overrideHint": "Leere Felder übernehmen den Inhalt aus der Konfiguration.",
+			"empty": "Leer",
+			"yes": "Ja",
+			"no": "Nein",
+			"siteValue": "Standard der Website ({value})",
+			"siteImage": "Bild der Website",
+			"useSiteImage": "Bild der Website verwenden"
 		}
 	},
 	"editor": {

@@ -52,6 +52,14 @@ describe('page export', () => {
 		expect(() => parsePageExport(text)).toThrow(message)
 	})
 
+	it('carries a chosen footer and leaves the default one out', () => {
+		const footer = { variant: 'slim', values: { rich: { text: 'Hi' } } }
+		expect(parsePageExport(JSON.stringify(toPageExport({ ...page, footer })))).toMatchObject({ footer })
+		const plain = toPageExport({ ...page, footer: { variant: '', values: {} } })
+		expect(plain.page).not.toHaveProperty('footer')
+		expect(parsePageExport(JSON.stringify(plain))).not.toHaveProperty('footer')
+	})
+
 	it('names the file after the slug', () => {
 		expect(pageExportFileName('about')).toBe('about.json')
 		expect(pageExportFileName('')).toBe('page.json')

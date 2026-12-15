@@ -278,6 +278,21 @@
 			"name": "Name",
 			"alt": "Alt text",
 			"altPlaceholder": "Describe the image…"
+		},
+		"footer": {
+			"title": "Footer",
+			"configHint": "Which footer pages and posts show, and the content of each footer. Single pages and posts can choose another one in their settings.",
+			"pages": "Pages",
+			"posts": "Posts",
+			"variant": "Footer",
+			"siteDefault": "Site default ({name})",
+			"overrideHint": "Empty fields use the content from Configuration.",
+			"empty": "Empty",
+			"yes": "Yes",
+			"no": "No",
+			"siteValue": "Site default ({value})",
+			"siteImage": "Site image",
+			"useSiteImage": "Use the site image"
 		}
 	},
 	"editor": {
