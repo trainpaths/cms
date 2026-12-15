@@ -2,7 +2,6 @@
 import { ref, computed } from 'vue'
 import { getRegisteredBlockTypes, getBlockType, createBlockInstance } from '../core/blockRegistry'
 import { useEditorStore } from '../../../stores/editor'
-import { useInstanceStore } from '../../../stores/instance'
 import type { BlockCategory, BlockType } from '../core/types'
 import { useBlockDrag } from '../composables/useBlockDrag'
 import { scrollBlockIntoView } from './scrollBlockIntoView'
@@ -26,8 +25,7 @@ function toggleCategory(id: string) {
 	expanded.value[id] = !expanded.value[id]
 }
 
-const instance = useInstanceStore()
-const allBlocks = computed(() => getRegisteredBlockTypes().filter((bt) => instance.isOffered(bt.name)))
+const allBlocks = computed(() => getRegisteredBlockTypes().filter((bt) => store.offers(bt.name)))
 
 function filteredBlocks(categoryId: BlockCategory): BlockType[] {
 	return allBlocks.value.filter((block) => {

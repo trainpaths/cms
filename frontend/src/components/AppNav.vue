@@ -22,6 +22,7 @@ const open = ref(false)
 const items: { to: string; label: string; icon: IconName }[] = [
 	{ to: '/admin', label: 'admin.nav.dashboard', icon: 'masonry' },
 	{ to: '/admin/pages', label: 'admin.nav.pages', icon: 'file' },
+	{ to: '/admin/posts', label: 'admin.nav.posts', icon: 'edit' },
 	{ to: '/admin/menus', label: 'admin.nav.menus', icon: 'list-tree' },
 	{ to: '/admin/media', label: 'admin.nav.media', icon: 'image' },
 	{ to: '/admin/configuration', label: 'admin.nav.configuration', icon: 'settings' },

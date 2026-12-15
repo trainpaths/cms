@@ -4,6 +4,7 @@
 			"label": "Admin",
 			"dashboard": "Dashboard",
 			"pages": "Pages",
+			"posts": "Posts",
 			"menus": "Menus",
 			"media": "Media",
 			"configuration": "Configuration",
@@ -142,6 +143,13 @@
 			"liveAt": "Live at /{slug}",
 			"draftHint": "Draft: only staff can see it",
 			"tags": "Tags"
+		},
+		"posts": {
+			"all": "All posts",
+			"new": "+ New Post",
+			"titlePlaceholder": "Post title...",
+			"empty": "No posts yet.",
+			"emptyHint": "Write the first post: a hero image, text and tags."
 		},
 		"pageExport": {
 			"invalidJson": "The file is not valid JSON.",
@@ -427,6 +435,10 @@
 			"done": "{n} field translated by DeepL, please review | {n} fields translated by DeepL, please review",
 			"nothing": "Nothing to translate",
 			"failed": "Translation failed"
+		},
+		"post": {
+			"addHero": "Add a hero image",
+			"removeHero": "Remove"
 		},
 		"posts": {
 			"tags": "Tags",

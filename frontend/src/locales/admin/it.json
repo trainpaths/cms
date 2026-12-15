@@ -4,6 +4,7 @@
 			"label": "Amministrazione",
 			"dashboard": "Panoramica",
 			"pages": "Pagine",
+			"posts": "Articoli",
 			"menus": "Menu",
 			"media": "Media",
 			"configuration": "Configurazione",
@@ -142,6 +143,13 @@
 			"liveAt": "Online su /{slug}",
 			"draftHint": "Bozza: visibile solo al personale",
 			"tags": "Tag"
+		},
+		"posts": {
+			"all": "Tutti gli articoli",
+			"new": "+ Nuovo articolo",
+			"titlePlaceholder": "Titolo dell’articolo…",
+			"empty": "Ancora nessun articolo.",
+			"emptyHint": "Scrivi il primo articolo: immagine principale, testo e tag."
 		},
 		"pageExport": {
 			"invalidJson": "Il file non è un JSON valido.",
@@ -427,6 +435,10 @@
 			"done": "{n} campo tradotto da DeepL, da verificare | {n} campi tradotti da DeepL, da verificare",
 			"nothing": "Niente da tradurre",
 			"failed": "Traduzione non riuscita"
+		},
+		"post": {
+			"addHero": "Aggiungi un’immagine principale",
+			"removeHero": "Rimuovi"
 		},
 		"posts": {
 			"tags": "Tag",

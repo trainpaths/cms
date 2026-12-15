@@ -6,6 +6,7 @@ import type {
 	BlockInstance,
 	BlockContext,
 	PageDetail,
+	PageKind,
 	PageStatus,
 	PageTextTranslation,
 	TranslationValue,
@@ -17,9 +18,13 @@ import { ApiError, errorMessage as describe } from '../api-error'
 import { useMediaStore } from './media'
 import { usePagesStore } from './pages'
 import { useTagsStore } from './tags'
+import { useInstanceStore } from './instance'
 import { useIsMobile } from '../lib/web-editor/composables/useIsMobile'
 
 type PageField = 'title' | 'metaTitle' | 'metaDescription'
+
+/** What a post's text may be made of (its layout around them is fixed: PostContent). */
+export const POST_BLOCKS = ['paragraph', 'heading', 'list', 'list-item', 'image', 'link']
 
 interface HistoryEntry {
 	blocks: BlockInstance[]
@@ -45,6 +50,10 @@ export const useEditorStore = defineStore('editor', () => {
 	const pageLocked = ref(false)
 	const pageEditable = ref(true)
 	const pageTags = ref<string[]>([])
+	/** `post`: fixed post layout, a hero image, only text blocks (`POST_BLOCKS`). Set on create, never changes. */
+	const pageKind = ref<PageKind>('page')
+	/** Post hero image (media id), part of the content like the title; not in the undo history. */
+	const pageHeroMediaId = ref<string | null>(null)
 	const loading = ref(false)
 	const selectedBlockId = ref<string | null>(null)
 	const isMobile = useIsMobile()
@@ -76,6 +85,7 @@ export const useEditorStore = defineStore('editor', () => {
 			pageMetaDescription.value,
 			pageTranslations.value,
 			blocks.value,
+			pageHeroMediaId.value,
 		])
 	}
 	const savedContent = ref('')
@@ -355,6 +365,8 @@ export const useEditorStore = defineStore('editor', () => {
 		pageLocked.value = page.locked
 		pageEditable.value = page.editable
 		pageTags.value = page.tags
+		pageKind.value = page.kind ?? 'page'
+		pageHeroMediaId.value = page.heroMediaId || null
 		blocks.value = page.blocks
 		selectedBlockId.value = null
 		changeCount.value = 0
@@ -414,6 +426,8 @@ export const useEditorStore = defineStore('editor', () => {
 		pageLocked.value = false
 		pageEditable.value = true
 		pageTags.value = []
+		pageKind.value = 'page'
+		pageHeroMediaId.value = null
 		blocks.value = []
 		selectedBlockId.value = null
 		changeCount.value = 0
@@ -427,6 +441,18 @@ export const useEditorStore = defineStore('editor', () => {
 	// older snapshot can never overwrite a newer one.
 	let inFlight: Promise<void> | null = null
 	let saveQueued = false
+
+	/** Post hero (null removes it): a content change like typing, counted towards autosave. */
+	function setHeroMedia(id: string | null): void {
+		pageHeroMediaId.value = id
+		changeCount.value++
+		if (changeCount.value >= autosaveThreshold.value && pageId.value) void savePage()
+	}
+
+	/** Block types the inserters offer on this page: the instance's choice, and only text blocks in a post. */
+	function offers(name: string): boolean {
+		return useInstanceStore().isOffered(name) && (pageKind.value !== 'post' || POST_BLOCKS.includes(name))
+	}
 
 	/** Saves the working copy when it differs from the saved one. Never publishes. */
 	async function savePage(): Promise<void> {
@@ -453,6 +479,8 @@ export const useEditorStore = defineStore('editor', () => {
 						// stale translations would still show publicly (core/translatable.ts)
 						...(pageEditable.value && { blocks: pruneTranslations(cloneBlocks(blocks.value)) }),
 						...(translations !== savedTranslations && { translations: JSON.parse(translations) }),
+						// "" removes it
+						...(pageKind.value === 'post' && { heroMediaId: pageHeroMediaId.value ?? '' }),
 					}
 					const { data: page } = await putApiPagesById({ path: { id }, body: content })
 					usePagesStore().applySaved(page, content)
@@ -566,6 +594,10 @@ export const useEditorStore = defineStore('editor', () => {
 		pageTemplate,
 		pageLocked,
 		pageEditable,
+		pageKind,
+		pageHeroMediaId,
+		offers,
+		setHeroMedia,
 		pageTags,
 		loading,
 		selectedBlockId,

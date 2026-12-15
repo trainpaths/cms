@@ -1,5 +1,5 @@
 import type { ImportPageRequest } from '../api/types.gen'
-import type { BlockInstance, PageTextTranslation } from './web-editor/core/types'
+import type { BlockInstance, PageKind, PageTextTranslation } from './web-editor/core/types'
 
 /**
  * Page export file: one page's content as JSON, to keep a copy or move it to another page/site.
@@ -9,8 +9,8 @@ import type { BlockInstance, PageTextTranslation } from './web-editor/core/types
 export const PAGE_EXPORT_FORMAT = 'cms-page'
 /**
  * 2: + `translations` (title/meta per language; block translations ride inside `blocks` in both). 1 still imports.
- * Translation source hashes (`translationSources`, `translations[code].sources`) need no new version: an API that
- * doesn't know them ignores them.
+ * Translation source hashes (`translationSources`, `translations[code].sources`) and a post's `kind` + `heroMediaId`
+ * need no new version: an API that doesn't know them ignores them (a post then imports as a page).
  */
 export const PAGE_EXPORT_VERSION = 2
 
@@ -22,6 +22,8 @@ export interface PageExportContent {
 	translations: Record<string, PageTextTranslation>
 	tags: string[]
 	blocks: BlockInstance[]
+	kind?: PageKind
+	heroMediaId?: string | null
 }
 
 export interface PageExport {
@@ -32,12 +34,21 @@ export interface PageExport {
 }
 
 export function toPageExport(page: PageExportContent, now = new Date()): PageExport {
-	const { title, slug, metaTitle, metaDescription, translations, tags, blocks } = page
+	const { title, slug, metaTitle, metaDescription, translations, tags, blocks, kind, heroMediaId } = page
 	return {
 		format: PAGE_EXPORT_FORMAT,
 		version: PAGE_EXPORT_VERSION,
 		exportedAt: now.toISOString(),
-		page: { title, slug, metaTitle, metaDescription, translations, tags: [...tags], blocks },
+		page: {
+			title,
+			slug,
+			metaTitle,
+			metaDescription,
+			translations,
+			tags: [...tags],
+			blocks,
+			...(kind === 'post' && { kind, heroMediaId: heroMediaId || null }),
+		},
 	}
 }
 
@@ -87,6 +98,10 @@ export function parsePageExport(text: string): ImportPageRequest {
 		// v1: none; shape checked by the API
 		...(isObject(page.translations) && {
 			translations: page.translations as Record<string, PageTextTranslation>,
+		}),
+		...(page.kind === 'post' && {
+			kind: 'post' as const,
+			heroMediaId: typeof page.heroMediaId === 'string' && page.heroMediaId ? page.heroMediaId : null,
 		}),
 	}
 }

@@ -2,17 +2,15 @@
 import { computed } from 'vue'
 import { getRegisteredBlockTypes, getBlockType, createBlockInstance } from '../core/blockRegistry'
 import { useEditorStore } from '../../../stores/editor'
-import { useInstanceStore } from '../../../stores/instance'
 import { useBlockLabels } from '../../../i18n/siteConfigLabels'
 
 const props = defineProps<{ parentId?: string }>()
 const store = useEditorStore()
 
-const instance = useInstanceStore()
 const blockLabels = useBlockLabels()
 
 const blockTypes = computed(() => {
-	const all = getRegisteredBlockTypes().filter((bt) => instance.isOffered(bt.name))
+	const all = getRegisteredBlockTypes().filter((bt) => store.offers(bt.name))
 	if (!props.parentId) return all
 
 	const parentBlock = store.findBlockById(props.parentId)

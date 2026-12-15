@@ -4,6 +4,7 @@
 			"label": "Administration",
 			"dashboard": "Tableau de bord",
 			"pages": "Pages",
+			"posts": "Articles",
 			"menus": "Menus",
 			"media": "Médias",
 			"configuration": "Configuration",
@@ -142,6 +143,13 @@
 			"liveAt": "En ligne sur /{slug}",
 			"draftHint": "Brouillon : visible uniquement par le personnel",
 			"tags": "Tags"
+		},
+		"posts": {
+			"all": "Tous les articles",
+			"new": "+ Nouvel article",
+			"titlePlaceholder": "Titre de l’article…",
+			"empty": "Aucun article pour l’instant.",
+			"emptyHint": "Écrivez le premier article : image principale, texte et tags."
 		},
 		"pageExport": {
 			"invalidJson": "Le fichier n’est pas un JSON valide.",
@@ -427,6 +435,10 @@
 			"done": "{n} champ traduit par DeepL, à vérifier | {n} champs traduits par DeepL, à vérifier",
 			"nothing": "Rien à traduire",
 			"failed": "La traduction a échoué"
+		},
+		"post": {
+			"addHero": "Ajouter une image principale",
+			"removeHero": "Retirer"
 		},
 		"posts": {
 			"tags": "Tags",

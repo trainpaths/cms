@@ -2,6 +2,7 @@
 import { I18nT } from 'vue-i18n'
 import { watch, onMounted, onUnmounted } from 'vue'
 import BlockList from './BlockList.vue'
+import PostHeroEdit from './PostHeroEdit.vue'
 import EditorHeader from './EditorHeader.vue'
 import EditorLayout from './EditorLayout.vue'
 import { useEditorStore } from '../../../stores/editor'
@@ -9,6 +10,7 @@ import { useKeyboardNav } from '../composables/useKeyboardNav'
 import { CloseButton, Loading } from '@trainpaths/nb-ui'
 import { registerAllBlocks } from '../core/blockTypes'
 import { DEFAULT_LANGUAGE, languageLabel } from '../../../i18n/languages'
+import type { PageKind } from '../core/types'
 
 const props = defineProps<{
 	pageId: string
@@ -19,7 +21,8 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-	back: []
+	/** the page's kind: the host returns to its list (pages or posts) */
+	back: [kind: PageKind]
 }>()
 
 // editor-only (public views use core/blockViews.ts); idempotent
@@ -37,8 +40,9 @@ watch(
 
 async function handleBack() {
 	if (store.isDirty) await store.savePage()
+	const kind = store.pageKind
 	store.closePage()
-	emit('back')
+	emit('back', kind)
 }
 
 onUnmounted(() => {
@@ -100,6 +104,8 @@ watch(
 			>
 				{{ $t('editor.translations.canvasHint', { language: languageLabel(store.editLang) }) }}
 			</p>
+			<!-- post: hero above the text (the rest of the post layout is fixed) -->
+			<PostHeroEdit v-if="store.pageEditable && store.pageKind === 'post'" />
 			<BlockList
 				v-if="store.pageEditable"
 				:blocks="store.blocks"
