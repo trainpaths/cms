@@ -145,9 +145,16 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, ILogger<M
 	/// Resolves every <c>mediaId</c> attribute in the tree to a <see cref="MediaRef"/>.
 	/// Unknown or deleted ids are simply absent; the frontend renders nothing for them.
 	/// </summary>
-	public static async Task<List<MediaRef>> ResolveRefsAsync(AppDbContext db, List<Block> blocks, CancellationToken ct)
+	public static Task<List<MediaRef>> ResolveRefsAsync(AppDbContext db, List<Block> blocks, CancellationToken ct) =>
+		ResolveRefsAsync(db, blocks, null, ct);
+
+	/// <param name="hero">a post's hero image, resolved with the blocks' media</param>
+	public static async Task<List<MediaRef>> ResolveRefsAsync(AppDbContext db, List<Block> blocks, Guid? hero,
+		CancellationToken ct)
 	{
 		var ids = CollectIds(blocks);
+		if (hero is { } heroId)
+			ids.Add(heroId);
 		if (ids.Count == 0)
 			return [];
 

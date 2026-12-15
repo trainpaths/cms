@@ -54,7 +54,10 @@ PublicPagesController  /api/public/pages     [AllowAnonymous], rate limit "pages
   GET    /{slug}?lang=         → PublicPage (published only, the live snapshot) | 404
 PublicStateController  /api/public/state     [AllowAnonymous], rate limit "pages"
   GET    / | /{slug} (?lang=)  → PublicStateResponse(page? (published, null when unknown/draft/no slug), menu? (main),
-                                 config) — menu + config from PublicCache; the public shell, data-refresh, dev SSR
+                                 config, posts) — menu + config + posts from PublicCache; the public shell, data-refresh, dev SSR
+PublicPostsController  /api/public/posts     [AllowAnonymous], rate limit "pages"
+  GET    /?lang=&tag=&limit=   → PublicPostSummary[] (published posts, newest first; tag repeatable = any of; limit
+                                 1-100 else 400) — from PublicCache; the editor's posts block
 TagsController         /api/tags             [Authorize(StaffOnly)], rate limit "pages"
   GET    /                     → TagUsage[] (name, pageCount; most used first)
 ```
@@ -74,6 +77,10 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   `LiveTitle` (menus, footer links); `GetPublishedByIdsAsync(ids, codes)` returns every language from one query.
   `HasUnpublishedChanges` (stored) = published && working ≠ snapshot (`MatchesSnapshot`: block JSON + translations),
   recomputed when content or status is written. Tests that publish via the DB must set `PublishedTitle`/`PublishedBlocks`.
+- Posts (ARCHITECTURE.md → Posts): `Page.Kind` (`PageKind` Page|Post, string, set on create/import/duplicate only),
+  `HeroMediaId`/`PublishedHeroMediaId` (snapshot like the title; `MatchesSnapshot` compares it; media refs include it;
+  pages reject a hero). `PageService.GetPublishedPostsAsync(codes)` → `PublicPostSummary` per language (two queries:
+  live posts with string_agg tags, heroes); `PageUpdate.PostsChanged` → `PagesController` calls `Refresh()`.
 - `Models/Pages/Page.cs` (entity, `PageStatus` Draft|Published stored as string, `BlockCount` = `PageService.CountBlocks`
   of `Blocks`, set on every blocks write + by the seeder, so `GET /api/pages` never reads `Blocks`), `Models/Pages/Block.cs`
   (recursive: `Id`, `Name`, `Dictionary<string, JsonElement> Attributes`, `Translations?` (code → attributes, omitted

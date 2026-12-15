@@ -61,6 +61,14 @@ const router = createRouter({
 			meta: staffOnly,
 		},
 		{
+			// posts: the same list, for pages of kind post (they open in the same editor)
+			path: '/admin/posts',
+			name: 'admin-posts',
+			component: () => import('../views/admin/Pages.vue'),
+			props: { kind: 'post' },
+			meta: staffOnly,
+		},
+		{
 			path: '/admin/pages/:id',
 			name: 'admin-page-editor',
 			component: () => import('../views/admin/PageEditor.vue'),

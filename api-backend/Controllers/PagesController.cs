@@ -65,7 +65,7 @@ public class PagesController(PageService pages, IRenderQueue render) : Controlle
 		var result = await pages.UpdateAsync(id, req, CurrentUserId, ct);
 		if (result.Error is not null)
 			return ToProblem(result);
-		var (page, statusChanged, liveChanged, liveRenamed) = result.Value!;
+		var (page, statusChanged, liveChanged, liveRenamed, postsChanged) = result.Value!;
 		if (statusChanged)
 		{
 			// menus + footer links on every page resolve published pages only: re-render all quietly, other pages
@@ -78,7 +78,12 @@ public class PagesController(PageService pages, IRenderQueue render) : Controlle
 			// published changes / new slug; saves of the working copy render nothing. A new live title/slug shows in
 			// menus + footer links on every page: re-render all quietly, other pages marked right away.
 			render.Page(id);
-			if (liveRenamed) render.Refresh();
+			if (liveRenamed || postsChanged) render.Refresh();
+		}
+		else if (postsChanged)
+		{
+			// tags of a published post: post lists on every page show them
+			render.Refresh();
 		}
 		return Ok(page);
 	}

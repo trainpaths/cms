@@ -59,9 +59,11 @@ export interface BlockContext {
 // API shapes come straight from the generated client (exact contract, see api-backend/CLAUDE.md).
 export type {
 	PageStatus,
+	PageKind,
 	PageSummary,
 	PageDetail,
 	PublicPage,
+	PublicPostSummary,
 	PageTextTranslation,
 	MediaRef,
 	MediaItem,

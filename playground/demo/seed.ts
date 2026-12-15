@@ -213,6 +213,8 @@ export function seedPage(): PageDetail {
 		metaTitle: 'Websites built from blocks',
 		metaDescription: 'A demo of the block editor: edit, view and publish a page.',
 		translations: structuredClone(translations),
+		kind: 'page',
+		heroMediaId: null,
 	}
 }
 

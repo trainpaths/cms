@@ -12,6 +12,6 @@ const router = useRouter()
 		:page-id="id"
 		public-base=""
 		:preview-path="`/admin/pages/${id}/preview`"
-		@back="router.push({ name: 'admin-pages' })"
+		@back="(kind) => router.push({ name: kind === 'post' ? 'admin-posts' : 'admin-pages' })"
 	/>
 </template>

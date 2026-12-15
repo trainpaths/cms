@@ -39,6 +39,7 @@ async function fetchState(pathname: string): Promise<PublicState> {
 		page: fetched?.page ?? null,
 		menu: fetched?.menu ?? null,
 		config: fetched?.config ?? null,
+		posts: fetched?.posts ?? [],
 		baseUrl: location.origin,
 		lang,
 	}

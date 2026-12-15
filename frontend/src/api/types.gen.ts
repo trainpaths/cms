@@ -124,6 +124,7 @@ export type CreatePageRequest = {
     title: string;
     slug?: string | null;
     blocks?: Array<Block> | null;
+    kind?: PageKind | null;
 };
 
 export type FooterLink = {
@@ -145,6 +146,8 @@ export type ImportPageRequest = {
     translations?: {
         [key: string]: PageTextTranslation;
     } | null;
+    kind?: PageKind | null;
+    heroMediaId?: string | null;
 };
 
 export type ImportPageResult = {
@@ -216,7 +219,11 @@ export type PageDetail = {
     translations: {
         [key: string]: PageTextTranslation;
     };
+    kind: PageKind;
+    heroMediaId?: string | null;
 };
+
+export type PageKind = 'page' | 'post';
 
 export type PageStatus = 'draft' | 'published';
 
@@ -232,6 +239,7 @@ export type PageSummary = {
     publishedAt?: string | null;
     hasUnpublishedChanges: boolean;
     locked: boolean;
+    kind: PageKind;
 };
 
 export type PageTextSources = {
@@ -277,12 +285,25 @@ export type PublicPage = {
     template?: string | null;
     metaTitle: string;
     metaDescription: string;
+    kind: PageKind;
+    heroMediaId?: string | null;
+    tags: Array<string>;
+};
+
+export type PublicPostSummary = {
+    title: string;
+    slug: string;
+    hero?: MediaRef | null;
+    description: string;
+    tags: Array<string>;
+    publishedAt?: string | null;
 };
 
 export type PublicStateResponse = {
     page?: PublicPage | null;
     menu?: PublicMenu | null;
     config: SiteConfigResponse;
+    posts: Array<PublicPostSummary>;
 };
 
 export type RegisterRequest = {
@@ -373,6 +394,7 @@ export type UpdatePageRequest = {
     translations?: {
         [key: string]: PageTextTranslation;
     } | null;
+    heroMediaId?: string | null;
 };
 
 export type UpdateProfileRequest = {
@@ -1069,6 +1091,26 @@ export type GetApiPublicPagesBySlugResponses = {
 };
 
 export type GetApiPublicPagesBySlugResponse = GetApiPublicPagesBySlugResponses[keyof GetApiPublicPagesBySlugResponses];
+
+export type GetApiPublicPostsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        lang?: string;
+        tag?: Array<string>;
+        limit?: number;
+    };
+    url: '/api/public/posts';
+};
+
+export type GetApiPublicPostsResponses = {
+    /**
+     * OK
+     */
+    200: Array<PublicPostSummary>;
+};
+
+export type GetApiPublicPostsResponse = GetApiPublicPostsResponses[keyof GetApiPublicPostsResponses];
 
 export type GetApiPublicSiteConfigData = {
     body?: never;

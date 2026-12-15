@@ -31,7 +31,8 @@
 		},
 		"adminBar": {
 			"admin": "Amministrazione"
-		}
+		},
+		"postTags": "Tag"
 	},
 	"screens": {
 		"login": {

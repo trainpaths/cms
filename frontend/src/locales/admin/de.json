@@ -4,6 +4,7 @@
 			"label": "Verwaltung",
 			"dashboard": "Übersicht",
 			"pages": "Seiten",
+			"posts": "Beiträge",
 			"menus": "Menüs",
 			"media": "Medien",
 			"configuration": "Konfiguration",
@@ -142,6 +143,13 @@
 			"liveAt": "Online unter /{slug}",
 			"draftHint": "Entwurf: nur für Mitarbeitende sichtbar",
 			"tags": "Tags"
+		},
+		"posts": {
+			"all": "Alle Beiträge",
+			"new": "+ Neuer Beitrag",
+			"titlePlaceholder": "Titel des Beitrags…",
+			"empty": "Noch keine Beiträge.",
+			"emptyHint": "Schreiben Sie den ersten Beitrag: Titelbild, Text und Tags."
 		},
 		"pageExport": {
 			"invalidJson": "Die Datei ist kein gültiges JSON.",
@@ -427,6 +435,18 @@
 			"done": "{n} Feld von DeepL übersetzt, bitte prüfen | {n} Felder von DeepL übersetzt, bitte prüfen",
 			"nothing": "Nichts zu übersetzen",
 			"failed": "Übersetzung fehlgeschlagen"
+		},
+		"post": {
+			"addHero": "Titelbild hinzufügen",
+			"removeHero": "Entfernen"
+		},
+		"posts": {
+			"tags": "Tags",
+			"tagsPlaceholder": "news, events",
+			"limit": "Anzahl Beiträge (0 = alle)",
+			"hint": "Zeigt veröffentlichte Beiträge, die neusten zuerst, mit einem dieser Tags (leer = alle).",
+			"empty": "Noch keine veröffentlichten Beiträge mit diesen Tags.",
+			"loading": "Beiträge werden geladen…"
 		}
 	},
 	"blocks": {
@@ -457,6 +477,10 @@
 		"paragraph": {
 			"title": "Absatz",
 			"description": "Einen Textabsatz hinzufügen"
+		},
+		"posts": {
+			"title": "Beiträge",
+			"description": "Karten der veröffentlichten Beiträge, nach Tags gefiltert"
 		}
 	}
 }

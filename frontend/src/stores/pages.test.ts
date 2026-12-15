@@ -23,6 +23,8 @@ const detail = (): PageDetail => ({
 	metaTitle: '',
 	metaDescription: '',
 	translations: {},
+	kind: 'page',
+	heroMediaId: null,
 })
 
 const summary = (patch: Partial<PageSummary> = {}): PageSummary => ({
@@ -37,6 +39,7 @@ const summary = (patch: Partial<PageSummary> = {}): PageSummary => ({
 	publishedAt: null,
 	hasUnpublishedChanges: false,
 	locked: false,
+	kind: 'page',
 	...patch,
 })
 

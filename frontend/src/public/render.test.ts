@@ -38,6 +38,8 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 		template: null,
 		metaTitle: '',
 		metaDescription: '',
+		kind: 'page',
+		tags: [],
 		media: [{ id: 'm1', url: '/api/public/media/m1.png', alt: 'Team' }],
 		blocks: [
 			block('heading', { text: 'Hello', level: 2 }),
@@ -68,6 +70,7 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 		updatedAt: null,
 		footerLinks: [{ title: 'Legal', slug: 'legal' }],
 	},
+	posts: [],
 	...overrides,
 })
 
@@ -358,5 +361,52 @@ describe('languages (localized site: en-US default + de-CH, it-CH, fr-CH)', () =
 		expect(safeRedirect('/de')).toBe('/')
 		expect(safeRedirect('/de/admin')).toBeNull()
 		expect(safeRedirect('/fr/login')).toBeNull()
+	})
+})
+
+describe('posts', () => {
+	const post = (slug: string, tags: string[], publishedAt = '2026-03-01T12:00:00Z') => ({
+		title: `Post ${slug}`,
+		slug,
+		hero: { id: `h-${slug}`, url: `/api/public/media/h-${slug}.png`, alt: `Hero ${slug}` },
+		description: `About ${slug}`,
+		tags,
+		publishedAt,
+	})
+
+	it('renders a post with the post layout: hero, title, date, tags, text', async () => {
+		const page = {
+			...state().page!,
+			title: 'Our news',
+			kind: 'post' as const,
+			heroMediaId: 'm1',
+			tags: ['news'],
+			publishedAt: '2026-03-01T23:30:00Z',
+		}
+		const { html } = await render(state({ page }))
+		expect(html).toContain('data-testid="post"')
+		expect(html).toContain('data-testid="post-hero"')
+		expect(html).toContain('src="/api/public/media/m1.png"')
+		expect(html).toContain('Our news')
+		// UTC date: the server and every visitor agree
+		expect(html).toContain('March 1, 2026')
+		expect(html).toContain('>news</li>')
+		expect(html).toContain('We build things.')
+	})
+
+	it('posts block lists the published posts filtered by tags and limit', async () => {
+		const page = {
+			...state().page!,
+			blocks: [block('posts', { tags: 'News, events', limit: 2 })],
+		}
+		const posts = [post('a', ['news']), post('b', ['other']), post('c', ['events']), post('d', ['news'])]
+		const { html } = await render(state({ page, posts }))
+		expect(html).toContain('href="/a"')
+		expect(html).toContain('href="/c"')
+		expect(html).not.toContain('href="/b"')
+		// limit 2
+		expect(html).not.toContain('href="/d"')
+		expect(html).toContain('Hero a')
+		expect(html).toContain('About c')
 	})
 })

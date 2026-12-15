@@ -14,11 +14,14 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 		template: null,
 		metaTitle: '',
 		metaDescription: '',
+		kind: 'page',
+		tags: [],
 		media: [],
 		blocks: [],
 	},
 	menu: { handle: 'main', items: [{ label: 'Contact', slug: 'contact', url: null, children: [] }] },
 	config: null,
+	posts: [],
 	...overrides,
 })
 

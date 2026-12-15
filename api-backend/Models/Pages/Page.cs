@@ -12,6 +12,17 @@ public enum PageStatus
 }
 
 /// <summary>
+/// <c>post</c>: a page with the fixed post layout (hero image, title, date, tags, text) that the site's post lists show.
+/// Same slug namespace, draft/live, tags and translations as any page; set on create, never changed.
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<PageKind>))]
+public enum PageKind
+{
+	[JsonStringEnumMemberName("page")] Page,
+	[JsonStringEnumMemberName("post")] Post,
+}
+
+/// <summary>
 /// A CMS page: metadata in columns, the block tree in a single <c>jsonb</c> column.
 /// Two copies of the content (title, meta, blocks): the working copy the editor saves, and the <c>Published*</c>
 /// snapshot that publishing copies it into. The public site only ever reads the snapshot, at <c>/{Slug}</c> (slug and
@@ -24,6 +35,7 @@ public class Page
 	public required string Title { get; set; }
 	public required string Slug { get; set; }
 	public PageStatus Status { get; set; } = PageStatus.Draft;
+	public PageKind Kind { get; set; } = PageKind.Page;
 
 	/// <summary>Browser-tab / search title, shown as "{MetaTitle} - {firm name}"; empty = the firm name alone.</summary>
 	public string MetaTitle { get; set; } = "";
@@ -36,6 +48,8 @@ public class Page
 	/// <summary>Blocks at all depths; kept in sync with <see cref="Blocks"/> so lists don't read the tree.</summary>
 	public int BlockCount { get; set; }
 	public List<PageTag> PageTags { get; set; } = new();
+	/// <summary>Post hero image (media id, working copy); null = none. Pages never have one.</summary>
+	public Guid? HeroMediaId { get; set; }
 
 	/// <summary>Live copy of <see cref="Title"/>; null = never published. Kept on unpublish.</summary>
 	public string? PublishedTitle { get; set; }
@@ -43,6 +57,7 @@ public class Page
 	public string PublishedMetaDescription { get; set; } = "";
 	public List<Block>? PublishedBlocks { get; set; }
 	public Dictionary<string, PageTextTranslation> PublishedTranslations { get; set; } = new();
+	public Guid? PublishedHeroMediaId { get; set; }
 	/// <summary>Published and the working copy differs from the snapshot; kept on every write so lists don't compare trees.</summary>
 	public bool HasUnpublishedChanges { get; set; }
 

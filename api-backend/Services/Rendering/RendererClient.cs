@@ -10,8 +10,9 @@ namespace api_backend.Services.Rendering;
 /// <see cref="Page"/> null = a customer screen (<see cref="PublicScreens"/> slug) or the not-found page.
 /// <see cref="Lang"/> = language code the page renders in (URL prefix unless the default).
 /// </summary>
+/// <param name="Posts">every published post (newest first): post lists on any page render from it</param>
 public record RenderState(string Slug, PublicPage? Page, PublicMenu? Menu, SiteConfigResponse? Config, string BaseUrl,
-	string Lang);
+	string Lang, List<PublicPostSummary> Posts);
 
 public record RenderResult(string Html, string Version);
 

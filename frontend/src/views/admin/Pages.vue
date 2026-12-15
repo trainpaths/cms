@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onBeforeUnmount, onMounted } from 'vue'
+import { computed, ref, onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '../../i18n'
@@ -11,7 +11,7 @@ import {
 	postApiPagesByIdDuplicate,
 	postApiPagesImport,
 } from '../../api/sdk.gen'
-import { errorMessage as describe, type PageSummary } from '../../lib/web-editor'
+import { errorMessage as describe, type PageKind, type PageSummary } from '../../lib/web-editor'
 import { usePagesStore } from '../../stores/pages'
 import { useTagsStore } from '../../stores/tags'
 import { usePageFilter } from '../../composables/usePageFilter'
@@ -21,8 +21,14 @@ import { PageExportError, pageExportFileName, parsePageExport, toPageExport } fr
 import { saveJson } from '../../lib/download'
 import ActionMenu, { type ActionItem } from '../../components/ActionMenu.vue'
 
+/** `post`: the posts list (same rows and actions, pages of kind post; "+ New Post" creates one). */
+const props = withDefaults(defineProps<{ kind?: PageKind }>(), { kind: 'page' })
+
 const router = useRouter()
 const { t } = useI18n()
+// list-specific wording: admin.posts.* on the posts list, admin.pages.* else
+const label = (key: string, named?: Record<string, unknown>) =>
+	t(`admin.${props.kind === 'post' ? 'posts' : 'pages'}.${key}`, named ?? {})
 const format = useFormat()
 
 // cached list renders at once; load() refreshes it in the background
@@ -31,7 +37,8 @@ const errorMessage = ref<string | null>(null)
 const newPageTitle = ref('')
 const showNewPageInput = ref(false)
 const tagsStore = useTagsStore()
-const { search, tag, status, sort, active: filtering, filtered, reset } = usePageFilter(() => pages.items)
+const ownItems = computed(() => pages.items.filter((p) => (p.kind ?? 'page') === props.kind))
+const { search, tag, status, sort, active: filtering, filtered, reset } = usePageFilter(() => ownItems.value)
 const editing = ref<PageSummary | null>(null)
 const { confirm } = useConfirm()
 const { toast } = useToast()
@@ -51,7 +58,7 @@ async function handleCreatePage() {
 	const title = newPageTitle.value.trim()
 	if (!title) return
 	try {
-		const { data: page } = await postApiPages({ body: { title } })
+		const { data: page } = await postApiPages({ body: { title, kind: props.kind } })
 		pages.add(page)
 		await router.push({ name: 'admin-page-editor', params: { id: page.id } })
 	} catch (err: unknown) {
@@ -180,15 +187,15 @@ async function handleDeletePage(page: PageSummary) {
 	</div>
 
 	<div class="mx-auto max-w-3xl px-16 py-24 font-sans">
-		<h1 class="m-0 text-2xl text-gray-900">{{ $t('admin.nav.pages') }}</h1>
+		<h1 class="m-0 text-2xl text-gray-900">{{ $t(kind === 'post' ? 'admin.nav.posts' : 'admin.nav.pages') }}</h1>
 		<div>
 			<div class="mb-12 flex items-center justify-between">
-				<h2 class="mb-0 text-lg">{{ $t('admin.pages.all') }}</h2>
+				<h2 class="mb-0 text-lg">{{ label('all') }}</h2>
 				<Button
 					bg="primary"
 					@click="showNewPageInput = true"
 				>
-					{{ $t('admin.pages.new') }}
+					{{ label('new') }}
 				</Button>
 			</div>
 			<div
@@ -220,7 +227,7 @@ async function handleDeletePage(page: PageSummary) {
 				<Input
 					v-model="newPageTitle"
 					class="flex-1"
-					:placeholder="$t('admin.pages.titlePlaceholder')"
+					:placeholder="label('titlePlaceholder')"
 					:aria-label="$t('admin.pages.titleLabel')"
 					@keydown.enter="handleCreatePage"
 					@keydown.escape="showNewPageInput = false"
@@ -244,7 +251,7 @@ async function handleDeletePage(page: PageSummary) {
 				</Button>
 			</div>
 			<PageFilters
-				v-if="pages.items.length"
+				v-if="ownItems.length"
 				v-model:search="search"
 				v-model:tag="tag"
 				v-model:status="status"
@@ -257,16 +264,16 @@ async function handleDeletePage(page: PageSummary) {
 				:label="$t('admin.pages.loading')"
 			/>
 			<EmptyState
-				v-else-if="pages.loaded && !pages.items.length"
-				:title="$t('admin.pages.empty')"
-				:description="$t('admin.pages.emptyHint')"
+				v-else-if="pages.loaded && !ownItems.length"
+				:title="label('empty')"
+				:description="label('emptyHint')"
 			>
 				<template #action>
 					<Button
 						bg="primary"
 						@click="showNewPageInput = true"
 					>
-						{{ $t('admin.pages.new') }}
+						{{ label('new') }}
 					</Button>
 				</template>
 			</EmptyState>

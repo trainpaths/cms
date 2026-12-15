@@ -176,17 +176,20 @@ public sealed class RenderWorker(
 				|| pages.Any(p => p.Status != PageStatus.Published || p.RenderedTitle != p.Title || p.RenderedSlug != p.Slug);
 		}
 
-		// main menu + site config per language (page titles in them are translated; the first miss loads all languages)
+		// main menu, site config and post list per language (page titles in them are translated; the first miss loads all
+		// languages)
 		var cache = services.GetRequiredService<PublicCache>();
 		var (menuService, siteConfig) = (services.GetRequiredService<MenuService>(), services.GetRequiredService<SiteConfigService>());
+		var pageService = services.GetRequiredService<PageService>();
 		var menus = new Dictionary<string, PublicMenu?>();
 		var configs = new Dictionary<string, SiteConfigResponse>();
+		var posts = new Dictionary<string, List<PublicPostSummary>>();
 		foreach (var code in codes)
 		{
 			menus[code] = await cache.MenuAsync(menuService, Menu.MainHandle, code, ct);
 			configs[code] = await cache.SiteConfigAsync(siteConfig, code, ct);
+			posts[code] = await cache.PostsAsync(pageService, code, ct);
 		}
-		var pageService = services.GetRequiredService<PageService>();
 		var baseUrl = options.Value.PublicBaseUrl.TrimEnd('/');
 
 		var stopwatch = Stopwatch.StartNew();
@@ -217,7 +220,7 @@ public sealed class RenderWorker(
 					try
 					{
 						result = await renderer.RenderAsync(
-							new RenderState(page.Slug, page, menus[code], configs[code], baseUrl, code), ct);
+							new RenderState(page.Slug, page, menus[code], configs[code], baseUrl, code, posts[code]), ct);
 					}
 					// Skip this page so the others still render. Its old row stays; it is stale, so the shell is
 					// served instead.
@@ -259,14 +262,14 @@ public sealed class RenderWorker(
 			foreach (var code in codes)
 			{
 				var result = await renderer.RenderAsync(
-					new RenderState("not-found", null, menus[code], configs[code], baseUrl, code), ct);
+					new RenderState("not-found", null, menus[code], configs[code], baseUrl, code, posts[code]), ct);
 				notFound[code] = result.Html;
 				version ??= result.Version; // default language's
 				// never served with public auth off (PublicHtmlController): don't render them either
 				if (cms.PublicAuth)
 					foreach (var path in PublicScreens.All)
 						screens[RenderedScreens.Key(code, path)] =
-							(await renderer.RenderAsync(new RenderState(path, null, menus[code], configs[code], baseUrl, code), ct)).Html;
+							(await renderer.RenderAsync(new RenderState(path, null, menus[code], configs[code], baseUrl, code, posts[code]), ct)).Html;
 			}
 			status.NotFoundHtml = notFound;
 			status.Screens = new RenderedScreens(screens, startedAt, version!);

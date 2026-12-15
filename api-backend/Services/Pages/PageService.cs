@@ -14,8 +14,10 @@ namespace api_backend.Services.Pages;
 /// What a write did to the public site. <see cref="StatusChanged"/>: published or unpublished.
 /// <see cref="LiveChanged"/>: the live page changed while staying published (publish changes, slug).
 /// <see cref="LiveRenamed"/>: its live title or slug changed (menus + footer links on every page show those).
+/// <see cref="PostsChanged"/>: a post list on any page may show it differently (a post published/unpublished, its live
+/// content, slug or tags changed while published).
 /// </summary>
-public record PageUpdate(PageSummary Page, bool StatusChanged, bool LiveChanged, bool LiveRenamed);
+public record PageUpdate(PageSummary Page, bool StatusChanged, bool LiveChanged, bool LiveRenamed, bool PostsChanged);
 
 /// <summary>
 /// Page CRUD, publish (working copy → live snapshot, <see cref="Page"/>), slug rules, block validation. Pages declared in the instance config (<see cref="CmsConfig"/>) can be
@@ -50,6 +52,8 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 	[GeneratedRegex("[^a-z0-9]+")]
 	private static partial Regex NonSlugChars();
 
+	private const string HeroOnPostsOnly = "Only posts have a hero image.";
+
 	/// <summary>Language code (primary subtag): keys of block and page translations.</summary>
 	[GeneratedRegex("^[a-z]{2,3}$")]
 	private static partial Regex LangCodePattern();
@@ -65,13 +69,13 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 			.Select(p => new
 			{
 				p.Id, p.Title, p.Slug, p.Status, p.BlockCount, p.CreatedAt, p.UpdatedAt, p.PublishedAt,
-				p.HasUnpublishedChanges,
+				p.HasUnpublishedChanges, p.Kind,
 				Tags = p.PageTags.Select(pt => pt.Tag.Name).OrderBy(n => n).ToList(),
 			})
 			.ToListAsync(ct);
 		// Locked after materializing: cms.Page(slug) isn't SQL
 		return pages.Select(p => new PageSummary(p.Id, p.Title, p.Slug, p.Status, p.Tags, p.BlockCount, p.CreatedAt,
-			p.UpdatedAt, p.PublishedAt, p.HasUnpublishedChanges, cms.Page(p.Slug) is { IsLocked: true })).ToList();
+			p.UpdatedAt, p.PublishedAt, p.HasUnpublishedChanges, cms.Page(p.Slug) is { IsLocked: true }, p.Kind)).ToList();
 	}
 
 	public async Task<PageDetail?> GetAsync(Guid id, CancellationToken ct)
@@ -88,6 +92,8 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 					Title = p.Title,
 					Slug = p.Slug,
 					Status = p.Status,
+					Kind = p.Kind,
+					HeroMediaId = p.HeroMediaId,
 					MetaTitle = p.MetaTitle,
 					MetaDescription = p.MetaDescription,
 					Blocks = p.Blocks,
@@ -107,13 +113,16 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		(joined ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal).ToList();
 
 	/// <summary>The live snapshot of a published page (never the working copy), all languages.</summary>
+	/// <param name="TagNames">live tags, space-separated (one string_agg column, not a second query)</param>
 	public record LivePage(Guid Id, string Slug, string Title, string MetaTitle, string MetaDescription,
-		List<Block> Blocks, Dictionary<string, PageTextTranslation> Translations, DateTimeOffset? PublishedAt);
+		List<Block> Blocks, Dictionary<string, PageTextTranslation> Translations, DateTimeOffset? PublishedAt,
+		PageKind Kind = PageKind.Page, Guid? HeroMediaId = null, string TagNames = "");
 
 	private IQueryable<LivePage> Live(IQueryable<Page> pages) => pages
 		.Where(p => p.Status == PageStatus.Published)
 		.Select(p => new LivePage(p.Id, p.Slug, p.PublishedTitle!, p.PublishedMetaTitle, p.PublishedMetaDescription,
-			p.PublishedBlocks!, p.PublishedTranslations, p.PublishedAt));
+			p.PublishedBlocks!, p.PublishedTranslations, p.PublishedAt, p.Kind, p.PublishedHeroMediaId,
+			string.Join(" ", p.PageTags.Select(pt => pt.Tag.Name))));
 
 	/// <param name="lang">language code (unknown/null → default)</param>
 	public async Task<PublicPage?> GetPublishedBySlugAsync(string slug, string? lang, CancellationToken ct)
@@ -123,7 +132,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		return page is null
 			? null
 			: ToPublic(Localize(page, cms.Site.Lang.Resolve(lang), cms.Site.Lang.DefaultCode),
-				await MediaService.ResolveRefsAsync(db, page.Blocks, ct));
+				await MediaService.ResolveRefsAsync(db, page.Blocks, page.HeroMediaId, ct));
 	}
 
 	/// <summary>
@@ -134,7 +143,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		IReadOnlyCollection<Guid> ids, IReadOnlyList<string> codes, CancellationToken ct)
 	{
 		var list = await Live(db.Pages.AsNoTracking().Where(p => ids.Contains(p.Id))).ToListAsync(ct);
-		var mediaIds = list.SelectMany(p => MediaService.CollectIds(p.Blocks)).ToHashSet();
+		var mediaIds = list.SelectMany(MediaIds).ToHashSet();
 		var media = mediaIds.Count == 0
 			? new Dictionary<Guid, MediaRef>()
 			: await db.MediaAssets.AsNoTracking()
@@ -143,14 +152,59 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		var defaultCode = cms.Site.Lang.DefaultCode;
 		return list.ToDictionary(p => p.Id, p =>
 		{
-			var refs = MediaService.CollectIds(p.Blocks).Where(media.ContainsKey).Select(id => media[id]).ToList();
+			var refs = MediaIds(p).Where(media.ContainsKey).Select(id => media[id]).ToList();
 			return codes.ToDictionary(code => code, code => ToPublic(Localize(p, code, defaultCode), refs));
 		});
 	}
 
+	private static IEnumerable<Guid> MediaIds(LivePage page) =>
+		page.HeroMediaId is { } hero ? MediaService.CollectIds(page.Blocks).Append(hero) : MediaService.CollectIds(page.Blocks);
+
 	private PublicPage ToPublic(LivePage page, List<MediaRef> media) =>
 		new(page.Title, page.Slug, page.Blocks, media, page.PublishedAt, cms.Page(page.Slug)?.Template,
-			page.MetaTitle, page.MetaDescription);
+			page.MetaTitle, page.MetaDescription, page.Kind, page.HeroMediaId, SplitTags(page.TagNames));
+
+	/// <summary>
+	/// Every published post as cards show it, newest first, in each of <paramref name="codes"/>: one query for the
+	/// posts (with their live tags), one for the heroes. Description = meta description, else the first paragraph.
+	/// </summary>
+	public async Task<Dictionary<string, List<PublicPostSummary>>> GetPublishedPostsAsync(IReadOnlyList<string> codes,
+		CancellationToken ct)
+	{
+		// ordered before Live's projection: EF can't translate an order on the projected record
+		var posts = await Live(db.Pages.AsNoTracking().Where(p => p.Kind == PageKind.Post)
+				.OrderByDescending(p => p.PublishedAt).ThenBy(p => p.Slug))
+			.ToListAsync(ct);
+		var heroIds = posts.Where(p => p.HeroMediaId is not null).Select(p => p.HeroMediaId!.Value).ToHashSet();
+		var heroes = heroIds.Count == 0
+			? new Dictionary<Guid, MediaRef>()
+			: await db.MediaAssets.AsNoTracking()
+				.Where(m => heroIds.Contains(m.Id))
+				.ToDictionaryAsync(m => m.Id, MediaService.ToRef, ct);
+		var defaultCode = cms.Site.Lang.DefaultCode;
+		return codes.ToDictionary(code => code, code => posts.Select(post =>
+		{
+			var page = Localize(post, code, defaultCode);
+			var hero = page.HeroMediaId is { } id ? heroes.GetValueOrDefault(id) : null;
+			var description = page.MetaDescription.Length > 0 ? page.MetaDescription : FirstParagraph(page.Blocks);
+			return new PublicPostSummary(page.Title, page.Slug, hero, description, SplitTags(page.TagNames),
+				page.PublishedAt);
+		}).ToList());
+	}
+
+	/// <summary>Text of the first non-empty paragraph block, depth first; "" when there is none.</summary>
+	public static string FirstParagraph(List<Block> blocks)
+	{
+		foreach (var block in blocks)
+		{
+			if (block.Name == "paragraph" && block.Attributes.TryGetValue("text", out var text)
+				&& text.ValueKind == JsonValueKind.String && text.GetString()!.Trim() is { Length: > 0 } value)
+				return value;
+			if (FirstParagraph(block.InnerBlocks) is { Length: > 0 } inner)
+				return inner;
+		}
+		return "";
+	}
 
 	/// <summary>
 	/// <paramref name="page"/> in language <paramref name="code"/>: block attributes overlaid with that language's
@@ -217,6 +271,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		{
 			Title = title,
 			Slug = slug,
+			Kind = req.Kind ?? PageKind.Page,
 			Blocks = blocks,
 			BlockCount = CountBlocks(blocks),
 			CreatedById = staffId,
@@ -247,15 +302,22 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		var (translations, translationError) = NormalizeTranslations(req.Translations ?? []);
 		if (translationError is not null)
 			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, translationError);
+		var kind = req.Kind ?? PageKind.Page;
+		if (req.HeroMediaId is not null && kind != PageKind.Post)
+			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, HeroOnPostsOnly);
 
 		var detail = await CreateDraftAsync(title, string.IsNullOrWhiteSpace(req.Slug) ? title : req.Slug, req.Blocks,
-			req.MetaTitle?.Trim() ?? "", req.MetaDescription?.Trim() ?? "", translations, tagNames, staffId, ct);
+			req.MetaTitle?.Trim() ?? "", req.MetaDescription?.Trim() ?? "", translations, tagNames, kind, req.HeroMediaId,
+			staffId, ct);
 		var found = detail.Media.Select(m => m.Id).ToHashSet();
-		var missing = MediaService.CollectIds(req.Blocks).Where(id => !found.Contains(id)).ToList();
+		var referenced = MediaService.CollectIds(req.Blocks);
+		if (req.HeroMediaId is { } hero)
+			referenced.Add(hero);
+		var missing = referenced.Where(id => !found.Contains(id)).ToList();
 		return ServiceResult<ImportPageResult>.Ok(new ImportPageResult(detail, missing));
 	}
 
-	/// <summary>A draft copy: "{title} (copy)", a free variant of the slug, same blocks, meta, translations and tags.</summary>
+	/// <summary>A draft copy: "{title} (copy)", a free variant of the slug, same kind, blocks, hero, meta, translations and tags.</summary>
 	public async Task<ServiceResult<PageDetail>> DuplicateAsync(Guid id, Guid staffId, CancellationToken ct)
 	{
 		var source = await db.Pages.AsNoTracking()
@@ -269,18 +331,20 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		if (title.Length > MaxTitleLength)
 			title = page.Title[..(MaxTitleLength - 7)].TrimEnd() + " (copy)";
 		return ServiceResult<PageDetail>.Ok(await CreateDraftAsync(title, page.Slug, page.Blocks, page.MetaTitle,
-			page.MetaDescription, page.Translations, SplitTags(source.Tags), staffId, ct));
+			page.MetaDescription, page.Translations, SplitTags(source.Tags), page.Kind, page.HeroMediaId, staffId, ct));
 	}
 
 	/// <summary>Import + duplicate: inputs already validated; the slug is a free variant of <paramref name="slugSource"/>.</summary>
 	private async Task<PageDetail> CreateDraftAsync(string title, string slugSource, List<Block> blocks, string metaTitle,
-		string metaDescription, Dictionary<string, PageTextTranslation> translations, List<string> tagNames, Guid staffId,
-		CancellationToken ct)
+		string metaDescription, Dictionary<string, PageTextTranslation> translations, List<string> tagNames, PageKind kind,
+		Guid? heroMediaId, Guid staffId, CancellationToken ct)
 	{
 		var page = new Page
 		{
 			Title = title,
 			Slug = await UniqueSlugFromAsync(slugSource, ct),
+			Kind = kind,
+			HeroMediaId = heroMediaId,
 			Blocks = blocks,
 			Translations = translations,
 			BlockCount = CountBlocks(blocks),
@@ -354,9 +418,24 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 				return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, tagError);
 		}
 
+		// "" removes the hero
+		Guid? hero = null;
+		if (req.HeroMediaId is { } heroValue)
+		{
+			if (page.Kind != PageKind.Post)
+				return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, HeroOnPostsOnly);
+			if (heroValue.Length > 0)
+			{
+				if (!Guid.TryParse(heroValue, out var parsed))
+					return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, "Hero image must be a media id.");
+				hero = parsed;
+			}
+		}
+
 		var (wasPublished, oldLiveTitle, oldSlug) = (page.Status == PageStatus.Published, page.PublishedTitle, page.Slug);
 		var oldLiveTitles = LiveTitles(page.PublishedTranslations);
 		if (title is not null) page.Title = title;
+		if (req.HeroMediaId is not null) page.HeroMediaId = hero;
 		if (slug is not null) page.Slug = slug;
 		if (req.MetaTitle is not null) page.MetaTitle = req.MetaTitle.Trim();
 		if (req.MetaDescription is not null) page.MetaDescription = req.MetaDescription.Trim();
@@ -376,6 +455,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 			page.PublishedMetaDescription = page.MetaDescription;
 			page.PublishedBlocks = CloneBlocks(page.Blocks);
 			page.PublishedTranslations = new(page.Translations);
+			page.PublishedHeroMediaId = page.HeroMediaId;
 			page.Status = PageStatus.Published;
 			page.PublishedAt = DateTimeOffset.UtcNow;
 		}
@@ -386,7 +466,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		}
 
 		var contentSent = req.Title is not null || req.Blocks is not null || req.MetaTitle is not null
-			|| req.MetaDescription is not null || req.Translations is not null;
+			|| req.MetaDescription is not null || req.Translations is not null || req.HeroMediaId is not null;
 		if (contentSent || publish || unpublish)
 			page.HasUnpublishedChanges = page.Status == PageStatus.Published && !MatchesSnapshot(page);
 		if (contentSent || req.Slug is not null || publish || unpublish)
@@ -396,12 +476,14 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		}
 
 		var tagRemoved = false;
+		var tagsChanged = false;
 		if (tagNames is not null)
 		{
 			var removed = pageTags.Where(pt => !tagNames.Contains(pt.Tag.Name)).ToList();
 			db.PageTags.RemoveRange(removed);
 			tagRemoved = removed.Count > 0;
 			var added = tagNames.Where(n => pageTags.All(pt => pt.Tag.Name != n)).ToList();
+			tagsChanged = tagRemoved || added.Count > 0;
 			if (added.Count > 0)
 				foreach (var tag in await LoadOrCreateTagsAsync(added, ct))
 					db.PageTags.Add(new PageTag { PageId = page.Id, Tag = tag });
@@ -417,8 +499,11 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		// a translated title shows in other pages' menus/footers too
 		var liveRenamed = live && (page.PublishedTitle != oldLiveTitle || page.Slug != oldSlug
 			|| LiveTitles(page.PublishedTranslations) != oldLiveTitles);
-		return ServiceResult<PageUpdate>.Ok(new PageUpdate(ToSummary(page, tags), statusChanged,
-			live && (publish || page.Slug != oldSlug), liveRenamed));
+		var liveChanged = live && (publish || page.Slug != oldSlug);
+		// post cards show the live title, hero, description, slug and tags
+		var postsChanged = page.Kind == PageKind.Post && (statusChanged || liveChanged || (live && tagsChanged));
+		return ServiceResult<PageUpdate>.Ok(new PageUpdate(ToSummary(page, tags), statusChanged, liveChanged, liveRenamed,
+			postsChanged));
 	}
 
 	private static readonly JsonSerializerOptions BlockJson = new(JsonSerializerDefaults.Web);
@@ -432,6 +517,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 	/// </summary>
 	private static bool MatchesSnapshot(Page p) =>
 		p.PublishedBlocks is not null && p.Title == p.PublishedTitle && p.MetaTitle == p.PublishedMetaTitle
+		&& p.HeroMediaId == p.PublishedHeroMediaId
 		&& p.MetaDescription == p.PublishedMetaDescription
 		&& p.Translations.Count == p.PublishedTranslations.Count
 		&& p.Translations.All(t => p.PublishedTranslations.GetValueOrDefault(t.Key) == t.Value)
@@ -682,15 +768,15 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 
 	private PageSummary ToSummary(Page p, List<string> tags) =>
 		new(p.Id, p.Title, p.Slug, p.Status, tags, p.BlockCount, p.CreatedAt, p.UpdatedAt, p.PublishedAt,
-			p.HasUnpublishedChanges, cms.Page(p.Slug) is { IsLocked: true });
+			p.HasUnpublishedChanges, cms.Page(p.Slug) is { IsLocked: true }, p.Kind);
 
 	/// <param name="tags">sorted names (every caller knows them: no tags query)</param>
 	private async Task<PageDetail> ToDetailAsync(Page p, List<string> tags, CancellationToken ct)
 	{
 		var config = cms.Page(p.Slug);
 		return new(p.Id, p.Title, p.Slug, p.Status, tags,
-			p.Blocks, await MediaService.ResolveRefsAsync(db, p.Blocks, ct), p.CreatedAt, p.UpdatedAt, p.PublishedAt,
-			p.HasUnpublishedChanges, config?.Template, config?.IsLocked ?? false, config?.Editable ?? true, p.MetaTitle, p.MetaDescription,
-			p.Translations);
+			p.Blocks, await MediaService.ResolveRefsAsync(db, p.Blocks, p.HeroMediaId, ct), p.CreatedAt, p.UpdatedAt,
+			p.PublishedAt, p.HasUnpublishedChanges, config?.Template, config?.IsLocked ?? false, config?.Editable ?? true,
+			p.MetaTitle, p.MetaDescription, p.Translations, p.Kind, p.HeroMediaId);
 	}
 }
