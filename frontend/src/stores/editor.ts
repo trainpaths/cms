@@ -19,6 +19,7 @@ import { useMediaStore } from './media'
 import { usePagesStore } from './pages'
 import { useTagsStore } from './tags'
 import { useInstanceStore } from './instance'
+import { usePublicPostsStore } from './posts'
 import { useIsMobile } from '../lib/web-editor/composables/useIsMobile'
 
 type PageField = 'title' | 'metaTitle' | 'metaDescription'
@@ -386,6 +387,8 @@ export const useEditorStore = defineStore('editor', () => {
 	/** Shows the cached copy at once (if any), then the server copy unless the user already edited. */
 	async function loadPage(id: string): Promise<boolean> {
 		const seq = ++loadSeq
+		// before any block mounts: post lists fetch the current posts (published since the last page)
+		usePublicPostsStore().invalidate()
 		const pages = usePagesStore()
 		const cached = pages.cached(id)
 		if (cached) applyPage(cached)
