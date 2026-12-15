@@ -14,7 +14,7 @@ namespace api_backend.Tests.Integration;
 
 /// <summary>
 /// Real backups and restores (pg_dump / pg_restore / psql against the test container). Skipped without
-/// postgresql-client-18 on the PATH; CI installs it. Own class = own database: a restore replaces everything.
+/// postgresql-client-19 on the PATH; CI installs it. Own class = own database: a restore replaces everything.
 /// </summary>
 public class BackupRoundTripTests : IClassFixture<ApiFactory>
 {
@@ -32,7 +32,7 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 	[Fact]
 	public async Task BackupThenRestore_BringsBackDataAndMedia_KeepsSchedule_EndsSessions()
 	{
-		Assert.SkipUnless(BackupTestHelpers.PgToolsAvailable, "pg_dump not installed (postgresql-client-18)");
+		Assert.SkipUnless(BackupTestHelpers.PgToolsAvailable, "pg_dump not installed (postgresql-client-19)");
 		var admin = await BackupTestHelpers.CreateStaffTokenAsync(_factory, superAdmin: true);
 
 		// state A: a page with an image
@@ -92,7 +92,7 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 	[Fact]
 	public async Task Download_ThenUpload_StoresAnIdenticalArchive()
 	{
-		Assert.SkipUnless(BackupTestHelpers.PgToolsAvailable, "pg_dump not installed (postgresql-client-18)");
+		Assert.SkipUnless(BackupTestHelpers.PgToolsAvailable, "pg_dump not installed (postgresql-client-19)");
 		var admin = await BackupTestHelpers.CreateStaffTokenAsync(_factory, superAdmin: true);
 		var backup = (await (await Send(HttpMethod.Post, Base, admin)).Content.ReadFromJsonAsync<BackupInfo>(Ct))!;
 
@@ -113,7 +113,7 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 	[Fact]
 	public async Task ScheduledRun_CreatesAutoBackups_AndPrunesToRetention()
 	{
-		Assert.SkipUnless(BackupTestHelpers.PgToolsAvailable, "pg_dump not installed (postgresql-client-18)");
+		Assert.SkipUnless(BackupTestHelpers.PgToolsAvailable, "pg_dump not installed (postgresql-client-19)");
 		var now = DateTimeOffset.UtcNow;
 		using (var scope = _factory.Services.CreateScope())
 		{

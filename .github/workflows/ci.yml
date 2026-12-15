@@ -26,17 +26,17 @@ jobs:
           dotnet-version: "11.0.x"
 
       # BackupRoundTripTests run the real pg_dump / pg_restore / psql (skipped without them)
-      - name: Install PostgreSQL 18 client
+      - name: Install PostgreSQL 19 client
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
           sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
           . /etc/os-release
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
             | sudo tee /etc/apt/sources.list.d/pgdg.list
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client-18
-          # the runner ships older clients too; pg_dump must not be older than the server (18)
-          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
-          /usr/lib/postgresql/18/bin/pg_dump --version
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client-19
+          # the runner ships older clients too; pg_dump must not be older than the server (19)
+          echo /usr/lib/postgresql/19/bin >> "$GITHUB_PATH"
+          /usr/lib/postgresql/19/bin/pg_dump --version
 
       - name: Restore
         run: dotnet restore api-backend/Tests/Tests.csproj

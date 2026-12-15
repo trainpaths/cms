@@ -38,7 +38,7 @@ with no server (changes stay in your browser).
 | Frontend   | Vue 3 (`<script setup>`), TypeScript, Tailwind v4, Vite, vue-router, Pinia, [nb-ui](https://github.com/trainpaths/nb-ui) |
 | API client | hey-api, generated from the API's OpenAPI contract (both committed)                  |
 | Backend    | C# .NET 11, EF Core (migrations auto-apply on startup), JWT auth                     |
-| Database   | PostgreSQL 18 (page block trees in `jsonb`)                                          |
+| Database   | PostgreSQL 19 (page block trees in `jsonb`)                                          |
 | Media      | SeaweedFS (S3 API), streamed by the API                                              |
 | Serving    | nginx (admin SPA, `/api` proxy, pre-rendered public pages); Node renderer (Vue SSR)  |
 

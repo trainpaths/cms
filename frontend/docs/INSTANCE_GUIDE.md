@@ -294,7 +294,7 @@ paragraph. Link-preview image: the page's first image, else the share image from
   Docker creates a missing folder as root, so the starter adds a one-shot `backups-init` service (`busybox`,
   `chown 1654:1654 /backups`, api `depends_on` it with `service_completed_successfully`). Keep `backups` in
   `.gitignore` and `.dockerignore`. Copy archives off the server (download, or sync the folder). The api image
-  ships the PostgreSQL 18 client tools for this; with a managed Postgres the DB user must own the `public` schema.
+  ships the PostgreSQL 19 client tools for this; with a managed Postgres the DB user must own the `public` schema.
 
 ## Upgrading
 
@@ -307,6 +307,12 @@ paragraph. Link-preview image: the page's first image, else the share image from
 3. `pnpm build`; fix type errors (your overrides/blocks are checked against the new package source).
 4. Back up first (Profile → Backups → Back up now, then download it): the API applies its migrations on start, there
    is no downgrade, and an older CMS refuses to restore a newer backup.
+5. **New PostgreSQL major** (the release notes say so; 18 → 19 came with the move to .NET 11): an existing data volume
+   does not start under the new server. With the backup downloaded (step 4): set the `postgres` image and its volume
+   path in `compose.yaml` to the new major (`postgres:19-alpine`, `pgdata:/var/lib/postgresql/19/docker`;
+   `bump-cms` does not touch them), drop the old volume (`docker compose down`, `docker volume rm <project>_pgdata`),
+   `docker compose up -d --build`, sign in as the bootstrap super admin from `.env` and restore the backup
+   (Profile → Backups → upload it, then Restore; media comes back from the archive too).
 
 Changes to the block authoring API that need an edit in your blocks (released as minor versions):
 - **`useAttributeFallback` → `useBlockText`** (removed; see the release notes for the version): replace

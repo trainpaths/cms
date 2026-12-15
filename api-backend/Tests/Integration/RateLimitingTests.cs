@@ -17,7 +17,7 @@ namespace api_backend.Tests.Integration;
 
 public class RateLimitingTests : IAsyncLifetime
 {
-	private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine")
+	private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:19-alpine")
 		.WithDatabase("ratelimit_testdb")
 		.WithUsername("testuser")
 		.WithPassword("testpass")

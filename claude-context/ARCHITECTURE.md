@@ -91,7 +91,7 @@ single pages as JSON (`lib/pageExport.ts`, `POST /api/pages/import`, always a ne
 - **Where**: fixed container path (`Backup:Directory`); the instance's compose file decides the host side
   (`BACKUP_DIR` bind mount, default `./backups`; the one-shot `backups-init` service chowns it to the api's uid 1654,
   as Docker creates a missing folder as root). The app can't change its own mount, so the admin only shows it.
-- **Why the API runs pg_dump** (postgresql-client-18 in the image) instead of a DB-level or volume snapshot: works the
+- **Why the API runs pg_dump** (postgresql-client-19 in the image) instead of a DB-level or volume snapshot: works the
   same against a managed Postgres and any S3 store; blobs go through `IBlobStorage`, never SeaweedFS internals.
 - **Consistent backup**: a REPEATABLE READ transaction exports its snapshot (`pg_export_snapshot()`), reads the media
   keys and runs `pg_dump --snapshot=…` while open, so dump and key list are the same instant. A blob deleted before it's
