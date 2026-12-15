@@ -32,6 +32,7 @@ public class InstanceConfigTests(ApiFactory factory) : IClassFixture<ApiFactory>
 			"blocks": { "exclude": ["list"] },
 			"pageFields": [{ "key": "footer", "label": "Footer", "type": "select",
 				"options": [{ "value": "rich", "label": "Rich" }, { "value": "slim", "label": "Slim" }] }],
+			"editor": { "canvasWidth": 1280 },
 			"pages": [
 				{ "slug": "home", "title": "Home" },
 				{ "slug": "imprint", "title": "Imprint", "template": "imprint", "footer": true,
@@ -145,10 +146,13 @@ public class InstanceConfigTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		var instance = await client.GetFromJsonAsync<InstanceConfig>("/api/public/instance", Ct);
 		instance!.PublicAuth.Should().BeFalse();
 		instance.ExcludedBlocks.Should().Equal("list");
+		instance.EditorCanvasWidth.Should().Be(1280);
 
-		// the default test app has it on
+		// the default test app has it on, and the core column
 		using var defaultClient = factory.CreateCookielessClient();
-		(await defaultClient.GetFromJsonAsync<InstanceConfig>("/api/public/instance", Ct))!.PublicAuth.Should().BeTrue();
+		var defaults = await defaultClient.GetFromJsonAsync<InstanceConfig>("/api/public/instance", Ct);
+		defaults!.PublicAuth.Should().BeTrue();
+		defaults.EditorCanvasWidth.Should().BeNull();
 	}
 
 	[Fact]

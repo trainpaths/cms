@@ -1,11 +1,36 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import LeftSidebar from './LeftSidebar.vue'
 import BlockSettingsPanel from './BlockSettingsPanel.vue'
 import { useEditorStore } from '../../../stores/editor'
+import { useInstanceStore } from '../../../stores/instance'
 import { useSelection } from '../composables/useSelection'
+import { useIsMobile } from '../composables/useIsMobile'
 
 const store = useEditorStore()
 const { clear } = useSelection()
+const isMobile = useIsMobile()
+
+/*
+ * Canvas width. Default: the core page's reading column (max 768 like PageContent). With `editor.canvasWidth`
+ * (full-width sites): all the space between the sidebars, laid out at least that wide and zoomed down to fit, so
+ * container queries see the desktop width. Phones: no zoom (unusably small), the real width.
+ */
+const designWidth = computed(() => useInstanceStore().config.editorCanvasWidth ?? null)
+const mainEl = ref<HTMLElement | null>(null)
+const available = ref(0)
+let observer: ResizeObserver | null = null
+onMounted(() => {
+	if (!mainEl.value) return
+	observer = new ResizeObserver(() => (available.value = mainEl.value?.clientWidth ?? 0))
+	observer.observe(mainEl.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
+const zoomed = computed(() => {
+	if (!designWidth.value || isMobile.value || available.value === 0) return null
+	const width = Math.max(available.value, designWidth.value)
+	return { width, zoom: available.value / width }
+})
 
 function handleMainClick(e: MouseEvent) {
 	// root BlockList fills the canvas, so empty space isn't `main` itself any more
@@ -39,6 +64,7 @@ function handleMainClick(e: MouseEvent) {
 
 		<!-- .site-theme: the instance's site theme applies to the canvas (WYSIWYG); chrome in it uses the cms-* tokens -->
 		<main
+			ref="mainEl"
 			class="site-theme scrollbar-thin scrollbar-stable @container/canvas flex h-full min-w-320 flex-1 flex-col overflow-y-auto bg-white"
 			@click="handleMainClick"
 		>
@@ -52,7 +78,16 @@ function handleMainClick(e: MouseEvent) {
 			></div>
 			<!-- grow + flex: root BlockList fills the canvas, so any drop below the last block appends.
 				@container: blocks size by this column (same as the public <article>), not the window -->
-			<div class="@container mx-auto flex w-full max-w-3xl grow flex-col px-24 pt-48">
+			<div
+				class="@container flex grow flex-col pt-48"
+				:class="designWidth ? (zoomed ? 'shrink-0' : 'w-full') : 'mx-auto w-full max-w-3xl px-24'"
+				:style="
+					zoomed
+						? { width: `${zoomed.width}px`, zoom: zoomed.zoom, '--canvas-unzoom': 1 / zoomed.zoom }
+						: undefined
+				"
+				data-testid="editor-canvas-column"
+			>
 				<slot />
 			</div>
 		</main>

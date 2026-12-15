@@ -113,7 +113,7 @@ watch(
 			<!-- template-only page (instance config "editable": false): nothing to edit on the canvas -->
 			<div
 				v-else
-				class="font-cms m-auto max-w-400 rounded-lg border border-dashed border-gray-300 p-24 text-center text-sm text-gray-500"
+				class="font-cms m-auto max-w-400 rounded-lg border border-dashed border-gray-300 p-24 text-center text-sm text-gray-500 [zoom:var(--canvas-unzoom,1)]"
 				data-testid="template-page-notice"
 			>
 				<I18nT

@@ -148,6 +148,7 @@ public class CmsConfigLoaderTests
 	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "options": [{ "value": "x", "label": "X" }] }] }""", "*for type select only*")]
 	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "type": "video" }] }""", "*pageFields[0].type*")]
 	[InlineData("""{ "pages": [{ "slug": "p", "title": "P", "fields": { "nope": "x" } }] }""", "*pages[0] (p).fields: Unknown page field*")]
+	[InlineData("""{ "editor": { "canvasWidth": 100 } }""", "*editor.canvasWidth*")]
 	public void Parse_InvalidValues_ThrowWithTheProblem(string json, string message) =>
 		FluentActions.Invoking(() => CmsConfigLoader.Parse(json))
 			.Should().Throw<InvalidOperationException>().WithMessage(message);

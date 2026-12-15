@@ -164,6 +164,7 @@ export type InstanceConfig = {
     siteConfig: SiteConfigSchema;
     machineTranslation: boolean;
     pageFields: Array<PageFieldDef>;
+    editorCanvasWidth?: number | null;
 };
 
 export type LoginRequest = {

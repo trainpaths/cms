@@ -80,6 +80,18 @@
 				}
 			}
 		},
+		"editor": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"canvasWidth": {
+					"description": "For sites whose pages are full width (a PageContent override without the core reading column): the width in px the pages are designed for. The editor canvas then uses all the space between the sidebars and, when that is narrower, lays the page out at this width and scales it down, so blocks show their desktop layout while editing. Omitted: the core column (max 768px).",
+					"type": "integer",
+					"minimum": 320,
+					"maximum": 3840
+				}
+			}
+		},
 		"pages": {
 			"description": "Pages the CMS seeds, published: all on a fresh install, locked/template pages on every start when missing. Omitted: Home, Privacy Policy, Legal.",
 			"type": "array",

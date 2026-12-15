@@ -57,6 +57,7 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 	"theme": {                           // site palette (see Theme; set by cms() at build time: rebuild the frontend)
 		"colors": { "primary": "#0f766e", "accent": "#f59e0b", "light": "#f3f4f6" }
 	},
+	"editor": { "canvasWidth": 1280 },   // full-width pages: edit them at desktop width (see below)
 	"siteConfig": {                      // what the owner fills in under Configuration (see Site config)
 		"fields": [{ "key": "vatId", "label": "VAT ID" }],
 		"groups": [{                       // core socials (instagram, linkedin, facebook) replaced by this one
@@ -78,6 +79,12 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 	]
 }
 ```
+
+**Editor canvas**: by default the editor shows blocks in the core page's reading column (max 768px), as the core
+`PageContent` renders them. If your `PageContent` override renders full-width pages (blocks with their own
+containers), set `editor.canvasWidth` to the width your pages are designed for: the canvas then uses all the space
+between the sidebars and, when narrower, lays the page out at that width and zooms it down to fit, so container
+queries (`@md:`…) see the desktop width while editing. Phones edit at their real width.
 
 **Pages**: seeded published, all of them on a fresh install, locked/template pages again on every start when missing.
 - `template`: rendered by `src/templates/<template>.vue` (implies `locked`).
