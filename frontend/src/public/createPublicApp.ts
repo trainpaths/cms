@@ -6,6 +6,7 @@ import { createPublicRouter } from './router'
 import { usePublicPageStore } from './store'
 import { usePublicMenusStore } from '../stores/menus'
 import { useSiteConfigStore } from '../stores/siteConfig'
+import { usePublicPostsStore } from '../stores/posts'
 import type { PublicState } from './state'
 import { createCmsI18n, LANGUAGE_SWITCH, LANGUAGES, languageOf, rememberLanguage } from '../i18n'
 import { localePath } from './locale'
@@ -31,6 +32,7 @@ export function createPublicApp(
 	usePublicPageStore(pinia).set(state.slug, state.page, language.code)
 	usePublicMenusStore(pinia).menus = { main: state.menu }
 	if (state.config) useSiteConfigStore(pinia).set(state.config)
+	usePublicPostsStore(pinia).set(state.posts ?? [])
 
 	const router = createPublicRouter(history, pinia, i18n.global.t)
 	app.use(router)

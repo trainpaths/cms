@@ -1728,6 +1728,71 @@
         }
       }
     },
+    "/api/public/posts": {
+      "get": {
+        "tags": [
+          "PublicPosts"
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicPostSummary"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicPostSummary"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicPostSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/site-config": {
       "get": {
         "tags": [
@@ -2798,6 +2863,14 @@
               "$ref": "#/components/schemas/Block"
             },
             "nullable": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageKind"
+              }
+            ],
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -2870,6 +2943,19 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/PageTextTranslation"
             },
+            "nullable": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageKind"
+              }
+            ],
+            "nullable": true
+          },
+          "heroMediaId": {
+            "type": "string",
+            "format": "uuid",
             "nullable": true
           }
         },
@@ -3079,6 +3165,7 @@
           "editable",
           "hasUnpublishedChanges",
           "id",
+          "kind",
           "locked",
           "media",
           "metaDescription",
@@ -3164,9 +3251,28 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/PageTextTranslation"
             }
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageKind"
+              }
+            ]
+          },
+          "heroMediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false
+      },
+      "PageKind": {
+        "enum": [
+          "page",
+          "post"
+        ],
+        "type": "string"
       },
       "PageStatus": {
         "enum": [
@@ -3181,6 +3287,7 @@
           "createdAt",
           "hasUnpublishedChanges",
           "id",
+          "kind",
           "locked",
           "slug",
           "status",
@@ -3235,6 +3342,13 @@
           },
           "locked": {
             "type": "boolean"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageKind"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -3363,10 +3477,12 @@
       "PublicPage": {
         "required": [
           "blocks",
+          "kind",
           "media",
           "metaDescription",
           "metaTitle",
           "slug",
+          "tags",
           "title"
         ],
         "type": "object",
@@ -3403,13 +3519,72 @@
           },
           "metaDescription": {
             "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageKind"
+              }
+            ]
+          },
+          "heroMediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicPostSummary": {
+        "required": [
+          "description",
+          "slug",
+          "tags",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "hero": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              }
+            ],
+            "nullable": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
       },
       "PublicStateResponse": {
         "required": [
-          "config"
+          "config",
+          "posts"
         ],
         "type": "object",
         "properties": {
@@ -3435,6 +3610,12 @@
                 "$ref": "#/components/schemas/SiteConfigResponse"
               }
             ]
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPostSummary"
+            }
           }
         },
         "additionalProperties": false
@@ -3775,6 +3956,10 @@
               "$ref": "#/components/schemas/PageTextTranslation"
             },
             "nullable": true
+          },
+          "heroMediaId": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3905,6 +4090,9 @@
     },
     {
       "name": "PublicPages"
+    },
+    {
+      "name": "PublicPosts"
     },
     {
       "name": "PublicSiteConfig"

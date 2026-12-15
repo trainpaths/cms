@@ -2,13 +2,14 @@ using System.Collections.Concurrent;
 using api_backend.Models.Dto;
 using api_backend.Services.Cms;
 using api_backend.Services.Menus;
+using api_backend.Services.Pages;
 using api_backend.Services.Site;
 
 namespace api_backend.Services.Rendering;
 
 /// <summary>
-/// In-memory cache of what every public page shows around its body: resolved public menus (by handle) and the site
-/// config, per language code (page titles in them are translated; a miss loads every language at once). Hot on shell
+/// In-memory cache of what every public page shows around its body: resolved public menus (by handle), the site
+/// config and the published posts (post lists), per language code (page titles in them are translated; a miss loads every language at once). Hot on shell
 /// loads, <c>data-refresh</c> refetches and every render batch, but only changed by writes that
 /// already call <see cref="IRenderQueue.Refresh"/>/<see cref="IRenderQueue.All"/> (which invalidate it) or by the
 /// menus controller. Assumes one API instance, like <see cref="RenderStatus"/>.
@@ -42,6 +43,12 @@ public sealed class PublicCache(CmsConfig cms)
 	public async Task<SiteConfigResponse> SiteConfigAsync(SiteConfigService siteConfig, string code, CancellationToken ct) =>
 		(await GetAsync(code, c => $"config:{c}", async codes => (Dictionary<string, SiteConfigResponse>?)
 			await siteConfig.GetAsync(codes, ct)))!;
+
+	/// <summary>Every published post, newest first (post lists on any page).</summary>
+	/// <param name="code">a configured language code (<c>CmsSiteLang.Resolve</c>)</param>
+	public async Task<List<PublicPostSummary>> PostsAsync(PageService pages, string code, CancellationToken ct) =>
+		(await GetAsync(code, c => $"posts:{c}", async codes => (Dictionary<string, List<PublicPostSummary>>?)
+			await pages.GetPublishedPostsAsync(codes, ct)))!;
 
 	/// <summary>The entry of <paramref name="code"/>; a miss loads and stores every configured language.</summary>
 	private async Task<T?> GetAsync<T>(string code, Func<string, string> key,

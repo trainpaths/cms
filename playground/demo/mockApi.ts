@@ -111,6 +111,7 @@ export function createMockFetch(store: DemoStore, options: MockOptions): typeof 
 			publishedAt: p.publishedAt,
 			hasUnpublishedChanges: p.hasUnpublishedChanges,
 			locked: p.locked,
+			kind: 'page',
 		}
 	}
 
@@ -127,6 +128,9 @@ export function createMockFetch(store: DemoStore, options: MockOptions): typeof 
 			template: null,
 			metaTitle: text.metaTitle,
 			metaDescription: text.metaDescription,
+			kind: 'page',
+			heroMediaId: null,
+			tags: [...store.data.page.tags],
 		}
 	}
 
@@ -152,6 +156,8 @@ export function createMockFetch(store: DemoStore, options: MockOptions): typeof 
 		page: slug ? publicPage(slug, code) : null,
 		menu: menu(code),
 		config: structuredClone(SITE_CONFIG),
+		// the demo has one page and no posts
+		posts: [],
 	})
 
 	const pageOr404 = (id: string | undefined) => (id === store.data.page.id ? null : problem(404, 'Page not found.'))

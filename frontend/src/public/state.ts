@@ -1,4 +1,4 @@
-import type { PublicMenu, PublicPage, SiteConfig } from '../lib/web-editor'
+import type { PublicMenu, PublicPage, PublicPostSummary, SiteConfig } from '../lib/web-editor'
 
 /**
  * Everything one public page renders from. The API builds it (render worker → renderer `POST /render`),
@@ -12,6 +12,8 @@ export interface PublicState {
 	/** The `main` menu. */
 	menu: PublicMenu | null
 	config: SiteConfig | null
+	/** Every published post, newest first (post lists filter it). */
+	posts: PublicPostSummary[]
 	/** Absolute site origin for canonical/OG URLs, e.g. `https://example.com` (no trailing slash). */
 	baseUrl: string
 	/** Language code it renders in (`de`); URL prefix unless the default. */

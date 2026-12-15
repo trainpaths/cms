@@ -145,6 +145,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 				.HasDefaultValue("");
 			e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
 			e.HasIndex(x => x.Status);
+			// post lists: published posts newest first
+			e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16).HasDefaultValue(PageKind.Page);
+			e.HasIndex(x => new { x.Kind, x.Status, x.PublishedAt });
 
 			// Stored as jsonb through a value converter (JsonColumn below) instead of Npgsql dynamic JSON,
 			// so the InMemory test provider still works.

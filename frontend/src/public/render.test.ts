@@ -38,6 +38,8 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 		template: null,
 		metaTitle: '',
 		metaDescription: '',
+		kind: 'page',
+		tags: [],
 		media: [{ id: 'm1', url: '/api/public/media/m1.png', alt: 'Team' }],
 		blocks: [
 			block('heading', { text: 'Hello', level: 2 }),
@@ -68,6 +70,7 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 		updatedAt: null,
 		footerLinks: [{ title: 'Legal', slug: 'legal' }],
 	},
+	posts: [],
 	...overrides,
 })
 

@@ -71,8 +71,8 @@ export function devSsr(apiTarget) {
 						() => null,
 					)
 				try {
-					// page + main menu + site config in one call (screens: no page, only with public auth)
-					const state = /** @type {{ page?: unknown, menu?: unknown, config?: unknown } | null} */ (
+					// page + main menu + site config + posts in one call (screens: no page, only with public auth)
+					const state = /** @type {{ page?: unknown, menu?: unknown, config?: unknown, posts?: unknown[] } | null} */ (
 						await get(`/api/public/state${screen ? '' : `/${slug}`}?lang=${lang}`)
 					)
 					const screenOn = screen && !!(/** @type {{ publicAuth?: boolean } | null} */ (await get('/api/public/instance'))?.publicAuth)
@@ -81,7 +81,7 @@ export function devSsr(apiTarget) {
 					const cookie = /(?:^|;\s*)cms_lang=([^;]*)/.exec(req.headers.cookie ?? '')?.[1]
 					if (!prefix && codes.length > 1 && cookie && cookie !== defaultCode && codes.includes(cookie))
 						return redirect(302, rest ? `/${cookie}/${rest}` : `/${cookie}`)
-					const { page = null, menu = null, config = null } = state ?? {}
+					const { page = null, menu = null, config = null, posts = [] } = state ?? {}
 					const html = await readFile(resolve(server.config.root, 'public.html'), 'utf8')
 					const style = await inlineStylesheet(server)
 					// function replacer: CSS may contain `$&`
@@ -90,7 +90,7 @@ export function devSsr(apiTarget) {
 						/** @type {{ render: (state: unknown) => Promise<import('./template.js').Rendered> }} */ (
 							await server.ssrLoadModule('/src/entry-server.ts')
 						)
-					const rendered = await render({ slug, page, menu, config, baseUrl: `http://${req.headers.host}`, lang })
+					const rendered = await render({ slug, page, menu, config, posts, baseUrl: `http://${req.headers.host}`, lang })
 					res.setHeader('Content-Type', 'text/html; charset=utf-8')
 					res.end(splice(template, rendered))
 				} catch (err) {

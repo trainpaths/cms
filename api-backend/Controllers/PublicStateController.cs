@@ -13,8 +13,8 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace api_backend.Controllers;
 
 /// <summary>
-/// Everything the public client needs in one call: the page (when a slug is given), the main menu and the site
-/// config. Used by the client-rendered shell, the <c>data-refresh</c> refetch (no slug) and the dev SSR.
+/// Everything the public client needs in one call: the page (when a slug is given), the main menu, the site config and
+/// the published posts. Used by the client-rendered shell, the <c>data-refresh</c> refetch (no slug) and the dev SSR.
 /// </summary>
 [ApiController]
 [Route("api/public/state")]
@@ -32,6 +32,7 @@ public class PublicStateController(
 		var code = cms.Site.Lang.Resolve(lang);
 		var menu = await cache.MenuAsync(menus, Menu.MainHandle, code, ct);
 		var config = await cache.SiteConfigAsync(siteConfig, code, ct);
-		return Ok(new PublicStateResponse(page, menu, config));
+		var posts = await cache.PostsAsync(pages, code, ct);
+		return Ok(new PublicStateResponse(page, menu, config, posts));
 	}
 }
