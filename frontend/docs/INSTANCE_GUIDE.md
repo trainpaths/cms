@@ -67,10 +67,17 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 			]
 		}]
 	},
+	"footer": {                          // footer variants your SiteFooter renders (see Footers); omitted = the core one
+		"variants": [
+			{ "key": "rich", "label": "Rich", "fields": [{ "key": "image", "label": "Image", "type": "image" }] },
+			{ "key": "slim", "label": "Slim" }
+		],
+		"posts": "slim"                    // initial footer of posts (and "pages"); omitted = the first variant
+	},
 	"pages": [                           // seeded pages; omitted = Home, Privacy Policy, Legal
 		{ "slug": "home", "title": "Home", "blocks": [] },
 		{ "slug": "privacy-policy", "title": "Privacy Policy", "footer": true, "blocks": [] },
-		{ "slug": "legal", "title": "Legal notice", "template": "legal", "footer": true }
+		{ "slug": "legal", "title": "Legal notice", "template": "legal", "footer": true, "footerVariant": "slim" }
 	]
 }
 ```
@@ -80,6 +87,7 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 - `locked`: slug fixed, page can't be deleted (the site's code links to it).
 - `editable: false` (template pages only): the owner edits title/settings but no blocks.
 - `footer`: linked in the public footer while published, in config order.
+- `footerVariant`: the footer it is seeded with (see Footers); omitted = the default for pages.
 - `blocks`: initial content (`{ id, name, attributes, innerBlocks }`), seeded once.
 Page flags are looked up by slug: removing a page from the config just unlocks it.
 
@@ -162,6 +170,38 @@ filter by.
 - Any change a card would show (publish/unpublish, the live title/hero/description/slug, a published post's tags)
   re-renders every page, like a menu change. `GET /api/public/posts?lang=&tag=&limit=` serves the same list.
 
+## Footers
+
+Pages that need different footers (a rich one on most pages, a slim one on contact and legal pages, another on posts):
+declare them in `footer.variants` and render them in a `SiteFooter` override.
+- Each footer: `key` (camelCase, what the override receives), `label` (admin), `fields` (its content: `text`, `image`,
+  `checkbox`). The first is the fallback; omitted = one footer `default` without fields (the core footer).
+- `footer.pages` / `footer.posts`: the footer each kind starts with (omitted = the first); seeded pages can start with
+  another (`footerVariant`).
+- **Configuration** (owner): the footer of pages and the one of posts (replacing the config's), and the site-wide value
+  of every field (empty until filled: give the override a fallback for a fresh install).
+- **Page settings** (editor): the page's own footer (default: the one for its kind) and overrides of its fields (empty =
+  the site value). Part of the page's content: saved with it, live once published.
+- `SiteFooter` gets `footer: { variant, values, media }` (`resolveFooter(page, config)` from `@trainpaths/cms/site`,
+  also on not-found and customer screens: the pages' footer): `values.<field>` = the page's value, else the site's
+  (empty ones absent; checkbox `'true'`/`'false'`), `media.<field>` = an image field's `MediaRef`. Wrap the package's
+  footer for the variants you don't draw yourself:
+```vue
+<script setup lang="ts">
+import Base from '@trainpaths/cms/src/components/SiteFooter.vue'
+import type { ResolvedFooter, SiteConfig } from '@trainpaths/cms/site'
+defineProps<{ config: SiteConfig | null; footer?: ResolvedFooter }>()
+</script>
+<template>
+	<footer v-if="footer?.variant === 'slim'">{{ footer.values.text }}</footer>
+	<Base v-else :config="config" :footer="footer" />
+</template>
+```
+- Labels in the admin's languages: `footers.<key>.label` / `footers.<key>.fields.<field>` in `src/locales/`. Field
+  values aren't translated per language (yet).
+- Removing a footer or field from the config just drops the stored values for it; pages that chose a removed footer
+  show the default for their kind again. Example: `playground/src/overrides/SiteFooter.vue` in the CMS repo.
+
 ## Overrides
 
 `src/overrides/<Name>.vue` replaces the package's `<Name>.vue` wherever the CMS uses it (resolved by `cms()`; restart
@@ -172,7 +212,7 @@ import Base from '@trainpaths/cms/src/components/SiteFooter.vue'
 </script>
 ```
 **Stable override points** (renamed or re-propped only in a breaking release: major, or minor while on 0.x):
-`SiteHeader.vue` (props `config`, `menu`), `SiteFooter.vue` (`config`), `NotFound.vue`, `PageContent.vue` (`title`, `blocks`, `media`, slots
+`SiteHeader.vue` (props `config`, `menu`), `SiteFooter.vue` (`config`, `footer`: see Footers), `NotFound.vue`, `PageContent.vue` (`title`, `blocks`, `media`, slots
 `before`/`after`), `PostContent.vue` (`page`, slots `before`/`after`; see Posts), every block's `*View.vue` / `*Edit.vue` (`block`), and nb-ui components
 (`src/overrides/ui/<Name>.vue`). Overriding anything else works, but may break on any upgrade.
 

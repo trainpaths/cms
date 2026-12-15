@@ -24,7 +24,7 @@ instance owns `index.html`, `public.html`, `vite.config.ts` (`plugins: [cms()]`)
                                               ToolbarDropdown, SettingsSection, BlockList, Media*, useEditorStore, types)
 ./site             src/site.ts                public side for views/templates/overrides, no editor code (ViewBlockList,
                                               PageContent, PostContent, useMediaImage, site config/menu/posts stores,
-                                              filterPosts/parseTags/postDate (lib/posts.ts), site config helpers
+                                              filterPosts/parseTags/postDate (lib/posts.ts), resolveFooter (lib/footer.ts), site config helpers
                                               from lib/siteConfig.ts + SiteConfigEntry, LanguageDropdown + LANGUAGES,
                                               DEFAULT_LANGUAGE, IS_LOCALIZED, languageLabel, useLanguageSwitch,
                                               localePath, TemplateProps, types)
@@ -228,7 +228,7 @@ weekday for weekly + biweekly, day 1-28 for monthly), storage folder (`hostPath`
 | `/admin/pages/:id/preview` | `admin/PagePreview.vue` (draft preview, no nav; localized: language select (`?lang=`, the editor eye passes its language), the working copy localized client-side via `core/localize.ts`) | staff |
 | `/admin/media` | `admin/Media.vue` (rename + alt; library grid 3/4/6 cols; details in a fixed right sidebar on lg+, modal below; click again to close) | staff |
 | `/admin/menus` | `admin/Menus.vue` (menu list by handle, all menus with items from one `GET /api/menus` (switching applies from the list, no fetch; save replaces the entry) (new menu = handle only, normalized, immutable), tree editor `components/menus/` (item = label + optional link: typing a page's path `/slug` links that page by id, else a `/path` or http(s) URL; drag & drop of rows and of picker pages via `useMenuDrag` (module-level state): 10px `MenuDropSlot` lines between rows (no layout shift, like BlockList), row middle = nest inside (bottom shade); ↑↓⇤⇥ buttons; ops in `lib/menus/tree.ts`), published-page picker with `PageFilters` (click + or drag); explicit Save; switching menus / leaving with changes → `UnsavedChangesDialog`) | staff |
-| `/admin/configuration` | `admin/Configuration.vue` (logo, icon, share image (og:image fallback); site config shaped by `useInstanceStore().config.siteConfig`: fixed fields form, one section per group with `components/config/ConfigEntryRow.vue` rows (preset = fixed name/type, custom = name + type select, address = 4 inputs; reorder, remove unless required), "+ <preset>" / "+ Custom entry" buttons; duplicate names block saving; logo + icon via `ConfigImageField`; leave-guard when dirty) | staff |
+| `/admin/configuration` | `admin/Configuration.vue` (logo, icon, share image (og:image fallback); site config shaped by `useInstanceStore().config.siteConfig`: fixed fields form, one section per group with `components/config/ConfigEntryRow.vue` rows (preset = fixed name/type, custom = name + type select, address = 4 inputs; reorder, remove unless required), "+ <preset>" / "+ Custom entry" buttons; duplicate names block saving; logo + icon via `ConfigImageField`; Footer section (instance `footer.variants`): pages/posts default selects + each variant's fields via `components/config/FooterFields.vue`; leave-guard when dirty) | staff |
 | `/:slug` | `public-page`: hand-off like `home` (links in SiteHeader/Footer, Pages list) | public |
 | `/:pathMatch(.*)*` | `NotFound.vue` | public |
 
@@ -255,6 +255,9 @@ the public site (`src/public/PublicApp.vue`) and `PagePreview.vue`. Both also re
 below md; pieces in `components/site/`) and `components/SiteFooter.vue` (logo + `config.fields.firmName` + filled
 `config.groups.contact` entries: address lines, mailto/tel/link by type; bottom row = `config.footerLinks`, the
 published config pages marked `footer`, + `LanguageDropdown` on a localized site). Hidden only when all are empty. Other groups: instance overrides/templates.
+Footer variants (ARCHITECTURE.md → Footers): `src/lib/footer.ts` `resolveFooter(page, config)` → `{ variant, values, media }`
+(page choice else the kind's default from `config.footer`; site values + the page's overrides), passed as `footer` to
+`SiteFooter` by `PublicApp` (store page; none → pages' default) and the admin preview; the core footer ignores it.
 `src/lib/siteConfig.ts`: pure helpers for reading the config (firmName, configEntry, filledEntries, hasValue,
 addressLines, entryHref, entryText, emptyAddress) and `components/SiteConfigEntry.vue` (one entry's value: address
 lines / mailto-tel-link / text; footer + templates), exported via `@trainpaths/cms/site`.
@@ -280,9 +283,10 @@ their server-rendered `<head>` (`headTags()` in `src/public/head.ts`, falls back
   skips clean pages; `publish()` / `unpublish()` send `{status}` alone (after a save in flight; `publishing` flag);
   `pageHasUnpublishedChanges` from every PUT/GET; `updateSlug` / `updateTags` send `{slug}` / `{tags}`.
 - `src/stores/siteConfig.ts` — `useSiteConfigStore`: public site `config`, `load()` once (single-flight, never throws),
-  `refresh()` (refetch, keeps the current value on failure; `data-refresh` pages), `set()` after the admin form saves.
+  `refresh()` (refetch, keeps the current value on failure; `data-refresh` pages), `set()` after the admin form saves;
+  every new value seeds the media cache with its footer images (page settings preview the site-wide ones).
 - `src/stores/instance.ts` — `useInstanceStore`: `config` = `InstanceConfig` (publicAuth, excludedBlocks, siteConfig,
-  machineTranslation) +
+  machineTranslation, footers) +
   `isOffered(blockName)` (not in excludedBlocks), from
   `/api/public/instance`, `load()` once in `createAdmin()` (failure keeps the API defaults: auth off, nothing hidden).
 - `src/stores/tags.ts` — `useTagsStore`: tags in use + page counts (`names`, `popular` = top 3); `load()` once per

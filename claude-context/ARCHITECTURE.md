@@ -176,6 +176,27 @@ nginx, the HTML endpoint, the renderer keys and the language prefixes, for a cos
   `Refresh()` (quiet re-render of everything + `data-refresh`, `PageUpdate.PostsChanged`). Fine for a site's posts
   (hundreds); thousands would want paging in the API instead of the full list in every state.
 
+## Footers: variants chosen per page, defaults per kind
+Sites need more than one footer (a rich one with an image on most pages, a slim one on contact/legal pages and
+posts). The instance declares them (`cms.config.json` → `footer.variants`: key, label, fields of type
+text/image/checkbox; first = fallback, omitted = one `default` without fields; `footer.pages`/`posts` = the initial
+default per kind, a seeded page's `footerVariant` its initial choice) and draws them in its `SiteFooter` override; the
+CMS stores the choices and the content. Rejected: a footer as a block at the end of the page (no site-wide default, every page edited
+by hand, the editor's block list carries layout).
+- **Site config** (`SiteConfigValues.Footer` in the existing jsonb, no column): the variant of pages, the one of posts
+  (`""` = the config's default, `CmsFooterConfig.Resolve`) and every field's site-wide value. `SiteConfigResponse.footer` = `{ pages, posts, values, media }`
+  (keys always configured ones; image values resolved into `media`). A save re-renders everything, like any config save.
+- **Page** (`FooterVariant` + `FooterValues` jsonb, snapshot `PublishedFooter*`): the page's variant (`""` = the default
+  for its kind) and overrides (variant → field → value, filled ones only). Content like the hero: publish copies it,
+  `HasUnpublishedChanges` compares it (order-independent), image overrides go into the page's `media[]`.
+  `UpdatePageRequest.footer` replaces both; export/import/duplicate carry them.
+- Values are validated against the config on write (`FooterValues.Normalize`: known keys, checkbox `true`/`false`,
+  image a media id) and **fitted** on read (`FooterValues.Fit`): a footer or field removed from the config disappears
+  instead of failing, a page that chose a removed footer falls back to its kind's default.
+- **Resolution in the frontend** (`lib/footer.ts` → `resolveFooter(page, config)`): page variant, else the kind's
+  default; site values with the page's on top; media by field. `PublicApp` and the admin preview pass it to `SiteFooter`
+  as `footer` (no page: the pages' default). Values aren't localized yet (one value for every language).
+
 ## Block contract (frontend ⇄ API ⇄ DB)
 ```json
 { "id": "nanoid", "name": "card", "attributes": { "title": "Hi", "level": 2, "open": true },
