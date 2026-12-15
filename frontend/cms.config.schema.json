@@ -105,6 +105,13 @@
 					}
 				}
 			}
+		},
+		"pageFields": {
+			"description": "Per-page fields the instance's templates and overrides read as page.fields.<key> (SiteHeader/SiteFooter get the page too). Edited in the editor's page settings, saved and published with the page's content. Empty = no value: the instance decides the default.",
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/pageField"
+			}
 		}
 	},
 	"$defs": {
@@ -153,6 +160,13 @@
 					"description": "Linked in the public footer while published, in config order.",
 					"type": "boolean",
 					"default": false
+				},
+				"fields": {
+					"description": "Initial page field values (pageFields), seeded once.",
+					"type": "object",
+					"additionalProperties": {
+						"type": "string"
+					}
 				},
 				"blocks": {
 					"description": "Initial content (block tree), seeded once. Attributes: string, number or boolean values.",
@@ -304,6 +318,63 @@
 					"description": "Owner may add entries with their own name and type.",
 					"type": "boolean",
 					"default": true
+				}
+			}
+		},
+		"pageField": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"key",
+				"label"
+			],
+			"properties": {
+				"key": {
+					"$ref": "#/$defs/identifier"
+				},
+				"label": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 100
+				},
+				"type": {
+					"description": "text; image (a media id, its media in page.media); checkbox (\"true\"/\"false\"); select (an option's value).",
+					"enum": [
+						"text",
+						"image",
+						"checkbox",
+						"select"
+					],
+					"default": "text"
+				},
+				"hint": {
+					"description": "Help text under the field.",
+					"type": "string"
+				},
+				"options": {
+					"description": "type select only.",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"type": "object",
+						"additionalProperties": false,
+						"required": [
+							"value",
+							"label"
+						],
+						"properties": {
+							"value": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 50
+							},
+							"label": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 100
+							}
+						}
+					}
 				}
 			}
 		}

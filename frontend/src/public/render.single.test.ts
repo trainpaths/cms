@@ -15,6 +15,7 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 		metaTitle: '',
 		metaDescription: '',
 		kind: 'page',
+		fields: {},
 		tags: [],
 		media: [],
 		blocks: [],

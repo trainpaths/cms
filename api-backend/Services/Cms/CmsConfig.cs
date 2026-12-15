@@ -33,6 +33,9 @@ public sealed record CmsConfig
 	/// <summary>The instance's own site config fields and groups, added to the core ones (<see cref="SiteConfigSchema"/>).</summary>
 	public SiteConfigSchema SiteConfig { get; init; } = new();
 
+	/// <summary>Per-page fields the instance's templates/overrides read (page settings; <see cref="PageFieldDef"/>).</summary>
+	public List<PageFieldDef> PageFields { get; init; } = [];
+
 	/// <summary>No config file: default pages, core site config, public auth off.</summary>
 	public static CmsConfig Default { get; } = new();
 
@@ -152,6 +155,9 @@ public sealed record CmsPageConfig
 
 	/// <summary>Initial content, seeded once.</summary>
 	public List<Block> Blocks { get; init; } = [];
+
+	/// <summary>Initial page field values (<see cref="CmsConfig.PageFields"/>), seeded once.</summary>
+	public Dictionary<string, string> Fields { get; init; } = [];
 
 	[JsonIgnore]
 	public bool IsLocked => Locked || Template is not null;

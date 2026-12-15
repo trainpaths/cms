@@ -43,6 +43,9 @@ public static class PageSeeder
 			PublishedTitle = p.Title,
 			PublishedBlocks = JsonSerializer.Deserialize<List<Block>>(JsonSerializer.Serialize(p.Blocks))!,
 			PublishedAt = now,
+			// validated by the config loader
+			Fields = PageFieldValues.Normalize(cms.PageFields, p.Fields).Values!,
+			PublishedFields = PageFieldValues.Normalize(cms.PageFields, p.Fields).Values!,
 		}));
 		await db.SaveChangesAsync(ct);
 

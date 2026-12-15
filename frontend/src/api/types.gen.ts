@@ -148,6 +148,9 @@ export type ImportPageRequest = {
     } | null;
     kind?: PageKind | null;
     heroMediaId?: string | null;
+    fields?: {
+        [key: string]: string;
+    } | null;
 };
 
 export type ImportPageResult = {
@@ -160,6 +163,7 @@ export type InstanceConfig = {
     excludedBlocks: Array<string>;
     siteConfig: SiteConfigSchema;
     machineTranslation: boolean;
+    pageFields: Array<PageFieldDef>;
 };
 
 export type LoginRequest = {
@@ -221,7 +225,25 @@ export type PageDetail = {
     };
     kind: PageKind;
     heroMediaId?: string | null;
+    fields: {
+        [key: string]: string;
+    };
 };
+
+export type PageFieldDef = {
+    key: string;
+    label: string;
+    type: PageFieldType;
+    hint?: string | null;
+    options: Array<PageFieldOption>;
+};
+
+export type PageFieldOption = {
+    value: string;
+    label: string;
+};
+
+export type PageFieldType = 'text' | 'image' | 'checkbox' | 'select';
 
 export type PageKind = 'page' | 'post';
 
@@ -288,6 +310,9 @@ export type PublicPage = {
     kind: PageKind;
     heroMediaId?: string | null;
     tags: Array<string>;
+    fields: {
+        [key: string]: string;
+    };
 };
 
 export type PublicPostSummary = {
@@ -395,6 +420,9 @@ export type UpdatePageRequest = {
         [key: string]: PageTextTranslation;
     } | null;
     heroMediaId?: string | null;
+    fields?: {
+        [key: string]: string;
+    } | null;
 };
 
 export type UpdateProfileRequest = {

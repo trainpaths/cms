@@ -50,6 +50,8 @@ public class Page
 	public List<PageTag> PageTags { get; set; } = new();
 	/// <summary>Post hero image (media id, working copy); null = none. Pages never have one.</summary>
 	public Guid? HeroMediaId { get; set; }
+	/// <summary>Values of the instance's page fields (<c>pageFields</c>), filled ones only (working copy).</summary>
+	public Dictionary<string, string> Fields { get; set; } = new();
 
 	/// <summary>Live copy of <see cref="Title"/>; null = never published. Kept on unpublish.</summary>
 	public string? PublishedTitle { get; set; }
@@ -58,6 +60,7 @@ public class Page
 	public List<Block>? PublishedBlocks { get; set; }
 	public Dictionary<string, PageTextTranslation> PublishedTranslations { get; set; } = new();
 	public Guid? PublishedHeroMediaId { get; set; }
+	public Dictionary<string, string> PublishedFields { get; set; } = new();
 	/// <summary>Published and the working copy differs from the snapshot; kept on every write so lists don't compare trees.</summary>
 	public bool HasUnpublishedChanges { get; set; }
 

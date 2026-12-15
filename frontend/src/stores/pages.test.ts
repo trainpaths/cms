@@ -25,6 +25,7 @@ const detail = (): PageDetail => ({
 	translations: {},
 	kind: 'page',
 	heroMediaId: null,
+	fields: {},
 })
 
 const summary = (patch: Partial<PageSummary> = {}): PageSummary => ({

@@ -94,6 +94,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 					Status = p.Status,
 					Kind = p.Kind,
 					HeroMediaId = p.HeroMediaId,
+					Fields = p.Fields,
 					MetaTitle = p.MetaTitle,
 					MetaDescription = p.MetaDescription,
 					Blocks = p.Blocks,
@@ -116,13 +117,14 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 	/// <param name="TagNames">live tags, space-separated (one string_agg column, not a second query)</param>
 	public record LivePage(Guid Id, string Slug, string Title, string MetaTitle, string MetaDescription,
 		List<Block> Blocks, Dictionary<string, PageTextTranslation> Translations, DateTimeOffset? PublishedAt,
-		PageKind Kind = PageKind.Page, Guid? HeroMediaId = null, string TagNames = "");
+		PageKind Kind = PageKind.Page, Guid? HeroMediaId = null, string TagNames = "",
+		Dictionary<string, string>? Fields = null);
 
 	private IQueryable<LivePage> Live(IQueryable<Page> pages) => pages
 		.Where(p => p.Status == PageStatus.Published)
 		.Select(p => new LivePage(p.Id, p.Slug, p.PublishedTitle!, p.PublishedMetaTitle, p.PublishedMetaDescription,
 			p.PublishedBlocks!, p.PublishedTranslations, p.PublishedAt, p.Kind, p.PublishedHeroMediaId,
-			string.Join(" ", p.PageTags.Select(pt => pt.Tag.Name))));
+			string.Join(" ", p.PageTags.Select(pt => pt.Tag.Name)), p.PublishedFields));
 
 	/// <param name="lang">language code (unknown/null → default)</param>
 	public async Task<PublicPage?> GetPublishedBySlugAsync(string slug, string? lang, CancellationToken ct)
@@ -132,7 +134,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		return page is null
 			? null
 			: ToPublic(Localize(page, cms.Site.Lang.Resolve(lang), cms.Site.Lang.DefaultCode),
-				await MediaService.ResolveRefsAsync(db, page.Blocks, page.HeroMediaId, ct));
+				await MediaService.ResolveRefsAsync(db, page.Blocks, ExtraMediaIds(page.HeroMediaId, page.Fields), ct));
 	}
 
 	/// <summary>
@@ -157,12 +159,20 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		});
 	}
 
-	private static IEnumerable<Guid> MediaIds(LivePage page) =>
-		page.HeroMediaId is { } hero ? MediaService.CollectIds(page.Blocks).Append(hero) : MediaService.CollectIds(page.Blocks);
+	private IEnumerable<Guid> MediaIds(LivePage page) =>
+		MediaService.CollectIds(page.Blocks).Concat(ExtraMediaIds(page.HeroMediaId, page.Fields));
+
+	/// <summary>Media outside the blocks: the hero and image page fields.</summary>
+	private IEnumerable<Guid> ExtraMediaIds(Guid? hero, Dictionary<string, string>? fields)
+	{
+		var ids = PageFieldValues.MediaIds(cms.PageFields, fields);
+		return hero is { } id ? ids.Append(id) : ids;
+	}
 
 	private PublicPage ToPublic(LivePage page, List<MediaRef> media) =>
 		new(page.Title, page.Slug, page.Blocks, media, page.PublishedAt, cms.Page(page.Slug)?.Template,
-			page.MetaTitle, page.MetaDescription, page.Kind, page.HeroMediaId, SplitTags(page.TagNames));
+			page.MetaTitle, page.MetaDescription, page.Kind, page.HeroMediaId, SplitTags(page.TagNames),
+			PageFieldValues.Fit(cms.PageFields, page.Fields));
 
 	/// <summary>
 	/// Every published post as cards show it, newest first, in each of <paramref name="codes"/>: one query for the
@@ -305,14 +315,18 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		var kind = req.Kind ?? PageKind.Page;
 		if (req.HeroMediaId is not null && kind != PageKind.Post)
 			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, HeroOnPostsOnly);
+		// another site's fields may not exist here: fitted away, not rejected
+		var (fields, fieldError) = PageFieldValues.Normalize(cms.PageFields,
+			(req.Fields ?? []).Where(f => cms.PageFields.Any(d => d.Key == f.Key)).ToDictionary());
+		if (fieldError is not null)
+			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, fieldError);
 
 		var detail = await CreateDraftAsync(title, string.IsNullOrWhiteSpace(req.Slug) ? title : req.Slug, req.Blocks,
 			req.MetaTitle?.Trim() ?? "", req.MetaDescription?.Trim() ?? "", translations, tagNames, kind, req.HeroMediaId,
-			staffId, ct);
+			fields!, staffId, ct);
 		var found = detail.Media.Select(m => m.Id).ToHashSet();
 		var referenced = MediaService.CollectIds(req.Blocks);
-		if (req.HeroMediaId is { } hero)
-			referenced.Add(hero);
+		referenced.UnionWith(ExtraMediaIds(req.HeroMediaId, fields));
 		var missing = referenced.Where(id => !found.Contains(id)).ToList();
 		return ServiceResult<ImportPageResult>.Ok(new ImportPageResult(detail, missing));
 	}
@@ -331,13 +345,14 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		if (title.Length > MaxTitleLength)
 			title = page.Title[..(MaxTitleLength - 7)].TrimEnd() + " (copy)";
 		return ServiceResult<PageDetail>.Ok(await CreateDraftAsync(title, page.Slug, page.Blocks, page.MetaTitle,
-			page.MetaDescription, page.Translations, SplitTags(source.Tags), page.Kind, page.HeroMediaId, staffId, ct));
+			page.MetaDescription, page.Translations, SplitTags(source.Tags), page.Kind, page.HeroMediaId,
+			new Dictionary<string, string>(page.Fields), staffId, ct));
 	}
 
 	/// <summary>Import + duplicate: inputs already validated; the slug is a free variant of <paramref name="slugSource"/>.</summary>
 	private async Task<PageDetail> CreateDraftAsync(string title, string slugSource, List<Block> blocks, string metaTitle,
 		string metaDescription, Dictionary<string, PageTextTranslation> translations, List<string> tagNames, PageKind kind,
-		Guid? heroMediaId, Guid staffId, CancellationToken ct)
+		Guid? heroMediaId, Dictionary<string, string> fields, Guid staffId, CancellationToken ct)
 	{
 		var page = new Page
 		{
@@ -345,6 +360,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 			Slug = await UniqueSlugFromAsync(slugSource, ct),
 			Kind = kind,
 			HeroMediaId = heroMediaId,
+			Fields = fields,
 			Blocks = blocks,
 			Translations = translations,
 			BlockCount = CountBlocks(blocks),
@@ -432,10 +448,19 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 			}
 		}
 
+		Dictionary<string, string>? fields = null;
+		if (req.Fields is not null)
+		{
+			(fields, var fieldError) = PageFieldValues.Normalize(cms.PageFields, req.Fields);
+			if (fieldError is not null)
+				return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, fieldError);
+		}
+
 		var (wasPublished, oldLiveTitle, oldSlug) = (page.Status == PageStatus.Published, page.PublishedTitle, page.Slug);
 		var oldLiveTitles = LiveTitles(page.PublishedTranslations);
 		if (title is not null) page.Title = title;
 		if (req.HeroMediaId is not null) page.HeroMediaId = hero;
+		if (fields is not null) page.Fields = fields;
 		if (slug is not null) page.Slug = slug;
 		if (req.MetaTitle is not null) page.MetaTitle = req.MetaTitle.Trim();
 		if (req.MetaDescription is not null) page.MetaDescription = req.MetaDescription.Trim();
@@ -456,6 +481,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 			page.PublishedBlocks = CloneBlocks(page.Blocks);
 			page.PublishedTranslations = new(page.Translations);
 			page.PublishedHeroMediaId = page.HeroMediaId;
+			page.PublishedFields = new(page.Fields);
 			page.Status = PageStatus.Published;
 			page.PublishedAt = DateTimeOffset.UtcNow;
 		}
@@ -466,7 +492,8 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		}
 
 		var contentSent = req.Title is not null || req.Blocks is not null || req.MetaTitle is not null
-			|| req.MetaDescription is not null || req.Translations is not null || req.HeroMediaId is not null;
+			|| req.MetaDescription is not null || req.Translations is not null || req.HeroMediaId is not null
+			|| req.Fields is not null;
 		if (contentSent || publish || unpublish)
 			page.HasUnpublishedChanges = page.Status == PageStatus.Published && !MatchesSnapshot(page);
 		if (contentSent || req.Slug is not null || publish || unpublish)
@@ -517,7 +544,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 	/// </summary>
 	private static bool MatchesSnapshot(Page p) =>
 		p.PublishedBlocks is not null && p.Title == p.PublishedTitle && p.MetaTitle == p.PublishedMetaTitle
-		&& p.HeroMediaId == p.PublishedHeroMediaId
+		&& p.HeroMediaId == p.PublishedHeroMediaId && PageFieldValues.Same(p.Fields, p.PublishedFields)
 		&& p.MetaDescription == p.PublishedMetaDescription
 		&& p.Translations.Count == p.PublishedTranslations.Count
 		&& p.Translations.All(t => p.PublishedTranslations.GetValueOrDefault(t.Key) == t.Value)
@@ -775,8 +802,9 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 	{
 		var config = cms.Page(p.Slug);
 		return new(p.Id, p.Title, p.Slug, p.Status, tags,
-			p.Blocks, await MediaService.ResolveRefsAsync(db, p.Blocks, p.HeroMediaId, ct), p.CreatedAt, p.UpdatedAt,
-			p.PublishedAt, p.HasUnpublishedChanges, config?.Template, config?.IsLocked ?? false, config?.Editable ?? true,
-			p.MetaTitle, p.MetaDescription, p.Translations, p.Kind, p.HeroMediaId);
+			p.Blocks, await MediaService.ResolveRefsAsync(db, p.Blocks, ExtraMediaIds(p.HeroMediaId, p.Fields), ct),
+			p.CreatedAt, p.UpdatedAt, p.PublishedAt, p.HasUnpublishedChanges, config?.Template,
+			config?.IsLocked ?? false, config?.Editable ?? true, p.MetaTitle, p.MetaDescription, p.Translations, p.Kind,
+			p.HeroMediaId, PageFieldValues.Fit(cms.PageFields, p.Fields));
 	}
 }

@@ -39,6 +39,7 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 		metaTitle: '',
 		metaDescription: '',
 		kind: 'page',
+		fields: {},
 		tags: [],
 		media: [{ id: 'm1', url: '/api/public/media/m1.png', alt: 'Team' }],
 		blocks: [

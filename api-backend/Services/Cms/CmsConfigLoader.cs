@@ -101,6 +101,7 @@ public static partial class CmsConfigLoader
 				errors.Add($"theme.colors.{key}: '{value}' is not a colour (hex like #0f766e or a function like oklch(...)).");
 		}
 		ValidateSiteConfig(cms.SiteConfig, errors);
+		ValidatePageFields(cms, errors);
 		return errors;
 	}
 
@@ -130,20 +131,56 @@ public static partial class CmsConfigLoader
 		}
 	}
 
+	private static void Key(List<string> errors, string at, string key, HashSet<string> seen)
+	{
+		if (key is null || !IdentifierPattern().IsMatch(key) || key.Length > ConfigLimits.MaxKeyLength)
+			errors.Add($"{at}: key '{key}' must be a camelCase identifier (letters and digits, starting lowercase).");
+		else if (!seen.Add(key))
+			errors.Add($"{at}: duplicate key '{key}'.");
+	}
+
+	private static void Label(List<string> errors, string at, string label)
+	{
+		if (string.IsNullOrWhiteSpace(label) || label.Length > 100)
+			errors.Add($"{at}: label must be 1-100 characters.");
+	}
+
+	private static void ValidatePageFields(CmsConfig cms, List<string> errors)
+	{
+		var keys = new HashSet<string>();
+		for (var i = 0; i < cms.PageFields.Count; i++)
+		{
+			var field = cms.PageFields[i];
+			var at = $"pageFields[{i}]";
+			Key(errors, at, field.Key, keys);
+			Label(errors, at, field.Label);
+			if (field.Type == PageFieldType.Select)
+			{
+				if (field.Options.Count == 0)
+					errors.Add($"{at}: a select needs options.");
+				var values = new HashSet<string>();
+				foreach (var option in field.Options)
+				{
+					if (string.IsNullOrWhiteSpace(option.Value) || option.Value.Length > ConfigLimits.MaxKeyLength
+						|| option.Value != option.Value.Trim())
+						errors.Add($"{at}: option values must be 1-{ConfigLimits.MaxKeyLength} characters without outer spaces.");
+					else if (!values.Add(option.Value))
+						errors.Add($"{at}: duplicate option '{option.Value}'.");
+					Label(errors, $"{at} option '{option.Value}'", option.Label);
+				}
+			}
+			else if (field.Options.Count > 0)
+				errors.Add($"{at}: options are for type select only.");
+		}
+		for (var i = 0; i < cms.Pages.Count; i++)
+			if (PageFieldValues.Normalize(cms.PageFields, cms.Pages[i].Fields).Error is { } fieldError)
+				errors.Add($"pages[{i}] ({cms.Pages[i].Slug}).fields: {fieldError}");
+	}
+
 	private static void ValidateSiteConfig(SiteConfigSchema schema, List<string> errors)
 	{
-		void Key(string at, string key, HashSet<string> seen)
-		{
-			if (!IdentifierPattern().IsMatch(key) || key.Length > ConfigLimits.MaxKeyLength)
-				errors.Add($"{at}: key '{key}' must be a camelCase identifier (letters and digits, starting lowercase).");
-			if (!seen.Add(key))
-				errors.Add($"{at}: duplicate key '{key}'.");
-		}
-		void Label(string at, string label)
-		{
-			if (string.IsNullOrWhiteSpace(label) || label.Length > 100)
-				errors.Add($"{at}: label must be 1-100 characters.");
-		}
+		void Key(string at, string key, HashSet<string> seen) => CmsConfigLoader.Key(errors, at, key, seen);
+		void Label(string at, string label) => CmsConfigLoader.Label(errors, at, label);
 
 		var fieldKeys = new HashSet<string>();
 		for (var i = 0; i < schema.Fields.Count; i++)

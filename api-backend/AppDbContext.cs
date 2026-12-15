@@ -164,6 +164,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			e.Property(x => x.PublishedBlocks).HasNullableJson();
 			e.Property(x => x.PublishedTranslations).HasJson().IsRequired()
 				.HasDefaultValueSql("'{}'::jsonb");
+			// instance page fields: working copy + snapshot
+			e.Property(x => x.Fields).HasJson().IsRequired().HasDefaultValueSql("'{}'::jsonb");
+			e.Property(x => x.PublishedFields).HasJson().IsRequired().HasDefaultValueSql("'{}'::jsonb");
 
 			e.HasOne(x => x.CreatedBy)
 				.WithMany()
