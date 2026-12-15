@@ -38,7 +38,8 @@ gutenberg-copy stored pages in MongoDB. The template's auth (EF Core migrations,
 Postgres tests, seeded roles) is built on Postgres, so running both databases would double the ops
 cost for no real gain. Decision: **Postgres only**.
 
-- Table `pages`: `Id`, `Title`, `Slug` (unique), `Status` (`Draft`|`Published`, stored as string),
+- Table `pages`: `Id`, `Title`, `Slug` (unique), `Status` (`Draft`|`Published`, stored as string), `Kind`
+  (`Page`|`Post`, see Posts), `HeroMediaId`/`PublishedHeroMediaId` (posts),
   `Blocks` (**jsonb**, the whole tree), `CreatedAt`, `UpdatedAt`, `PublishedAt`, `CreatedById`/`UpdatedById` (FK → staff, SET NULL),
   plus the published snapshot (see Draft vs live).
 - `Blocks` is mapped with a System.Text.Json **value converter** (camelCase, Web defaults) + ValueComparer,
@@ -152,6 +153,26 @@ Tags are shared across pages and need counts ("most popular") and lookups, so th
 `page_tags` junction rather than a jsonb array on the page. Tags are single words (no spaces); the name is normalized before
 it's stored (trim, lowercase) so one unique column suffices. Tags without pages are deleted (one `DELETE`) after a tag write/page delete that removed one,
 so autocomplete only offers tags in use. Setting tags doesn't bump `UpdatedAt` (the pages list sorts by it).
+
+## Posts: pages of kind `post`
+Sites need blog-like posts (hero image, text, categories, lists of cards). A post is a **page with `Kind = Post`**
+(column, string, fixed on create), not a second table: it gets slugs (one namespace, `/{slug}`, so routing, nginx and
+the renderer are unchanged), draft/live, publish, tags, translations, export/import/duplicate, menus and rendering for
+free. Rejected: a `posts` table (every page feature twice) and `/posts/{slug}` URLs (a second public route through
+nginx, the HTML endpoint, the renderer keys and the language prefixes, for a cosmetic path).
+- **Fixed layout**: hero image + title + date + tags + text blocks (`PostContent.vue`, a stable override point). The
+  editor shows the hero above the text and offers only text blocks (`POST_BLOCKS` in `stores/editor.ts`); the API
+  doesn't restrict block names (it never knows block types).
+- **Hero** = `HeroMediaId` (working copy) / `PublishedHeroMediaId` (snapshot): content like the title (publish copies
+  it, `HasUnpublishedChanges` compares it), resolved into `media[]` like block images, no FK (a deleted image renders
+  nothing, as in blocks). `UpdatePageRequest.heroMediaId`: id or `""` to remove; pages reject it.
+- **Categories = tags** (live, no snapshot): post lists filter by them.
+- **Post lists render from the state**: every published post as a summary (`PublicPostSummary`: title, slug, hero,
+  description = meta description else the first paragraph, tags, publishedAt; newest first) rides in `RenderState` /
+  `PublicStateResponse` (`posts`) and `PublicCache` (per language), so a list is server-rendered like the menu, not
+  fetched. A change a card shows (post published/unpublished, live content or slug, a published post's tags) →
+  `Refresh()` (quiet re-render of everything + `data-refresh`, `PageUpdate.PostsChanged`). Fine for a site's posts
+  (hundreds); thousands would want paging in the API instead of the full list in every state.
 
 ## Block contract (frontend ⇄ API ⇄ DB)
 ```json

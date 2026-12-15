@@ -26,6 +26,7 @@ It grew out of two projects:
 |---------|-------|
 | Staff login, sessions, password flows | template auth (`api-backend/Controllers/*AuthController.cs`, `frontend/src/stores/auth.ts`) |
 | Page list / create / view / delete | `/admin/pages` → `frontend/src/views/admin/Pages.vue` |
+| Posts (pages of kind post: fixed layout with hero image, text blocks, tags as categories; post lists from the public state, built-in `posts` block) | `/admin/posts` (same list view), editor post mode (`editor/PostHeroEdit.vue`), public `views/PostContent.vue`, `stores/posts.ts`, `lib/posts.ts`; API `GET /api/public/posts`, `PageService.GetPublishedPostsAsync`; ARCHITECTURE.md → Posts |
 | Admin navigation (left sidebar; full-screen burger menu on phones) + admin bar above the public site for staff | `frontend/src/components/AppNav.vue`, `components/AdminBar.vue` |
 | Instance config (`cms.config.json`: public auth, site language(s), hidden blocks, theme colour palette (block text/background colours; applied by `cms()` at build time), seeded pages incl. locked/template pages) | `api-backend/Services/Cms/`, `/api/public/instance`, schema `frontend/cms.config.schema.json` |
 | Localization (`site.lang`: one or several languages; UI strings in en/de/fr/it via vue-i18n, instance `src/locales/` overrides; admin language from the `cms_lang` cookie, `LanguageDropdown`; public pages per language at `/de/about`, rendered per language, `hreflang`, switch in the footer; translated page content (title, meta, `translatable` block attributes on one shared tree, edited per language in the editor)). optional DeepL pre-fill of missing translations (`DEEPL_API_KEY`) | `frontend/src/i18n/`, `frontend/src/locales/`, `components/LanguageDropdown.vue`, `frontend/src/public/locale.ts` |
@@ -47,7 +48,7 @@ It grew out of two projects:
 | Media API + storage | `MediaController.cs` (staff), `PublicMediaController.cs` (anonymous file reads) → SeaweedFS (S3) |
 
 Block types today: **card** (container, accepts link), **heading**, **paragraph**, **image** (from the media library),
-**list** (accepts list-item), **list-item**, **link**.
+**list** (accepts list-item), **list-item**, **link**, **posts** (cards of the published posts, by tags).
 
 ## Roadmap / open items
 - **Media follow-ups** — usage tracking ("used on N pages", block delete when in use), image resizing /

@@ -140,6 +140,28 @@ const props = defineProps<TemplateProps>()
 `PageContent` has `before` / `after` slots around the owner's blocks; a template may also render everything itself
 (then set `"editable": false`). A missing template file falls back to the default layout (console warning).
 
+## Posts
+
+A **post** is a page of kind `post` (admin → Posts, "+ New Post"): same slugs and URL (`/{slug}`), draft/publish,
+translations and tags as a page, but a **fixed layout**: hero image, title, publish date, tags, then its text (the
+editor offers only paragraph, heading, list, image and link blocks in a post). **Tags are the categories** post lists
+filter by.
+- Public layout: `PostContent.vue` (props `page`: `title`, `blocks`, `media`, `heroMediaId`, `tags`, `publishedAt`;
+  slots `before`/`after`), picked by `PageView` for posts. Override it for the site's own post look (stable). A post
+  with a `template` in the config renders with the template instead.
+- Post lists: every published post reaches the public app with the page state (`posts`, newest first: `title`,
+  `slug`, `hero` (`{ id, url, alt }` or null), `description` (meta description, else the first paragraph), `tags`,
+  `publishedAt`), so lists are server-rendered without a request. Read them reactively with
+  `usePublicPostsStore().posts`, select with `filterPosts(posts, { tags, limit })` (tags: any of, normalized;
+  `parseTags('news, events')` for a text setting), dates with `postDate(publishedAt, tag)` (UTC: server and browser
+  agree). In the admin (editor canvas, preview) the store isn't seeded: call `usePublicPostsStore().ensure()` in
+  `onMounted` (views too; it does nothing when seeded). All from `@trainpaths/cms/site`.
+- Built-in **`posts` block**: cards (hero, date, title, description → the post), settings `tags` (any of; empty = all)
+  and `limit` (0 = all). Replace its view (`src/blocks/posts/` with `block.json` + `PostsView.vue`) or write your own
+  list block on the store.
+- Any change a card would show (publish/unpublish, the live title/hero/description/slug, a published post's tags)
+  re-renders every page, like a menu change. `GET /api/public/posts?lang=&tag=&limit=` serves the same list.
+
 ## Overrides
 
 `src/overrides/<Name>.vue` replaces the package's `<Name>.vue` wherever the CMS uses it (resolved by `cms()`; restart
@@ -151,7 +173,7 @@ import Base from '@trainpaths/cms/src/components/SiteFooter.vue'
 ```
 **Stable override points** (renamed or re-propped only in a breaking release: major, or minor while on 0.x):
 `SiteHeader.vue` (props `config`, `menu`), `SiteFooter.vue` (`config`), `NotFound.vue`, `PageContent.vue` (`title`, `blocks`, `media`, slots
-`before`/`after`), every block's `*View.vue` / `*Edit.vue` (`block`), and nb-ui components
+`before`/`after`), `PostContent.vue` (`page`, slots `before`/`after`; see Posts), every block's `*View.vue` / `*Edit.vue` (`block`), and nb-ui components
 (`src/overrides/ui/<Name>.vue`). Overriding anything else works, but may break on any upgrade.
 
 **Customer screens** (only with `publicAuth`): `/login`, `/register`, `/forgot-password`, `/reset-password`,

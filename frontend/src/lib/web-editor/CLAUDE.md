@@ -38,7 +38,8 @@ core/translatable.ts  isTranslatable(blockName, key) (`translatable: true` in th
 core/localize.ts    localizeBlocks / localizeText: mirror of the API's PageService.Localize (admin preview)
 blocks/<name>/      block.json (name, title, category, description, supports, parent?) + index.ts (`export default defineBlock(meta, {icon,
                     attributes, edit, settings?})`) + <Name>Edit/View/Icon.vue [+ <Name>Settings.vue]. Picked up
-                    automatically: no central list (card, heading, paragraph, image, list, list-item, link)
+                    automatically: no central list (card, heading, paragraph, image, list, list-item, link, posts:
+                    cards from `stores/posts.ts`, shared `PostsList.vue`)
 editor/Editor.vue   editor for ONE page: props pageId/publicBase/previewPath, emits back; loads the page
                     (cached copy from usePagesStore first, then the server copy),
                     flushes unsaved changes on leave; hosts the error toast; non-editable config page
@@ -60,6 +61,8 @@ editor/EditorLayout.vue   md+: flex row, left LeftSidebar | scrolling <main> (fl
                           grows (flex) so the root BlockList fills it (drop below last block = append).
                           Sidebars open/close with a `<Transition>`: slot width from 0 (md+, `md:w-0!`) + panel
                           (`*:` child) slides from its edge; container `overflow-x-clip`; off under motion-reduce
+editor/PostHeroEdit.vue   post mode (store.pageKind 'post'): hero image above the text, store.setHeroMedia; inserters offer
+                          `store.offers(name)` = instance choice + POST_BLOCKS only in a post
 editor/BlockList.vue      recursive list + HTML5 drag/drop (move + create from sidebar, validity via
                           useBlockDrag; handlers stopPropagation so the innermost list decides); Inserter for nested lists.
                           Drop index from pointer vs block midpoints (upper half = before). Indicator slots (h-10) always

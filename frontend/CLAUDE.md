@@ -23,7 +23,8 @@ instance owns `index.html`, `public.html`, `vite.config.ts` (`plugins: [cms()]`)
 ./editor           src/editor.ts              block authoring, edit side (defineBlock, useBlockAttribute, useBlockText, InlineToolbar,
                                               ToolbarDropdown, SettingsSection, BlockList, Media*, useEditorStore, types)
 ./site             src/site.ts                public side for views/templates/overrides, no editor code (ViewBlockList,
-                                              PageContent, useMediaImage, site config/menu stores, site config helpers
+                                              PageContent, PostContent, useMediaImage, site config/menu/posts stores,
+                                              filterPosts/parseTags/postDate (lib/posts.ts), site config helpers
                                               from lib/siteConfig.ts + SiteConfigEntry, LanguageDropdown + LANGUAGES,
                                               DEFAULT_LANGUAGE, IS_LOCALIZED, languageLabel, useLanguageSwitch,
                                               localePath, TemplateProps, types)
@@ -56,7 +57,7 @@ files (outranks the instance's `.site-theme` rules) + `define` `__CMS_THEME_COLO
   importers inside the package; basenames are unique). Wrap the original via `@trainpaths/cms/src/<path>.vue`.
   Needs a dev server restart when added/removed. nb-ui components: `src/overrides/ui/<Name>.vue`.
 - `src/templates/<name>.vue` — template pages: a page whose config entry has `"template": "<name>"` renders with it
-  (`public/templates.ts` globs `/src/templates/*.vue`; `views/PageView.vue` picks template or `PageContent`, public
+  (`public/templates.ts` globs `/src/templates/*.vue`; `views/PageView.vue` picks template, `PostContent` (kind post) or `PageContent`, public
   app + admin preview). Props `{ page, config }` (`TemplateProps`); `PageContent` has `before`/`after` slots for
   wrapping the owner's blocks. Missing file → default layout + console warning.
 - Theme: the app's `src/style.css` overrides tokens under `.site-theme` (public root, preview, editor canvas `<main>`),
@@ -115,9 +116,9 @@ locale.ts           language prefixes (default unprefixed): localeBase(code) = r
                     localePath('/about', 'de') = `/de/about` ('/' → `/de`), stripLocale(pathname) → {code, path},
                     localeHref(url, code) (link blocks: site paths prefixed, external/admin/API/already prefixed kept).
                     Router links get the prefix from the history base; this is for code building URLs itself
-createPublicApp.ts  app factory (SSR app or client app), seeds stores (publicPage, menus, siteConfig); returns app, router, pinia
+createPublicApp.ts  app factory (SSR app or client app), seeds stores (publicPage, menus, siteConfig, publicPosts); returns app, router, pinia
 PublicApp.vue       .site-theme root: AdminBar (client-only) + SiteHeader + RouterView + SiteFooter
-PublicPage.vue      route component of pages: PageView (template or PageContent) of the store's page, else NotFound
+PublicPage.vue      route component of pages: PageView (template, PostContent or PageContent) of the store's page, else NotFound
 templates.ts        getTemplate(name): the instance's src/templates/*.vue; TemplatePage / TemplateProps types
 router.ts           history base = language prefix (see locale.ts); routes `home` / `/home` redirect / customer screens (lazy) / `public-page` / catch-all; first
                     navigation keeps the server state (a screen path the server answered with not-found, i.e. public
