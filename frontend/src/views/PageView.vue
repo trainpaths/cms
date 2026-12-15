@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import PageContent from './PageContent.vue'
+import PostContent from './PostContent.vue'
 import { getTemplate, type TemplatePage } from '../public/templates'
 import { useMediaStore } from '../stores/media'
 import type { SiteConfig } from '../lib/web-editor'
 
 /**
  * A page's main content: its instance template (`src/templates/<page.template>.vue`) if the instance config gives it
- * one, else the default layout (`PageContent`). Public site + admin preview.
+ * one, else the post layout (`PostContent`) for a post, else the default layout (`PageContent`). Public site + admin
+ * preview.
  */
 const props = defineProps<{ page: TemplatePage; config: SiteConfig | null }>()
 
@@ -28,6 +30,10 @@ watch(
 		v-if="template"
 		:page="page"
 		:config="config"
+	/>
+	<PostContent
+		v-else-if="page.kind === 'post'"
+		:page="page"
 	/>
 	<PageContent
 		v-else

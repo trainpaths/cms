@@ -1,8 +1,17 @@
 import type { Component } from 'vue'
 import type { MediaRef, PublicPage, SiteConfig } from '../lib/web-editor'
 
-/** What a template page renders from: the public page (or the draft in the admin preview). */
-export type TemplatePage = Pick<PublicPage, 'title' | 'slug' | 'blocks' | 'template'> & { media: MediaRef[] }
+/**
+ * What a template page renders from: the public page (or the draft in the admin preview). Posts (`kind: 'post'`)
+ * also carry their hero (`heroMediaId`, in `media`), tags and publish date.
+ */
+export type TemplatePage = Pick<PublicPage, 'title' | 'slug' | 'blocks' | 'template'> & {
+	media: MediaRef[]
+	kind?: PublicPage['kind']
+	heroMediaId?: string | null
+	tags?: string[]
+	publishedAt?: string | null
+}
 
 /** Props of an instance template (`src/templates/<name>.vue`). */
 export interface TemplateProps {

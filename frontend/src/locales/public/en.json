@@ -31,7 +31,8 @@
 		},
 		"adminBar": {
 			"admin": "Admin"
-		}
+		},
+		"postTags": "Tags"
 	},
 	"screens": {
 		"login": {

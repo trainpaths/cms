@@ -363,3 +363,25 @@ describe('languages (localized site: en-US default + de-CH, it-CH, fr-CH)', () =
 		expect(safeRedirect('/fr/login')).toBeNull()
 	})
 })
+
+describe('posts', () => {
+	it('renders a post with the post layout: hero, title, date, tags, text', async () => {
+		const page = {
+			...state().page!,
+			title: 'Our news',
+			kind: 'post' as const,
+			heroMediaId: 'm1',
+			tags: ['news'],
+			publishedAt: '2026-03-01T23:30:00Z',
+		}
+		const { html } = await render(state({ page }))
+		expect(html).toContain('data-testid="post"')
+		expect(html).toContain('data-testid="post-hero"')
+		expect(html).toContain('src="/api/public/media/m1.png"')
+		expect(html).toContain('Our news')
+		// UTC date: the server and every visitor agree
+		expect(html).toContain('March 1, 2026')
+		expect(html).toContain('>news</li>')
+		expect(html).toContain('We build things.')
+	})
+})

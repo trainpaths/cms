@@ -2,6 +2,9 @@
 // shipped to visitors, so nothing here pulls in editor code (no window/document in setup either).
 export { default as ViewBlockList } from './lib/web-editor/view/ViewBlockList.vue'
 export { default as PageContent } from './views/PageContent.vue'
+export { default as PostContent } from './views/PostContent.vue'
+export { usePublicPostsStore } from './stores/posts'
+export { filterPosts, parseTags, postDate } from './lib/posts'
 export { useMediaImage } from './lib/web-editor/media/useMediaImage'
 export { useSiteConfigStore } from './stores/siteConfig'
 export { usePublicMenusStore } from './stores/menus'
@@ -25,6 +28,8 @@ export type {
 	ConfigEntry,
 	ConfigFieldType,
 	MediaRef,
+	PageKind,
+	PublicPostSummary,
 	PublicMenu,
 	PublicMenuItem,
 	PublicPage,
