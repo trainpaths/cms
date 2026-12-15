@@ -52,6 +52,12 @@ describe('page export', () => {
 		expect(() => parsePageExport(text)).toThrow(message)
 	})
 
+	it('carries page fields and leaves empty ones out', () => {
+		const fields = { footer: 'slim' }
+		expect(parsePageExport(JSON.stringify(toPageExport({ ...page, fields })))).toMatchObject({ fields })
+		expect(toPageExport({ ...page, fields: {} }).page).not.toHaveProperty('fields')
+	})
+
 	it('names the file after the slug', () => {
 		expect(pageExportFileName('about')).toBe('about.json')
 		expect(pageExportFileName('')).toBe('page.json')

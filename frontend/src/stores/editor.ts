@@ -54,6 +54,8 @@ export const useEditorStore = defineStore('editor', () => {
 	const pageKind = ref<PageKind>('page')
 	/** Post hero image (media id), part of the content like the title; not in the undo history. */
 	const pageHeroMediaId = ref<string | null>(null)
+	/** Instance page field values (`pageFields`), filled ones only; content, not in the undo history. */
+	const pageFields = ref<Record<string, string>>({})
 	const loading = ref(false)
 	const selectedBlockId = ref<string | null>(null)
 	const isMobile = useIsMobile()
@@ -86,6 +88,7 @@ export const useEditorStore = defineStore('editor', () => {
 			pageTranslations.value,
 			blocks.value,
 			pageHeroMediaId.value,
+			pageFields.value,
 		])
 	}
 	const savedContent = ref('')
@@ -367,6 +370,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageTags.value = page.tags
 		pageKind.value = page.kind ?? 'page'
 		pageHeroMediaId.value = page.heroMediaId || null
+		pageFields.value = { ...page.fields }
 		blocks.value = page.blocks
 		selectedBlockId.value = null
 		changeCount.value = 0
@@ -428,6 +432,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageTags.value = []
 		pageKind.value = 'page'
 		pageHeroMediaId.value = null
+		pageFields.value = {}
 		blocks.value = []
 		selectedBlockId.value = null
 		changeCount.value = 0
@@ -445,6 +450,14 @@ export const useEditorStore = defineStore('editor', () => {
 	/** Post hero (null removes it): a content change like typing, counted towards autosave. */
 	function setHeroMedia(id: string | null): void {
 		pageHeroMediaId.value = id
+		changeCount.value++
+		if (changeCount.value >= autosaveThreshold.value && pageId.value) void savePage()
+	}
+
+	/** One page field ('' clears it): a content change like the hero, counted towards autosave. */
+	function setPageField(key: string, value: string): void {
+		const { [key]: _, ...others } = pageFields.value
+		pageFields.value = value ? { ...others, [key]: value } : others
 		changeCount.value++
 		if (changeCount.value >= autosaveThreshold.value && pageId.value) void savePage()
 	}
@@ -481,6 +494,7 @@ export const useEditorStore = defineStore('editor', () => {
 						...(translations !== savedTranslations && { translations: JSON.parse(translations) }),
 						// "" removes it
 						...(pageKind.value === 'post' && { heroMediaId: pageHeroMediaId.value ?? '' }),
+						fields: pageFields.value,
 					}
 					const { data: page } = await putApiPagesById({ path: { id }, body: content })
 					usePagesStore().applySaved(page, content)
@@ -596,6 +610,8 @@ export const useEditorStore = defineStore('editor', () => {
 		pageEditable,
 		pageKind,
 		pageHeroMediaId,
+		pageFields,
+		setPageField,
 		offers,
 		setHeroMedia,
 		pageTags,
