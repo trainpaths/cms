@@ -10,6 +10,8 @@ export interface LiveSnapshot {
 	metaDescription: string
 	translations: Record<string, PageTextTranslation>
 	publishedAt: string
+	/** missing in data saved before page fields existed */
+	fields?: Record<string, string>
 }
 
 export interface DemoData {
@@ -36,6 +38,7 @@ export function snapshot(page: PageDetail, publishedAt: string): LiveSnapshot {
 		metaDescription: page.metaDescription,
 		translations: page.translations,
 		publishedAt,
+		fields: page.fields,
 	})
 }
 

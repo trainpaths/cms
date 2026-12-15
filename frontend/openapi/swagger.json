@@ -2957,6 +2957,13 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -2989,6 +2996,7 @@
         "required": [
           "excludedBlocks",
           "machineTranslation",
+          "pageFields",
           "publicAuth",
           "siteConfig"
         ],
@@ -3012,6 +3020,12 @@
           },
           "machineTranslation": {
             "type": "boolean"
+          },
+          "pageFields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageFieldDef"
+            }
           }
         },
         "additionalProperties": false
@@ -3163,6 +3177,7 @@
           "blocks",
           "createdAt",
           "editable",
+          "fields",
           "hasUnpublishedChanges",
           "id",
           "kind",
@@ -3263,9 +3278,75 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false
+      },
+      "PageFieldDef": {
+        "required": [
+          "key",
+          "label",
+          "options",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageFieldType"
+              }
+            ]
+          },
+          "hint": {
+            "type": "string",
+            "nullable": true
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageFieldOption"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PageFieldOption": {
+        "required": [
+          "label",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PageFieldType": {
+        "enum": [
+          "text",
+          "image",
+          "checkbox",
+          "select"
+        ],
+        "type": "string"
       },
       "PageKind": {
         "enum": [
@@ -3477,6 +3558,7 @@
       "PublicPage": {
         "required": [
           "blocks",
+          "fields",
           "kind",
           "media",
           "metaDescription",
@@ -3535,6 +3617,12 @@
           "tags": {
             "type": "array",
             "items": {
+              "type": "string"
+            }
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
               "type": "string"
             }
           }
@@ -3959,6 +4047,13 @@
           },
           "heroMediaId": {
             "type": "string",
+            "nullable": true
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
             "nullable": true
           }
         },

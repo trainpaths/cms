@@ -46,7 +46,8 @@ public record PageDetail(
 	string MetaDescription,
 	Dictionary<string, PageTextTranslation> Translations,
 	PageKind Kind,
-	Guid? HeroMediaId);
+	Guid? HeroMediaId,
+	Dictionary<string, string> Fields);
 
 /// <summary>Slug is generated from the title when omitted. <see cref="Kind"/>: page (default) or post, fixed afterwards.</summary>
 public record CreatePageRequest(
@@ -68,7 +69,8 @@ public record ImportPageRequest(
 	[MaxLength(TagLimits.MaxPerPage)] List<string>? Tags,
 	Dictionary<string, PageTextTranslation>? Translations = null,
 	PageKind? Kind = null,
-	Guid? HeroMediaId = null);
+	Guid? HeroMediaId = null,
+	Dictionary<string, string>? Fields = null);
 
 /// <summary><see cref="MissingMediaIds"/>: <c>mediaId</c>s in the blocks (and the hero) that this site's media library doesn't have.</summary>
 public record ImportPageResult(PageDetail Page, List<Guid> MissingMediaIds);
@@ -80,6 +82,7 @@ public record ImportPageResult(PageDetail Page, List<Guid> MissingMediaIds);
 /// <c>draft</c> unpublishes. <see cref="Tags"/> replaces the page's tags (normalized: trimmed, lowercase, deduplicated).
 /// <see cref="Translations"/> replaces the title/meta translations (working copy, like the other content fields).
 /// <see cref="HeroMediaId"/> (posts only): a media id, <c>""</c> removes the hero (working copy).
+/// <see cref="Fields"/> replaces the page field values (instance config <c>pageFields</c>; working copy).
 /// </summary>
 public record UpdatePageRequest(
 	[MaxLength(PageService.MaxTitleLength)] string? Title,
@@ -90,7 +93,8 @@ public record UpdatePageRequest(
 	PageStatus? Status = null,
 	[MaxLength(TagLimits.MaxPerPage)] List<string>? Tags = null,
 	Dictionary<string, PageTextTranslation>? Translations = null,
-	[MaxLength(36)] string? HeroMediaId = null);
+	[MaxLength(36)] string? HeroMediaId = null,
+	Dictionary<string, string>? Fields = null);
 
 /// <summary>A tag in use and how many pages carry it (autocomplete, "popular" suggestions).</summary>
 public record TagUsage(string Name, int PageCount);
@@ -99,6 +103,7 @@ public record TagUsage(string Name, int PageCount);
 /// <see cref="Template"/>: the instance template that renders the page instead of the default layout. Already in the
 /// requested language (<see cref="PageService.Localize"/>): no <c>translations</c> anywhere. <see cref="Kind"/> post:
 /// rendered with the post layout, <see cref="HeroMediaId"/> its hero (in <see cref="Media"/>). <see cref="Tags"/>: live.
+/// <see cref="Fields"/>: the instance's page field values (image fields' media in <see cref="Media"/>).
 /// </summary>
 public record PublicPage(
 	string Title,
@@ -111,7 +116,8 @@ public record PublicPage(
 	string MetaDescription,
 	PageKind Kind,
 	Guid? HeroMediaId,
-	List<string> Tags);
+	List<string> Tags,
+	Dictionary<string, string> Fields);
 
 /// <summary>
 /// A published post as post lists show it (cards). <see cref="Description"/>: the meta description, else the first

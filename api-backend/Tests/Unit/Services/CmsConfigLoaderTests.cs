@@ -141,6 +141,13 @@ public class CmsConfigLoaderTests
 	[InlineData("""{ "siteConfig": { "groups": [{ "key": "a", "label": "A" }, { "key": "a", "label": "B" }] } }""", "*duplicate key*")]
 	[InlineData("""{ "siteConfig": { "groups": [{ "key": "socials", "label": "S", "defaults": ["x"] }] } }""", "*not one of its presets*")]
 	[InlineData("""{ "siteConfig": { "groups": [{ "key": "socials", "label": "S", "allowCustom": false }] } }""", "*nothing could be added*")]
+	[InlineData("""{ "pageFields": [{ "key": "foot-er", "label": "F" }] }""", "*pageFields[0]: key 'foot-er' must be a camelCase*")]
+	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A" }, { "key": "a", "label": "B" }] }""", "*pageFields[1]: duplicate key*")]
+	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "type": "select" }] }""", "*a select needs options*")]
+	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "type": "select", "options": [{ "value": "x", "label": "X" }, { "value": "x", "label": "Y" }] }] }""", "*duplicate option 'x'*")]
+	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "options": [{ "value": "x", "label": "X" }] }] }""", "*for type select only*")]
+	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "type": "video" }] }""", "*pageFields[0].type*")]
+	[InlineData("""{ "pages": [{ "slug": "p", "title": "P", "fields": { "nope": "x" } }] }""", "*pages[0] (p).fields: Unknown page field*")]
 	public void Parse_InvalidValues_ThrowWithTheProblem(string json, string message) =>
 		FluentActions.Invoking(() => CmsConfigLoader.Parse(json))
 			.Should().Throw<InvalidOperationException>().WithMessage(message);

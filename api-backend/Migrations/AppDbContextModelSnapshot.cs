@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215090606_Posts";
+    public override string LastMigrationId => "20261215125101_PageFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -404,6 +404,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("CreatedById")
                     .HasColumnType("uuid");
 
+                b.Property<string>("Fields")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
+
                 b.Property<bool>("HasUnpublishedChanges")
                     .HasColumnType("boolean");
 
@@ -436,6 +442,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("PublishedBlocks")
                     .HasColumnType("jsonb");
+
+                b.Property<string>("PublishedFields")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'{}'::jsonb");
 
                 b.Property<Guid?>("PublishedHeroMediaId")
                     .HasColumnType("uuid");

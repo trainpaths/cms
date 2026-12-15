@@ -215,6 +215,7 @@ export function seedPage(): PageDetail {
 		translations: structuredClone(translations),
 		kind: 'page',
 		heroMediaId: null,
+		fields: {},
 	}
 }
 

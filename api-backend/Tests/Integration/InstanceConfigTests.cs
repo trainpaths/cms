@@ -30,11 +30,13 @@ public class InstanceConfigTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		{
 			"publicAuth": false,
 			"blocks": { "exclude": ["list"] },
+			"pageFields": [{ "key": "footer", "label": "Footer", "type": "select",
+				"options": [{ "value": "rich", "label": "Rich" }, { "value": "slim", "label": "Slim" }] }],
 			"pages": [
 				{ "slug": "home", "title": "Home" },
 				{ "slug": "imprint", "title": "Imprint", "template": "imprint", "footer": true,
 				  "blocks": [{ "id": "p1", "name": "paragraph", "attributes": { "text": "Hi" }, "innerBlocks": [] }] },
-				{ "slug": "terms", "title": "Terms", "locked": true, "footer": true },
+				{ "slug": "terms", "title": "Terms", "locked": true, "footer": true, "fields": { "footer": "slim" } },
 				{ "slug": "contact", "title": "Contact", "template": "contact", "editable": false }
 			]
 		}
@@ -58,6 +60,9 @@ public class InstanceConfigTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		var imprint = await db.Pages.SingleAsync(p => p.Slug == "imprint", Ct);
 		imprint.Status.Should().Be(PageStatus.Published);
 		imprint.Blocks.Single().Id.Should().Be("p1");
+		imprint.Fields.Should().BeEmpty();
+		var terms = await db.Pages.SingleAsync(p => p.Slug == "terms", Ct);
+		(terms.Fields["footer"], terms.PublishedFields["footer"]).Should().Be(("slim", "slim"));
 	}
 
 	[Fact]

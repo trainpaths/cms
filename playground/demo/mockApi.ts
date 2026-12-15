@@ -2,6 +2,7 @@ import type {
 	Block,
 	InstanceConfig,
 	PageDetail,
+	PageFieldDef,
 	PageSummary,
 	ProblemDetails,
 	PublicMenu,
@@ -43,6 +44,8 @@ type DemoGroup = { key: string; label: string; allowCustom: boolean; presets: { 
 
 const INSTANCE: InstanceConfig = {
 	publicAuth: false,
+	// the playground's page fields (cms.config.json); JSON imports type `type` as string
+	pageFields: cmsConfig.pageFields.map((f): PageFieldDef => ({ type: 'text', options: [], ...f })),
 	excludedBlocks: (cmsConfig as { blocks?: { exclude?: string[] } }).blocks?.exclude ?? [],
 	siteConfig: {
 		fields: [
@@ -89,8 +92,11 @@ const INSTANCE: InstanceConfig = {
 }
 
 /** Same JSON as the editor's content check: what makes a page differ from its live copy. */
-const content = (p: Pick<PageDetail, 'title' | 'blocks' | 'metaTitle' | 'metaDescription' | 'translations'>) =>
-	JSON.stringify([p.title, p.blocks, p.metaTitle, p.metaDescription, p.translations])
+const content = (
+	p: Pick<PageDetail, 'title' | 'blocks' | 'metaTitle' | 'metaDescription' | 'translations'> & {
+		fields?: Record<string, string>
+	},
+) => JSON.stringify([p.title, p.blocks, p.metaTitle, p.metaDescription, p.translations, p.fields ?? {}])
 
 function countBlocks(blocks: Block[]): number {
 	return blocks.reduce((n, b) => n + 1 + countBlocks(b.innerBlocks), 0)
@@ -146,6 +152,7 @@ export function createMockFetch(store: DemoStore, options: MockOptions): typeof 
 			kind: 'page',
 			heroMediaId: null,
 			tags: [...store.data.page.tags],
+			fields: live.fields ?? {},
 		}
 	}
 
@@ -201,6 +208,7 @@ export function createMockFetch(store: DemoStore, options: MockOptions): typeof 
 		if (body.metaDescription != null) page.metaDescription = body.metaDescription
 		if (body.translations != null) page.translations = body.translations
 		if (body.tags != null) page.tags = body.tags
+		if (body.fields != null) page.fields = body.fields
 		if (content(page) !== before) page.updatedAt = now()
 		if (body.slug != null) {
 			page.slug = body.slug
