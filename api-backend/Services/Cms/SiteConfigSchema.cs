@@ -48,11 +48,15 @@ public sealed record ConfigPresetDef
 	public ConfigFieldType Type { get; init; } = ConfigFieldType.Text;
 }
 
-/// <summary>Site config every instance has: the firm name (page titles use it) and a contact group.</summary>
+/// <summary>
+/// Site config every instance has: the firm name (page titles use it), a contact group and a socials group (the
+/// default footer shows both). An instance group with the same key replaces a core one.
+/// </summary>
 public static class CoreSiteConfig
 {
 	public const string FirmName = "firmName";
 	public const string Contact = "contact";
+	public const string Socials = "socials";
 
 	public static readonly List<ConfigFieldDef> Fields = [new() { Key = FirmName, Label = "Firm name" }];
 
@@ -69,6 +73,18 @@ public static class CoreSiteConfig
 				new() { Key = "email", Label = "Email", Type = ConfigFieldType.Email },
 			],
 			Defaults = ["address", "phone", "email"],
+		},
+		new()
+		{
+			Key = Socials,
+			Label = "Social media",
+			AllowCustom = false,
+			Presets =
+			[
+				new() { Key = "instagram", Label = "Instagram", Type = ConfigFieldType.Link },
+				new() { Key = "linkedin", Label = "LinkedIn", Type = ConfigFieldType.Link },
+				new() { Key = "facebook", Label = "Facebook", Type = ConfigFieldType.Link },
+			],
 		},
 	];
 }

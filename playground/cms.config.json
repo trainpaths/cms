@@ -22,30 +22,6 @@
 				"key": "vatId",
 				"label": "VAT ID"
 			}
-		],
-		"groups": [
-			{
-				"key": "socials",
-				"label": "Social media",
-				"allowCustom": false,
-				"presets": [
-					{
-						"key": "instagram",
-						"label": "Instagram",
-						"type": "link"
-					},
-					{
-						"key": "linkedin",
-						"label": "LinkedIn",
-						"type": "link"
-					},
-					{
-						"key": "facebook",
-						"label": "Facebook",
-						"type": "link"
-					}
-				]
-			}
 		]
 	},
 	"pages": [

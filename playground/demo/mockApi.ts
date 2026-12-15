@@ -39,6 +39,8 @@ const problem = (status: number, detail: string) =>
 export const NOT_IN_DEMO = 'Not available in the demo'
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
+type DemoGroup = { key: string; label: string; allowCustom: boolean; presets: { key: string; label: string; type: string }[] }
+
 const INSTANCE: InstanceConfig = {
 	publicAuth: false,
 	excludedBlocks: (cmsConfig as { blocks?: { exclude?: string[] } }).blocks?.exclude ?? [],
@@ -60,14 +62,27 @@ const INSTANCE: InstanceConfig = {
 				required: [],
 				allowCustom: true,
 			},
-			...cmsConfig.siteConfig.groups.map((g) => ({
+			{
+				key: 'socials',
+				label: 'Social media',
+				presets: [
+					{ key: 'instagram', label: 'Instagram', type: 'link' },
+					{ key: 'linkedin', label: 'LinkedIn', type: 'link' },
+					{ key: 'facebook', label: 'Facebook', type: 'link' },
+				],
+				defaults: [],
+				required: [],
+				allowCustom: false,
+			},
+			// instance groups (none in the playground: socials is core now); same key replaces a core one in the API
+			...(cmsConfig.siteConfig as { groups?: DemoGroup[] }).groups?.map((g) => ({
 				key: g.key,
 				label: g.label,
 				presets: g.presets.map((p) => ({ key: p.key, label: p.label, type: p.type as 'link' })),
 				defaults: [],
 				required: [],
 				allowCustom: g.allowCustom,
-			})),
+			})) ?? [],
 		],
 	},
 	machineTranslation: false,

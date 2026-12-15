@@ -69,6 +69,8 @@ public class SiteConfigTests : IClassFixture<ApiFactory>
 			("email", "email", "Email", ConfigFieldType.Email));
 		contact[0].Address.Should().Be(new ConfigAddress("", "", "", ""));
 		contact[1].Address.Should().BeNull();
+		// core socials: no defaults, the owner adds what the site has
+		config.Groups.Should().ContainKey(CoreSiteConfig.Socials).WhoseValue.Should().BeEmpty();
 		config.Logo.Should().BeNull();
 		config.Icon.Should().BeNull();
 		config.UpdatedAt.Should().BeNull();
@@ -126,7 +128,7 @@ public class SiteConfigTests : IClassFixture<ApiFactory>
 	public static TheoryData<string, string> InvalidBodies => new()
 	{
 		{ """{ "fields": { "slogan": "x" } }""", "Unknown field" },
-		{ """{ "groups": { "socials": [] } }""", "Unknown group" },
+		{ """{ "groups": { "hours": [] } }""", "Unknown group" },
 		{ """{ "fields": { "firmName": "%LONG%" } }""", "exceeds" },
 		{ """{ "groups": { "contact": [{ "id": "", "key": "", "type": "text", "value": "x" }] } }""", "entry names" },
 		{ """{ "groups": { "contact": [{ "id": "", "key": "%KEY51%", "type": "text", "value": "x" }] } }""", "entry names" },

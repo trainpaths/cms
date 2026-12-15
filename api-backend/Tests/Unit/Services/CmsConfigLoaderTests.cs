@@ -85,7 +85,8 @@ public class CmsConfigLoaderTests
 	public void SiteConfigSchema_PutsCoreFirst_AndAnInstanceDefinitionReplacesTheCoreOne()
 	{
 		CmsConfig.Default.SiteConfigSchema().Fields.Select(f => f.Key).Should().Equal(CoreSiteConfig.FirmName);
-		CmsConfig.Default.SiteConfigSchema().Groups.Select(g => g.Key).Should().Equal(CoreSiteConfig.Contact);
+		CmsConfig.Default.SiteConfigSchema().Groups.Select(g => g.Key).Should().Equal(CoreSiteConfig.Contact, CoreSiteConfig.Socials);
+		CmsConfig.Default.SiteConfigSchema().Groups[1].Presets.Select(p => p.Key).Should().Equal("instagram", "linkedin", "facebook");
 
 		var schema = CmsConfigLoader.Parse("""
 			{

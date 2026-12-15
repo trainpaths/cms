@@ -114,7 +114,7 @@ test('duplicate entry names block saving, removed entries and logo disappear fro
 	await expect(footer.getByTestId('site-footer-logo')).toHaveCount(0)
 })
 
-test('instance field and group (vatId, socials) show on the imprint template page', async ({ staffPage: page }) => {
+test('instance field and core socials group show on the imprint template page', async ({ staffPage: page }) => {
 	await openConfiguration(page)
 	await expect(group(page, 'socials').getByTestId('config-add-custom')).toHaveCount(0)
 	await page.getByTestId('config-field-vatId').fill('DE123456789')
