@@ -8,7 +8,7 @@ Package internals: `frontend/CLAUDE.md`. Why instances: `claude-context/ARCHITEC
 cms.config.json     instance config (API; `site.lang` + `theme.colors` also read by cms() at build time; compose.yaml mounts it at /app/cms.config.json in the api container,
                     restart the api after editing): publicAuth on (e2e uses customer accounts), site.lang en-US + localization de-CH/it-CH/fr-CH, theme.colors (primary, accent, dark, light,
                     white: block-fixes.spec picks them), site config field
-                    `vatId` + group `socials` (instagram/linkedin/facebook, no custom entries), the default pages
+                    `vatId`, page field `footerNote`, the default pages
                     + `imprint` (template page)
 index.html          admin SPA shell (boot loader) → src/main.ts
 public.html         public site template: <!--app-head-->, <!--app-html-->, <!--app-state--> placeholders (filled by the
@@ -22,6 +22,7 @@ vite.config.ts      plugins: [cms()], envDir '../' (repo-root .env, shared with 
 tsconfig.app.json   extends @trainpaths/cms/tsconfig.json (vue-tsc also checks the package source it imports)
 src/blocks/callout/ instance block example (Edit imports @trainpaths/cms/editor, View @trainpaths/cms/site; `text` translatable)
 src/overrides/NotFound.vue   override example: wraps the package's NotFound
+src/overrides/SiteFooter.vue page fields example: the package footer + the page's `footerNote` (cms.config.json `pageFields`)
 src/templates/imprint.vue    template page example: PageContent + `after` slot: firm name, contact, VAT ID, socials
 e2e/                Playwright suite (below); e2e/tests/instance/ covers the examples above
 demo/, demo.html, vite.demo.config.ts   browser-only demo for GitHub Pages (below)
@@ -50,6 +51,7 @@ e2e/tests/smoke.spec.ts, e2e/tests/nav.spec.ts, e2e/tests/auth/*.spec.ts, e2e/te
 e2e/tests/editor/{pages,pages-view,blocks,block-fixes,editor-ux,outline,publish,responsive}.spec.ts, e2e/tests/media/media.spec.ts,
 e2e/tests/config/configuration.spec.ts, e2e/tests/pages/{tags,export-import}.spec.ts, e2e/tests/menus/menus.spec.ts (replaces the main menu)
 e2e/tests/instance/instance.spec.ts   callout block (SSR), NotFound override, imprint template (locked)
+e2e/tests/instance/page-fields.spec.ts  footerNote set in the page settings → public footer after publishing, cleared again
 e2e/tests/backups/backups.spec.ts     serial: schedule + back up + download, restore (signs out; later pages gone), no tab without
                                       super_admin (registers an editor via the API). The restore re-renders every public page.
 e2e/tests/site/meta.spec.ts           meta title/description + firm name → rendered <head> (clears the firm name again)

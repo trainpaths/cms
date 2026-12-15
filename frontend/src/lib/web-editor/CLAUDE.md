@@ -95,7 +95,9 @@ editor/PageSettings.vue   sections in this order: "Search & sharing": meta title
                           "Draft" / "Published" / "Published · unpublished changes" + Publish / Publish changes +
                           Unpublish (same rules as the header: usePublishState), then slug (saved on blur/Enter via
                           store.updateSlug; disabled when locked); tags (`TagInput`, saved right away via
-                          store.updateTags, not part of undo); Export (JSON download)
+                          store.updateTags, not part of undo); More settings (PageFieldsSettings.vue: the instance's
+                          `pageFields`: select / yes-no select / image / text saved on change via store.setPageField,
+                          content like the hero; hidden without fields); Export (JSON download)
 editor/ToolbarDropdown.vue  compact inline-toolbar choice (current value + menu); paragraph align, heading level
 editor/ColorPicker.vue    palette swatches (`colors` prop, default the whole theme) + none (no custom colours),
                           model = palette key
