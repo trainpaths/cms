@@ -160,7 +160,8 @@ filter by.
   `usePublicPostsStore().posts`, select with `filterPosts(posts, { tags, limit })` (tags: any of, normalized;
   `parseTags('news, events')` for a text setting), dates with `postDate(publishedAt, tag)` (UTC: server and browser
   agree). In the admin (editor canvas, preview) the store isn't seeded: call `usePublicPostsStore().ensure()` in
-  `onMounted` (views too; it does nothing when seeded). All from `@trainpaths/cms/site`.
+  `onMounted` (views too; it does nothing when seeded). Opening a page in the editor or the preview marks the list
+  stale, so posts published since appear without a reload. All from `@trainpaths/cms/site`.
 - Built-in **`posts` block**: cards (hero, date, title, description → the post), settings `tags` (any of; empty = all)
   and `limit` (0 = all). Replace its view (`src/blocks/posts/` with `block.json` + `PostsView.vue`) or write your own
   list block on the store.
