@@ -19,6 +19,11 @@ export function useConfigLabels() {
 		field: (key: string, fallback: string) => label(`siteConfig.fields.${key}`, fallback),
 		group: (key: string, fallback: string) => label(`siteConfig.groups.${key}`, fallback),
 		entry: (group: string, key: string, fallback: string) => label(`siteConfig.entries.${group}.${key}`, fallback),
+		/** Instance page fields: `pageFields.<key>.label` / `.hint` / `.options.<value>`. */
+		pageField: (key: string, fallback: string) => label(`pageFields.${key}.label`, fallback),
+		pageFieldHint: (key: string, fallback: string) => label(`pageFields.${key}.hint`, fallback),
+		pageFieldOption: (key: string, value: string, fallback: string) =>
+			label(`pageFields.${key}.options.${value}`, fallback),
 	}
 }
 

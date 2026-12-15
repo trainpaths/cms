@@ -317,7 +317,11 @@
 			"metaDescriptionHint": "Search results and link previews; empty = the first paragraph.",
 			"statusHint": "Saving never publishes: visitors see the last published version.",
 			"downloadJson": "Download JSON",
-			"exportHint": "A copy of this page. Import it on the Pages list to create a new draft."
+			"exportHint": "A copy of this page. Import it on the Pages list to create a new draft.",
+			"fields": "More settings",
+			"fieldNone": "None",
+			"fieldYes": "Yes",
+			"fieldNo": "No"
 		},
 		"loading": "Loading page…",
 		"templateNotice": "The content of this page comes from the site's template {template}. You can still change its title and settings.",

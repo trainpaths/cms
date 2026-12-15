@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import SettingsSection from './SettingsSection.vue'
+import PageFieldsSettings from './PageFieldsSettings.vue'
 import { Badge, Button, TagInput } from '@trainpaths/nb-ui'
 import { META_DESCRIPTION_MAX, META_TITLE_MAX, TAG_MAX_LENGTH, TAGS_PER_PAGE, normalizeTag } from '../limits'
 import { documentTitle } from '../../../public/head'
@@ -78,6 +79,7 @@ function downloadJson() {
 			translations: store.pageTranslations,
 			tags: store.pageTags,
 			blocks: store.blocks,
+			fields: store.pageFields,
 		}),
 		pageExportFileName(store.pageSlug),
 	)
@@ -279,6 +281,7 @@ async function commitSlug() {
 				</I18nT>
 			</p>
 		</SettingsSection>
+		<PageFieldsSettings />
 		<SettingsSection :title="$t('admin.pages.tags')">
 			<TagInput
 				:model-value="store.pageTags"

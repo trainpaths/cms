@@ -317,7 +317,11 @@
 			"metaDescriptionHint": "Résultats de recherche et aperçus de liens ; vide = le premier paragraphe.",
 			"statusHint": "Enregistrer ne publie jamais : les visiteurs voient la dernière version publiée.",
 			"downloadJson": "Télécharger le JSON",
-			"exportHint": "Une copie de cette page. Importez-la dans la liste des pages pour créer un nouveau brouillon."
+			"exportHint": "Une copie de cette page. Importez-la dans la liste des pages pour créer un nouveau brouillon.",
+			"fields": "Autres réglages",
+			"fieldNone": "Aucun",
+			"fieldYes": "Oui",
+			"fieldNo": "Non"
 		},
 		"loading": "Chargement de la page…",
 		"templateNotice": "Le contenu de cette page provient du modèle {template} du site. Vous pouvez toujours modifier son titre et ses réglages.",
