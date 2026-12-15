@@ -15,7 +15,7 @@ namespace api_backend.Tests.Integration;
 
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-	private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine")
+	private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:19-alpine")
 		.WithDatabase("testdb")
 		.WithUsername("testuser")
 		.WithPassword("testpass")

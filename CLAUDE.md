@@ -35,8 +35,8 @@ api-backend/CLAUDE.md                 .NET API: auth, pages, config, tests, Open
 | UI kit     | `@trainpaths/nb-ui` (own public repo, installed from a git tag; re-exported as `@trainpaths/cms/ui`) |
 | API client | hey-api, generated from the committed `frontend/openapi/swagger.json` into the committed `frontend/src/api/` |
 | Backend    | C# .NET 11 controllers, EF Core 11 + Npgsql, JWT bearer |
-| Database   | PostgreSQL 18 (auth tables, `pages` with the block tree in a `jsonb` column, `tags`/`page_tags`, `menus` (jsonb item tree), `media_assets`, `site_config`, `backup_settings`) |
-| Backups    | API runs `pg_dump`/`pg_restore`/`psql` (client 18 in the api image): DB + media archives in `/backups` (`BACKUP_DIR`), see ARCHITECTURE.md → Backups |
+| Database   | PostgreSQL 19 (auth tables, `pages` with the block tree in a `jsonb` column, `tags`/`page_tags`, `menus` (jsonb item tree), `media_assets`, `site_config`, `backup_settings`) |
+| Backups    | API runs `pg_dump`/`pg_restore`/`psql` (client 19 in the api image): DB + media archives in `/backups` (`BACKUP_DIR`), see ARCHITECTURE.md → Backups |
 | Media      | SeaweedFS (S3 API, internal only); the API streams files at `/api/public/media/{key}` |
 | Serving    | nginx (frontend container): admin SPA, `/api` reverse proxy, public pages via the API's stored HTML |
 | Public SSR | `renderer` container (Node, `frontend/server/render-server.js`): Vue SSR of public pages on content change; see ARCHITECTURE.md → Public pages |
@@ -87,8 +87,8 @@ docker run --rm --network host -v "$PWD":"$PWD" -w "$PWD" \
   mcr.microsoft.com/dotnet/sdk:11.0 dotnet test --project api-backend/Tests/Tests.csproj
 ```
 (`dotnet ef` needs `dotnet tool install --global dotnet-ef --version 11.0.1` inside the container first.)
-`BackupRoundTripTests` need `pg_dump`/`pg_restore`/`psql` 18 and are skipped without them (the plain SDK image has
-none; CI installs them): build an SDK image with `postgresql-client-18` (same apt lines as the Dockerfile's `api`
+`BackupRoundTripTests` need `pg_dump`/`pg_restore`/`psql` 19 and are skipped without them (the plain SDK image has
+none; CI installs them): build an SDK image with `postgresql-client-19` (same apt lines as the Dockerfile's `api`
 stage) and run the command above with it.
 
 ## .env vars
@@ -137,7 +137,7 @@ OpenAPI drift check. **frontend**: `pnpm audit`, generated-client drift check, l
 Playwright from `playground/` (with a bootstrap super admin for the editor specs), plus `test:demo` + `build:demo`.
 Dependabot opens weekly update PRs. `pages.yml`: push to `main` → `build:demo` → GitHub Pages
 (https://trainpaths.github.io/cms/; repo Settings → Pages → Source "GitHub Actions").
-The backend job installs `postgresql-client-18` (backup round-trip tests).
+The backend job installs `postgresql-client-19` (backup round-trip tests).
 `release.yml` runs after a green CI run on `main` (or manually, forcing the bump): Conventional Commits since the last
 tag → bump (only docs/chore/ci/test/style/build → none). **Pre-1.0 (now)**: `!`/`BREAKING CHANGE` → minor, everything
 else → patch; 1.0.0 only by a manual run with `major` (the user decides when). From 1.x: `!` major, `feat` minor, else

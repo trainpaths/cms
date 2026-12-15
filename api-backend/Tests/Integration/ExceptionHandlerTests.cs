@@ -13,7 +13,7 @@ namespace api_backend.Tests.Integration;
 
 public class ExceptionHandlerTests : IAsyncLifetime
 {
-	private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine")
+	private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:19-alpine")
 		.WithDatabase("exception_testdb")
 		.WithUsername("testuser")
 		.WithPassword("testpass")

@@ -19,7 +19,7 @@ public interface IDatabaseDumper
 }
 
 /// <summary>
-/// Runs <c>pg_dump</c> / <c>pg_restore</c> / <c>psql</c> (postgresql-client-18 in the API image; the client must not be
+/// Runs <c>pg_dump</c> / <c>pg_restore</c> / <c>psql</c> (postgresql-client-19 in the API image; the client must not be
 /// older than the server). Credentials go through <c>PG*</c> environment variables, never the command line.
 /// </summary>
 public sealed class PgDumper : IDatabaseDumper
@@ -113,7 +113,7 @@ public sealed class PgDumper : IDatabaseDumper
 		catch (System.ComponentModel.Win32Exception e)
 		{
 			process.Dispose();
-			throw new BackupFailedException($"{fileName} is not available ({e.Message}). The API image installs postgresql-client-18.");
+			throw new BackupFailedException($"{fileName} is not available ({e.Message}). The API image installs postgresql-client-19.");
 		}
 		process.BeginErrorReadLine();
 		return new Tool(process, fileName, stderr);
