@@ -29,7 +29,7 @@ services:
   # -ip.bind=0.0.0.0 = all interfaces of this container, i.e. the backend network only (127.0.0.1 would cut off the api).
   # Entrypoint drops to the unprivileged `seaweed` user after fixing /data ownership.
   seaweedfs:
-    image: chrislusf/seaweedfs:4.47
+    image: chrislusf/seaweedfs:4.57
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
@@ -119,7 +119,7 @@ services:
       start_period: 30s
   # Docker creates a missing bind folder as root; the api runs as uid 1654 (.NET image `app` user).
   backups-init:
-    image: busybox:1.37
+    image: busybox:1.38
     command: chown 1654:1654 /backups
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
