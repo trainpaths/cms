@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { SiteConfig } from '../lib/web-editor'
+import type { TemplatePage } from '../public/templates'
 import { filledEntries, firmName as firmNameOf } from '../lib/siteConfig'
 import SiteConfigEntry from './SiteConfigEntry.vue'
 import { useConfigLabels } from '../i18n/siteConfigLabels'
@@ -13,7 +14,8 @@ import LanguageDropdown from './LanguageDropdown.vue'
  * `"footer": true`), the filled socials (core group) and, on a localized site, the language switch. Nothing is
  * rendered when all of these are empty.
  */
-const props = defineProps<{ config: SiteConfig | null }>()
+// `page`: the page shown (null on not-found / customer screens), for overrides that vary by page (`page.fields`)
+const props = defineProps<{ config: SiteConfig | null; page?: TemplatePage | null }>()
 
 const labels = useConfigLabels()
 const firmName = computed(() => firmNameOf(props.config))

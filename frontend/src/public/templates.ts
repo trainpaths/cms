@@ -3,7 +3,8 @@ import type { MediaRef, PublicPage, SiteConfig } from '../lib/web-editor'
 
 /**
  * What a template page renders from: the public page (or the draft in the admin preview). Posts (`kind: 'post'`)
- * also carry their hero (`heroMediaId`, in `media`), tags and publish date.
+ * also carry their hero (`heroMediaId`, in `media`), tags and publish date. `fields`: the instance's page field values
+ * (`pageFields`; image fields' media in `media`).
  */
 export type TemplatePage = Pick<PublicPage, 'title' | 'slug' | 'blocks' | 'template'> & {
 	media: MediaRef[]
@@ -11,6 +12,7 @@ export type TemplatePage = Pick<PublicPage, 'title' | 'slug' | 'blocks' | 'templ
 	heroMediaId?: string | null
 	tags?: string[]
 	publishedAt?: string | null
+	fields?: Record<string, string>
 }
 
 /** Props of an instance template (`src/templates/<name>.vue`). */

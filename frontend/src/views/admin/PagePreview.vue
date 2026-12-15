@@ -21,6 +21,7 @@ const languageOptions = LANGUAGES.map(({ code }) => ({ value: code, label: langu
 const localized = computed(() =>
 	page.value
 		? {
+				...page.value,
 				...localizeText(page.value, page.value.translations, lang.value, DEFAULT_LANGUAGE.code),
 				blocks: localizeBlocks(page.value.blocks, lang.value, DEFAULT_LANGUAGE.code),
 			}
@@ -65,12 +66,16 @@ onMounted(async () => {
 		<SiteHeader
 			:config="siteConfig.config"
 			:menu="menus.menus.main ?? null"
+			:page="localized"
 		/>
 		<PageView
 			:page="localized"
 			:config="siteConfig.config"
 		/>
-		<SiteFooter :config="siteConfig.config" />
+		<SiteFooter
+			:config="siteConfig.config"
+			:page="localized"
+		/>
 	</div>
 	<p
 		v-else-if="failed"
