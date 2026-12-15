@@ -5,7 +5,8 @@ import { getApiPublicPosts } from '../api/sdk.gen'
 
 /**
  * Published posts, newest first: what post lists (the `posts` block, instance blocks) render from. The public app
- * seeds it from its state (render, shell, `data-refresh`); the admin (editor canvas, preview) loads it on demand.
+ * seeds it from its state (render, shell, `data-refresh`); the admin (editor canvas, preview) loads it on demand and
+ * marks it stale whenever a page opens (`invalidate`), so posts published since show without a reload.
  */
 export const usePublicPostsStore = defineStore('publicPosts', () => {
 	const posts = ref<PublicPostSummary[]>([])
@@ -17,7 +18,7 @@ export const usePublicPostsStore = defineStore('publicPosts', () => {
 		loaded.value = true
 	}
 
-	/** Loads once (admin); the public app is seeded. Never throws: no posts on failure. */
+	/** Loads unless loaded and not stale (admin); the public app is seeded. Never throws: no posts on failure. */
 	function ensure(lang?: string): Promise<void> {
 		if (loaded.value) return Promise.resolve()
 		pending ??= getApiPublicPosts({ query: { lang } })
@@ -27,5 +28,10 @@ export const usePublicPostsStore = defineStore('publicPosts', () => {
 		return pending
 	}
 
-	return { posts, loaded, set, ensure }
+	/** Next `ensure()` refetches; the current list stays until then (no flicker). */
+	function invalidate(): void {
+		loaded.value = false
+	}
+
+	return { posts, loaded, set, ensure, invalidate }
 })

@@ -9,6 +9,7 @@ import SiteFooter from '../../components/SiteFooter.vue'
 import SiteHeader from '../../components/SiteHeader.vue'
 import { usePublicMenusStore } from '../../stores/menus'
 import { useSiteConfigStore } from '../../stores/siteConfig'
+import { usePublicPostsStore } from '../../stores/posts'
 import { DEFAULT_LANGUAGE, IS_LOCALIZED, LANGUAGES, languageLabel, languageOf } from '../../i18n/languages'
 import { localizeBlocks, localizeText } from '../../lib/web-editor/core/localize'
 
@@ -30,6 +31,8 @@ const failed = ref(false)
 const siteConfig = useSiteConfigStore()
 const menus = usePublicMenusStore()
 menus.load('main')
+// post lists in the preview: the current posts
+usePublicPostsStore().invalidate()
 
 onMounted(async () => {
 	siteConfig.load()
