@@ -77,6 +77,10 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   `LiveTitle` (menus, footer links); `GetPublishedByIdsAsync(ids, codes)` returns every language from one query.
   `HasUnpublishedChanges` (stored) = published && working ≠ snapshot (`MatchesSnapshot`: block JSON + translations),
   recomputed when content or status is written. Tests that publish via the DB must set `PublishedTitle`/`PublishedBlocks`.
+- Page fields (ARCHITECTURE.md → Page fields): `CmsConfig.PageFields` (`PageFieldDef`: key/label/type/hint/options;
+  `Services/Cms/PageFields.cs` with `PageFieldValues` Normalize/Fit/MediaIds/Same), `Page.Fields` + `PublishedFields`
+  jsonb, `PageDetail`/`PublicPage.Fields`, `UpdatePageRequest`/`ImportPageRequest.Fields`, `CmsPageConfig.Fields` seeded;
+  image values in the media refs (`ExtraMediaIds`); `InstanceConfig.PageFields`.
 - Posts (ARCHITECTURE.md → Posts): `Page.Kind` (`PageKind` Page|Post, string, set on create/import/duplicate only),
   `HeroMediaId`/`PublishedHeroMediaId` (snapshot like the title; `MatchesSnapshot` compares it; media refs include it;
   pages reject a hero). `PageService.GetPublishedPostsAsync(codes)` → `PublicPostSummary` per language (two queries:

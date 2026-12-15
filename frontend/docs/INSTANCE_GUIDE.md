@@ -67,10 +67,14 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 			]
 		}]
 	},
+	"pageFields": [                      // per-page settings your code reads (see Page fields)
+		{ "key": "footer", "label": "Footer", "type": "select",
+		  "options": [{ "value": "rich", "label": "Rich" }, { "value": "slim", "label": "Slim" }] }
+	],
 	"pages": [                           // seeded pages; omitted = Home, Privacy Policy, Legal
 		{ "slug": "home", "title": "Home", "blocks": [] },
 		{ "slug": "privacy-policy", "title": "Privacy Policy", "footer": true, "blocks": [] },
-		{ "slug": "legal", "title": "Legal notice", "template": "legal", "footer": true }
+		{ "slug": "legal", "title": "Legal notice", "template": "legal", "footer": true, "fields": { "footer": "slim" } }
 	]
 }
 ```
@@ -81,6 +85,7 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 - `editable: false` (template pages only): the owner edits title/settings but no blocks.
 - `footer`: linked in the public footer while published, in config order.
 - `blocks`: initial content (`{ id, name, attributes, innerBlocks }`), seeded once.
+- `fields`: initial page field values (see Page fields), seeded once.
 Page flags are looked up by slug: removing a page from the config just unlocks it.
 
 ## Blocks
@@ -162,6 +167,21 @@ filter by.
 - Any change a card would show (publish/unpublish, the live title/hero/description/slug, a published post's tags)
   re-renders every page, like a menu change. `GET /api/public/posts?lang=&tag=&limit=` serves the same list.
 
+## Page fields
+
+Per-page settings the CMS doesn't know (which footer a page shows, an image for it, a flag): declare them in
+`pageFields` and read them in your templates and overrides.
+- Each field: `key` (camelCase), `label`, `type` (`text`, `image` = a media id, `checkbox` = `'true'`/`'false'`,
+  `select` with `options: [{ value, label }]`), optional `hint`. The editor shows them in the page settings under
+  "More settings"; they are content (saved with the page, live once published, part of "unpublished changes",
+  export/duplicate).
+- Read `page.fields.<key>` (`TemplatePage.fields`, empty values absent: your code picks the default, e.g. by
+  `page.kind`). Image fields' media are in `page.media`. `SiteHeader` and `SiteFooter` get the shown page as `page`
+  (null on not-found and customer screens).
+- Labels in the admin's languages: `pageFields.<key>.label` / `.hint` / `.options.<value>` in `src/locales/`. Values
+  aren't translated per language. Removing a field or option from the config drops its stored values on read.
+- Example: `playground/src/overrides/SiteFooter.vue` (`footerNote`) in the CMS repo.
+
 ## Overrides
 
 `src/overrides/<Name>.vue` replaces the package's `<Name>.vue` wherever the CMS uses it (resolved by `cms()`; restart
@@ -172,7 +192,7 @@ import Base from '@trainpaths/cms/src/components/SiteFooter.vue'
 </script>
 ```
 **Stable override points** (renamed or re-propped only in a breaking release: major, or minor while on 0.x):
-`SiteHeader.vue` (props `config`, `menu`), `SiteFooter.vue` (`config`), `NotFound.vue`, `PageContent.vue` (`title`, `blocks`, `media`, slots
+`SiteHeader.vue` (props `config`, `menu`, `page`), `SiteFooter.vue` (`config`, `page`), `NotFound.vue`, `PageContent.vue` (`title`, `blocks`, `media`, slots
 `before`/`after`), `PostContent.vue` (`page`, slots `before`/`after`; see Posts), every block's `*View.vue` / `*Edit.vue` (`block`), and nb-ui components
 (`src/overrides/ui/<Name>.vue`). Overriding anything else works, but may break on any upgrade.
 
