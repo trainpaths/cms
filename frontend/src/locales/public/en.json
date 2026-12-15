@@ -32,7 +32,8 @@
 		"adminBar": {
 			"admin": "Admin"
 		},
-		"postTags": "Tags"
+		"postTags": "Tags",
+		"socialNav": "Social media"
 	},
 	"screens": {
 		"login": {
@@ -113,13 +114,19 @@
 			"firmName": "Firm name"
 		},
 		"groups": {
-			"contact": "Contact"
+			"contact": "Contact",
+			"socials": "Social media"
 		},
 		"entries": {
 			"contact": {
 				"address": "Address",
 				"phone": "Phone",
 				"email": "Email"
+			},
+			"socials": {
+				"instagram": "Instagram",
+				"linkedin": "LinkedIn",
+				"facebook": "Facebook"
 			}
 		}
 	}
