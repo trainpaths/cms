@@ -8,10 +8,10 @@ import { IS_LOCALIZED } from '../i18n/languages'
 import LanguageDropdown from './LanguageDropdown.vue'
 
 /**
- * Public site footer (default; instances override it to place their own groups, e.g. socials): the owner's logo,
- * firm name and filled contact entries (address as lines, mailto/tel/link by type), then the published footer pages
- * (instance config `"footer": true`) and, on a localized site, the language switch. Nothing is rendered when all of
- * these are empty.
+ * Public site footer (default; instances override it to place their own groups): the owner's logo, firm name and
+ * filled contact entries (address as lines, mailto/tel/link by type), then the published footer pages (instance config
+ * `"footer": true`), the filled socials (core group) and, on a localized site, the language switch. Nothing is
+ * rendered when all of these are empty.
  */
 const props = defineProps<{ config: SiteConfig | null }>()
 
@@ -20,8 +20,9 @@ const firmName = computed(() => firmNameOf(props.config))
 const contact = computed(() => filledEntries(props.config, 'contact'))
 const logo = computed(() => props.config?.logo ?? null)
 const links = computed(() => props.config?.footerLinks ?? [])
+const socials = computed(() => filledEntries(props.config, 'socials'))
 const hasContent = computed(() => !!logo.value || !!firmName.value || contact.value.length > 0)
-const bottomRow = computed(() => links.value.length > 0 || IS_LOCALIZED)
+const bottomRow = computed(() => links.value.length > 0 || socials.value.length > 0 || IS_LOCALIZED)
 const visible = computed(() => hasContent.value || bottomRow.value)
 </script>
 
@@ -84,6 +85,23 @@ const visible = computed(() => hasContent.value || bottomRow.value)
 				>
 					{{ link.title }}
 				</RouterLink>
+			</nav>
+			<nav
+				v-if="socials.length"
+				class="flex flex-wrap gap-x-16 gap-y-8"
+				:aria-label="$t('site.socialNav')"
+			>
+				<a
+					v-for="social in socials"
+					:key="social.id"
+					:href="social.value"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="text-gray-500 no-underline hover:text-gray-800 hover:underline"
+					data-testid="site-footer-social"
+				>
+					{{ labels.entry('socials', social.key, social.label) }}
+				</a>
 			</nav>
 			<LanguageDropdown
 				v-if="IS_LOCALIZED"

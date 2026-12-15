@@ -32,7 +32,8 @@
 		"adminBar": {
 			"admin": "Amministrazione"
 		},
-		"postTags": "Tag"
+		"postTags": "Tag",
+		"socialNav": "Social media"
 	},
 	"screens": {
 		"login": {
@@ -113,13 +114,19 @@
 			"firmName": "Nome dell’azienda"
 		},
 		"groups": {
-			"contact": "Contatti"
+			"contact": "Contatti",
+			"socials": "Social media"
 		},
 		"entries": {
 			"contact": {
 				"address": "Indirizzo",
 				"phone": "Telefono",
 				"email": "E-mail"
+			},
+			"socials": {
+				"instagram": "Instagram",
+				"linkedin": "LinkedIn",
+				"facebook": "Facebook"
 			}
 		}
 	}
