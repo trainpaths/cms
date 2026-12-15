@@ -1,3 +1,4 @@
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
@@ -25,7 +26,7 @@ public class MailKitEmailSender(IOptions<EmailOptions> options) : IEmailSender
 		await client.ConnectAsync(_o.Host, _o.Port, SecureSocketOptions.StartTlsWhenAvailable, ct);
 		if (!string.IsNullOrWhiteSpace(_o.User))
 			await client.AuthenticateAsync(_o.User, _o.Password ?? string.Empty, ct);
-		await client.SendAsync(mime, ct);
+		await client.SendAsync(new SendRequest(mime), ct);
 		await client.DisconnectAsync(true, ct);
 	}
 }

@@ -37,7 +37,7 @@ with no server (changes stay in your browser).
 | ---------- | ------------------------------------------------------------------------------------ |
 | Frontend   | Vue 3 (`<script setup>`), TypeScript, Tailwind v4, Vite, vue-router, Pinia, [nb-ui](https://github.com/trainpaths/nb-ui) |
 | API client | hey-api, generated from the API's OpenAPI contract (both committed)                  |
-| Backend    | C# .NET 10, EF Core (migrations auto-apply on startup), JWT auth                     |
+| Backend    | C# .NET 11, EF Core (migrations auto-apply on startup), JWT auth                     |
 | Database   | PostgreSQL 18 (page block trees in `jsonb`)                                          |
 | Media      | SeaweedFS (S3 API), streamed by the API                                              |
 | Serving    | nginx (admin SPA, `/api` proxy, pre-rendered public pages); Node renderer (Vue SSR)  |
@@ -48,7 +48,7 @@ with no server (changes stay in your browser).
 frontend/          @trainpaths/cms package (admin, editor, public site, vite plugin, renderer) → frontend/CLAUDE.md
   docs/              guide for building sites on the CMS (ships in the package)
 playground/        an instance app using the package via the workspace; dev server, compose stack, e2e → playground/CLAUDE.md
-api-backend/       C# .NET 10 API (+ xUnit / Testcontainers tests) → api-backend/CLAUDE.md
+api-backend/       C# .NET 11 API (+ xUnit / Testcontainers tests) → api-backend/CLAUDE.md
 claude-context/    design docs (overview, architecture decisions, block system)
 compose.yaml       full local stack (postgres + seaweedfs + api + renderer + frontend), ports on 127.0.0.1
 ```

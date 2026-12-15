@@ -1,6 +1,6 @@
 # api-backend
 
-.NET 10 ASP.NET Core + EF Core 10 + Npgsql + JWT Bearer + Swashbuckle.
+.NET 11 ASP.NET Core + EF Core 11 + Npgsql + JWT Bearer + Swashbuckle.
 Feature areas: **auth** (from the template), **pages** (the CMS block editor's storage, + tags), **media**
 (uploaded images in S3-compatible blob storage), **site config** (fixed fields + groups shaped by the instance config, logo, icon),
 **menus** (navigation trees), **backups** (DB + media archives) and the **instance config** (`cms.config.json` of the client site).
@@ -522,7 +522,7 @@ The "Authorize" button in `/swagger` accepts a JWT. Paste an access token to cal
 (No `UseHttpsRedirection`: TLS terminates at the proxy.)
 
 ## Testing (`Tests/`)
-xUnit v3 + AwesomeAssertions + Testcontainers.PostgreSql (`Tests/Tests.csproj`, net10.0).
+xUnit v3 + AwesomeAssertions + Testcontainers.PostgreSql (`Tests/Tests.csproj`, net11.0).
 ```
 Unit/Services/        JwtTokenService, PasswordHashService, Customer/StaffAuthService, PageService, CmsConfigLoader, BackupSchedule,
                       DeepLTranslator (fake HttpMessageHandler)
@@ -545,7 +545,7 @@ Integration/          ApiFactory.cs (WebApplicationFactory + Testcontainers Post
                       (CollectingEmailSender + InMemoryBlobStorage test doubles in ApiFactory)
 ```
 Run: `dotnet test --project api-backend/Tests/Tests.csproj` (needs Docker for the Testcontainers PostgreSQL).
-No local SDK? See the `docker run ... mcr.microsoft.com/dotnet/sdk:10.0` recipe in the root `CLAUDE.md`.
+No local SDK? See the `docker run ... mcr.microsoft.com/dotnet/sdk:11.0` recipe in the root `CLAUDE.md`.
 New rate-limit policies need a high override in `Integration/ApiFactory.cs` (tests run from one IP).
 `ApiFactory` gives each factory its own `Backup:Directory` (temp, deleted on dispose) and removes `BackupScheduler`.
 Tests that build their own `WebApplicationFactory` must add `ApiFactory.StorageSettings` (S3 start validation), and
