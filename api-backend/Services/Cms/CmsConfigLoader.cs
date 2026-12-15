@@ -102,6 +102,9 @@ public static partial class CmsConfigLoader
 		}
 		ValidateSiteConfig(cms.SiteConfig, errors);
 		ValidatePageFields(cms, errors);
+		if (cms.Editor.CanvasWidth is { } width
+			&& width is < CmsEditorConfig.MinCanvasWidth or > CmsEditorConfig.MaxCanvasWidth)
+			errors.Add($"editor.canvasWidth: must be {CmsEditorConfig.MinCanvasWidth}-{CmsEditorConfig.MaxCanvasWidth} (px).");
 		return errors;
 	}
 

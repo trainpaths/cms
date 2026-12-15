@@ -59,6 +59,8 @@ editor/EditorLayout.vue   md+: flex row, left LeftSidebar | scrolling <main> (fl
                           full-screen modals under the header, `#editor-mobile-toolbar` sticky bar at the top of
                           <main> (v-show while a block is selected). Canvas column is `@container` (blocks size by it) and
                           grows (flex) so the root BlockList fills it (drop below last block = append).
+                          Its width: the core max-w-3xl column, or with the instance's `editor.canvasWidth` the full
+                          canvas, laid out ≥ that width and CSS `zoom`ed to fit (ResizeObserver on `main`; phones unzoomed).
                           Sidebars open/close with a `<Transition>`: slot width from 0 (md+, `md:w-0!`) + panel
                           (`*:` child) slides from its edge; container `overflow-x-clip`; off under motion-reduce
 editor/PostHeroEdit.vue   post mode (store.pageKind 'post'): hero image above the text, store.setHeroMedia; inserters offer
