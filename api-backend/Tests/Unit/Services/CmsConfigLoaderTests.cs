@@ -141,6 +141,7 @@ public class CmsConfigLoaderTests
 	[InlineData("""{ "siteConfig": { "groups": [{ "key": "a", "label": "A" }, { "key": "a", "label": "B" }] } }""", "*duplicate key*")]
 	[InlineData("""{ "siteConfig": { "groups": [{ "key": "socials", "label": "S", "defaults": ["x"] }] } }""", "*not one of its presets*")]
 	[InlineData("""{ "siteConfig": { "groups": [{ "key": "socials", "label": "S", "allowCustom": false }] } }""", "*nothing could be added*")]
+	[InlineData("""{ "editor": { "canvasWidth": 100 } }""", "*editor.canvasWidth*")]
 	public void Parse_InvalidValues_ThrowWithTheProblem(string json, string message) =>
 		FluentActions.Invoking(() => CmsConfigLoader.Parse(json))
 			.Should().Throw<InvalidOperationException>().WithMessage(message);

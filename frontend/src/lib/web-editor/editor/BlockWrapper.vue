@@ -125,9 +125,10 @@ function onDragStart(e: DragEvent) {
 		>
 			<!-- no scroll anchor: height changes with the block's inline toolbar (image width input: 36 → 44px);
 				as anchor, Chrome scrolled the canvas by that much on select -->
+			<!-- zoom: undoes a zoomed canvas (EditorLayout, `editor.canvasWidth`), so the toolbar keeps its size -->
 			<div
 				ref="toolbarRef"
-				class="font-cms z-20 flex flex-wrap items-center gap-2 bg-gray-900 p-6 text-white transition-opacity [overflow-anchor:none]"
+				class="font-cms z-20 flex flex-wrap items-center gap-2 bg-gray-900 p-6 text-white transition-opacity [zoom:var(--canvas-unzoom,1)] [overflow-anchor:none]"
 				:class="toolbarClass"
 			>
 				<span

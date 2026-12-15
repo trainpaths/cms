@@ -3012,6 +3012,11 @@
           },
           "machineTranslation": {
             "type": "boolean"
+          },
+          "editorCanvasWidth": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false

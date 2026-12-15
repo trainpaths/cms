@@ -27,6 +27,8 @@ public sealed record CmsConfig
 
 	public CmsThemeConfig Theme { get; init; } = new();
 
+	public CmsEditorConfig Editor { get; init; } = new();
+
 	/// <summary>Pages the CMS seeds; omitted = <see cref="DefaultPages"/> (Home, Privacy Policy, Legal).</summary>
 	public List<CmsPageConfig> Pages { get; init; } = DefaultPages.Create();
 
@@ -125,6 +127,21 @@ public sealed record CmsThemeConfig
 	/// API only validates it. Blocks store the key, so changing a value recolours existing content.
 	/// </summary>
 	public Dictionary<string, string> Colors { get; init; } = [];
+}
+
+/// <summary>How the editor canvas lays out the page.</summary>
+public sealed record CmsEditorConfig
+{
+	/// <summary>
+	/// The width (px) the site's pages are designed for, for instances whose pages are full width (their PageContent
+	/// override drops the core reading column): the canvas then uses all the space between the sidebars and, when that
+	/// is narrower, lays the page out at this width and scales it down, so blocks show their desktop layout while
+	/// editing. Null = the core column (max 768px, like the core PageContent).
+	/// </summary>
+	public int? CanvasWidth { get; init; }
+
+	public const int MinCanvasWidth = 320;
+	public const int MaxCanvasWidth = 3840;
 }
 
 public sealed record CmsBlocksConfig

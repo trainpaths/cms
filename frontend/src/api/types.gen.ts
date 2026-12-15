@@ -160,6 +160,7 @@ export type InstanceConfig = {
     excludedBlocks: Array<string>;
     siteConfig: SiteConfigSchema;
     machineTranslation: boolean;
+    editorCanvasWidth?: number | null;
 };
 
 export type LoginRequest = {

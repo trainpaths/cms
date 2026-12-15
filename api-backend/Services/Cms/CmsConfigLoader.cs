@@ -101,6 +101,9 @@ public static partial class CmsConfigLoader
 				errors.Add($"theme.colors.{key}: '{value}' is not a colour (hex like #0f766e or a function like oklch(...)).");
 		}
 		ValidateSiteConfig(cms.SiteConfig, errors);
+		if (cms.Editor.CanvasWidth is { } width
+			&& width is < CmsEditorConfig.MinCanvasWidth or > CmsEditorConfig.MaxCanvasWidth)
+			errors.Add($"editor.canvasWidth: must be {CmsEditorConfig.MinCanvasWidth}-{CmsEditorConfig.MaxCanvasWidth} (px).");
 		return errors;
 	}
 
