@@ -59,11 +59,11 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 	},
 	"siteConfig": {                      // what the owner fills in under Configuration (see Site config)
 		"fields": [{ "key": "vatId", "label": "VAT ID" }],
-		"groups": [{
+		"groups": [{                       // core socials (instagram, linkedin, facebook) replaced by this one
 			"key": "socials", "label": "Social media", "allowCustom": false,
 			"presets": [
 				{ "key": "instagram", "label": "Instagram", "type": "link" },
-				{ "key": "linkedin", "label": "LinkedIn", "type": "link" }
+				{ "key": "xing", "label": "XING", "type": "link" }
 			]
 		}]
 	},
@@ -266,7 +266,7 @@ utilities like `bg-brand` in your own blocks, also declare the token in `@theme`
 ## Site config (Configuration)
 
 The owner fills fixed **fields** (core: `firmName`) and **groups** of entries (core: `contact` with address, phone,
-email; plus your `siteConfig.groups`). Presets fix an entry's key and type (`text`, `email`, `phone`, `link`,
+email; `socials` with Instagram, LinkedIn, Facebook links; plus your `siteConfig.groups`). Presets fix an entry's key and type (`text`, `email`, `phone`, `link`,
 `address`); `allowCustom` lets the owner add own entries; `required` presets can't be removed; `defaults` start a
 fresh config. A group or field with a core key replaces the core one.
 
@@ -282,8 +282,8 @@ entryHref(entry) / entryText(entry)          // mailto:/tel:/URL, display text
 emptyAddress()                               // { street: '', postalCode: '', city: '', country: '' }
 ```
 `<SiteConfigEntry :entry="e" />` renders one entry's value like the footer does (address lines, mailto/tel/link,
-text). All from `@trainpaths/cms/site`. The default footer shows logo, firm name, the contact group and the footer pages;
-show other groups by overriding `SiteFooter.vue`.
+text). All from `@trainpaths/cms/site`. The default footer shows logo, firm name, the contact group, the footer pages and the
+filled socials (links, new tab); show other groups by overriding `SiteFooter.vue`.
 
 ## Page meta
 

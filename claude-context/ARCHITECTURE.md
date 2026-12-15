@@ -120,7 +120,9 @@ Sites want different info (firm, address, hours, VAT ID, socials...), and the si
 needs to find it. So the developer defines the shape in `cms.config.json` and the owner fills it in ("Configuration"):
 - **Fixed fields**: one value each, e.g. the core `firmName` (page titles use it) or an instance's `vatId`.
 - **Groups**: ordered key/value entries the owner adds, removes and reorders: the core `contact` group (address,
-  phone, email presets; custom entries allowed) and instance groups such as `socials` (presets instagram, linkedin...).
+  phone, email presets; custom entries allowed), the core `socials` group (instagram, linkedin, facebook links, no
+  custom entries, none to start with: every site had the same instance group) and instance groups (e.g. opening hours).
+  An instance group with a core key replaces it (a site with XING defines its own `socials`).
   Presets fix key + type; custom entries (if `allowCustom`) carry the owner's own name and type; `required` presets
   can't be removed. Keys are unique per group (a second phone = custom entry "Mobile"), so lookups stay unambiguous.
 - Instance code reads two typed maps from the API contract: `config.fields.firmName`, `config.groups.socials`
@@ -130,8 +132,8 @@ needs to find it. So the developer defines the shape in `cms.config.json` and th
 - Storage: one jsonb `Values` column of a singleton row (`site_config`); reads fit it to the current schema (the
   developer may change it after values were saved), writes are validated against it.
 - `type` (`text`|`email`|`phone`|`link`|`address`) is a rendering hint: input type, mailto/tel/link, address lines.
-  Link values must be absolute http(s) (rendered as `href`). The default footer shows logo, firm name and contact;
-  other groups appear where the developer places them (SiteFooter override, templates).
+  Link values must be absolute http(s) (rendered as `href`). The default footer shows logo, firm name, contact
+  and the filled socials; other groups appear where the developer places them (SiteFooter override, templates).
 - Only what the system itself consumes gets a dedicated column: `LogoMediaId` (public footer, later the public
   nav) and `IconMediaId` (public favicon), both FKs to `media_assets` with ON DELETE SET NULL. Both are picked
   from the media library, so raster only (no SVG, same reason as media).
