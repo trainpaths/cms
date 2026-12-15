@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { Icon } from '@trainpaths/nb-ui'
 import type { PublicMenu, SiteConfig } from '../lib/web-editor'
+import type { TemplatePage } from '../public/templates'
 import SiteNavLink from './site/SiteNavLink.vue'
 import SiteNavTree from './site/SiteNavTree.vue'
 
@@ -11,7 +12,8 @@ import SiteNavTree from './site/SiteNavTree.vue'
  * dropdown (hover / keyboard focus / tap), deeper levels indented inside it. Below md: burger → panel with the
  * whole tree. Nothing is rendered when there is neither a logo nor menu items.
  */
-const props = defineProps<{ config: SiteConfig | null; menu: PublicMenu | null }>()
+// `page`: the page shown (null on not-found / customer screens), for overrides that vary by page (`page.fields`)
+const props = defineProps<{ config: SiteConfig | null; menu: PublicMenu | null; page?: TemplatePage | null }>()
 
 const route = useRoute()
 const open = ref(false)
