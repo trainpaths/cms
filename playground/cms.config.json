@@ -24,6 +24,24 @@
 			}
 		]
 	},
+	"footer": {
+		"variants": [
+			{
+				"key": "default",
+				"label": "Default"
+			},
+			{
+				"key": "minimal",
+				"label": "Minimal",
+				"fields": [
+					{
+						"key": "text",
+						"label": "Text"
+					}
+				]
+			}
+		]
+	},
 	"pages": [
 		{
 			"slug": "home",

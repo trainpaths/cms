@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using api_backend.Models.Pages;
+using api_backend.Models.Site;
 using api_backend.Services.Pages;
 
 // Media: the assets referenced by `mediaId` block attributes, so the page renders without extra requests.
@@ -46,7 +47,17 @@ public record PageDetail(
 	string MetaDescription,
 	Dictionary<string, PageTextTranslation> Translations,
 	PageKind Kind,
-	Guid? HeroMediaId);
+	Guid? HeroMediaId,
+	PageFooter Footer);
+
+/// <summary>
+/// A page's footer: <see cref="Variant"/> = a footer key of the instance config, <c>""</c> = the site's default for
+/// the page's kind; <see cref="Values"/> = its overrides of the site-wide footer values (variant → field → value,
+/// filled ones only; image values are media ids, in the page's media).
+/// </summary>
+public record PageFooter(
+	[MaxLength(ConfigLimits.MaxKeyLength)] string Variant,
+	Dictionary<string, Dictionary<string, string>> Values);
 
 /// <summary>Slug is generated from the title when omitted. <see cref="Kind"/>: page (default) or post, fixed afterwards.</summary>
 public record CreatePageRequest(
@@ -68,7 +79,8 @@ public record ImportPageRequest(
 	[MaxLength(TagLimits.MaxPerPage)] List<string>? Tags,
 	Dictionary<string, PageTextTranslation>? Translations = null,
 	PageKind? Kind = null,
-	Guid? HeroMediaId = null);
+	Guid? HeroMediaId = null,
+	PageFooter? Footer = null);
 
 /// <summary><see cref="MissingMediaIds"/>: <c>mediaId</c>s in the blocks (and the hero) that this site's media library doesn't have.</summary>
 public record ImportPageResult(PageDetail Page, List<Guid> MissingMediaIds);
@@ -80,6 +92,7 @@ public record ImportPageResult(PageDetail Page, List<Guid> MissingMediaIds);
 /// <c>draft</c> unpublishes. <see cref="Tags"/> replaces the page's tags (normalized: trimmed, lowercase, deduplicated).
 /// <see cref="Translations"/> replaces the title/meta translations (working copy, like the other content fields).
 /// <see cref="HeroMediaId"/> (posts only): a media id, <c>""</c> removes the hero (working copy).
+/// <see cref="Footer"/> replaces the page's footer choice and overrides (working copy).
 /// </summary>
 public record UpdatePageRequest(
 	[MaxLength(PageService.MaxTitleLength)] string? Title,
@@ -90,7 +103,8 @@ public record UpdatePageRequest(
 	PageStatus? Status = null,
 	[MaxLength(TagLimits.MaxPerPage)] List<string>? Tags = null,
 	Dictionary<string, PageTextTranslation>? Translations = null,
-	[MaxLength(36)] string? HeroMediaId = null);
+	[MaxLength(36)] string? HeroMediaId = null,
+	PageFooter? Footer = null);
 
 /// <summary>A tag in use and how many pages carry it (autocomplete, "popular" suggestions).</summary>
 public record TagUsage(string Name, int PageCount);
@@ -111,7 +125,8 @@ public record PublicPage(
 	string MetaDescription,
 	PageKind Kind,
 	Guid? HeroMediaId,
-	List<string> Tags);
+	List<string> Tags,
+	PageFooter Footer);
 
 /// <summary>
 /// A published post as post lists show it (cards). <see cref="Description"/>: the meta description, else the first

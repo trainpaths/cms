@@ -146,18 +146,23 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, ILogger<M
 	/// Unknown or deleted ids are simply absent; the frontend renders nothing for them.
 	/// </summary>
 	public static Task<List<MediaRef>> ResolveRefsAsync(AppDbContext db, List<Block> blocks, CancellationToken ct) =>
-		ResolveRefsAsync(db, blocks, null, ct);
+		ResolveRefsAsync(db, blocks, [], ct);
 
-	/// <param name="hero">a post's hero image, resolved with the blocks' media</param>
-	public static async Task<List<MediaRef>> ResolveRefsAsync(AppDbContext db, List<Block> blocks, Guid? hero,
-		CancellationToken ct)
+	/// <param name="extra">media outside the blocks (a post's hero, footer images), resolved with the blocks' media</param>
+	public static async Task<List<MediaRef>> ResolveRefsAsync(AppDbContext db, List<Block> blocks,
+		IEnumerable<Guid> extra, CancellationToken ct)
 	{
 		var ids = CollectIds(blocks);
-		if (hero is { } heroId)
-			ids.Add(heroId);
+		ids.UnionWith(extra);
+		return await RefsAsync(db, ids, ct);
+	}
+
+	/// <summary>The existing ones of <paramref name="ids"/> (deleted ones are simply absent).</summary>
+	public static async Task<List<MediaRef>> RefsAsync(AppDbContext db, IReadOnlyCollection<Guid> ids,
+		CancellationToken ct)
+	{
 		if (ids.Count == 0)
 			return [];
-
 		var assets = await db.MediaAssets.AsNoTracking().Where(m => ids.Contains(m.Id)).ToListAsync(ct);
 		return assets.Select(ToRef).ToList();
 	}

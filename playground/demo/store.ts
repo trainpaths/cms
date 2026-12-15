@@ -1,4 +1,4 @@
-import type { Block, PageDetail, PageTextTranslation } from '@trainpaths/cms/src/api/types.gen.ts'
+import type { Block, PageDetail, PageFooter, PageTextTranslation } from '@trainpaths/cms/src/api/types.gen.ts'
 import { DEMO_PAGE_ID, seedPage } from './seed'
 
 /** What visitors see: the working copy as it was at the last publish. */
@@ -10,6 +10,8 @@ export interface LiveSnapshot {
 	metaDescription: string
 	translations: Record<string, PageTextTranslation>
 	publishedAt: string
+	/** missing in data saved before footers existed */
+	footer?: PageFooter
 }
 
 export interface DemoData {
@@ -36,6 +38,7 @@ export function snapshot(page: PageDetail, publishedAt: string): LiveSnapshot {
 		metaDescription: page.metaDescription,
 		translations: page.translations,
 		publishedAt,
+		footer: page.footer,
 	})
 }
 

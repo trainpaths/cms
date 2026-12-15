@@ -165,6 +165,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			e.Property(x => x.PublishedTranslations).HasJson().IsRequired()
 				.HasDefaultValueSql("'{}'::jsonb");
 
+			// footer choice + overrides: working copy and snapshot
+			e.Property(x => x.FooterVariant).HasMaxLength(ConfigLimits.MaxKeyLength).IsRequired().HasDefaultValue("");
+			e.Property(x => x.FooterValues).HasJson().IsRequired().HasDefaultValueSql("'{}'::jsonb");
+			e.Property(x => x.PublishedFooterVariant).HasMaxLength(ConfigLimits.MaxKeyLength).IsRequired()
+				.HasDefaultValue("");
+			e.Property(x => x.PublishedFooterValues).HasJson().IsRequired().HasDefaultValueSql("'{}'::jsonb");
+
 			e.HasOne(x => x.CreatedBy)
 				.WithMany()
 				.HasForeignKey(x => x.CreatedById)

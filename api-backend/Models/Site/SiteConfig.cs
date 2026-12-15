@@ -36,6 +36,18 @@ public class SiteConfigValues
 {
 	public Dictionary<string, string> Fields { get; set; } = [];
 	public Dictionary<string, List<ConfigEntryValue>> Groups { get; set; } = [];
+	public SiteFooterValues Footer { get; set; } = new();
+}
+
+/// <summary>
+/// Footer defaults: the variant key for pages and for posts (<c>""</c> = the instance config's default), and the
+/// site-wide field values by variant key, then field key (<c>FooterValues</c>).
+/// </summary>
+public class SiteFooterValues
+{
+	public string Pages { get; set; } = "";
+	public string Posts { get; set; } = "";
+	public Dictionary<string, Dictionary<string, string>> Values { get; set; } = [];
 }
 
 /// <summary>

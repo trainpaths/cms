@@ -105,6 +105,35 @@
 					}
 				}
 			}
+		},
+		"footer": {
+			"description": "Footers the instance's SiteFooter override renders (it receives footer.variant and footer.values) and which one pages and posts start with. The owner can pick other defaults and fills each footer's fields in Configuration; a page can choose another footer and override field values in its settings.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"variants": {
+					"description": "First = fallback. Omitted: the core footer alone (one variant 'default' without fields).",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"$ref": "#/$defs/footer"
+					},
+					"default": [
+						{
+							"key": "default",
+							"label": "Default"
+						}
+					]
+				},
+				"pages": {
+					"description": "Footer of pages until the owner picks another in Configuration; omitted = the first variant.",
+					"$ref": "#/$defs/identifier"
+				},
+				"posts": {
+					"description": "Footer of posts until the owner picks another in Configuration; omitted = the first variant.",
+					"$ref": "#/$defs/identifier"
+				}
+			}
 		}
 	},
 	"$defs": {
@@ -153,6 +182,10 @@
 					"description": "Linked in the public footer while published, in config order.",
 					"type": "boolean",
 					"default": false
+				},
+				"footerVariant": {
+					"description": "Footer variant (footer.variants) the page is seeded with; omitted = the default for pages.",
+					"$ref": "#/$defs/identifier"
 				},
 				"blocks": {
 					"description": "Initial content (block tree), seeded once. Attributes: string, number or boolean values.",
@@ -304,6 +337,55 @@
 					"description": "Owner may add entries with their own name and type.",
 					"type": "boolean",
 					"default": true
+				}
+			}
+		},
+		"footer": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"key",
+				"label"
+			],
+			"properties": {
+				"key": {
+					"description": "What SiteFooter receives as footer.variant.",
+					"$ref": "#/$defs/identifier"
+				},
+				"label": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 100
+				},
+				"fields": {
+					"description": "The footer's content: site-wide values in Configuration, overridable per page. footer.values.<key> holds the value (image: a media id, its media in footer.media; checkbox: \"true\"/\"false\").",
+					"type": "array",
+					"items": {
+						"type": "object",
+						"additionalProperties": false,
+						"required": [
+							"key",
+							"label"
+						],
+						"properties": {
+							"key": {
+								"$ref": "#/$defs/identifier"
+							},
+							"label": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"type": {
+								"enum": [
+									"text",
+									"image",
+									"checkbox"
+								],
+								"default": "text"
+							}
+						}
+					}
 				}
 			}
 		}

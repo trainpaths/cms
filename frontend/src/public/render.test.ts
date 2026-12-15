@@ -39,6 +39,7 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 		metaTitle: '',
 		metaDescription: '',
 		kind: 'page',
+		footer: { variant: '', values: {} },
 		tags: [],
 		media: [{ id: 'm1', url: '/api/public/media/m1.png', alt: 'Team' }],
 		blocks: [
@@ -73,6 +74,7 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 		shareImage: null,
 		updatedAt: null,
 		footerLinks: [{ title: 'Legal', slug: 'legal' }],
+		footer: { pages: 'default', posts: 'default', values: {}, media: [] },
 	},
 	posts: [],
 	...overrides,

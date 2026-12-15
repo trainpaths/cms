@@ -1,7 +1,9 @@
 import type {
 	Block,
 	InstanceConfig,
+	FooterVariantDef,
 	PageDetail,
+	PageFooter,
 	PageSummary,
 	ProblemDetails,
 	PublicMenu,
@@ -43,6 +45,8 @@ type DemoGroup = { key: string; label: string; allowCustom: boolean; presets: { 
 
 const INSTANCE: InstanceConfig = {
 	publicAuth: false,
+	// the playground's footers (cms.config.json); JSON imports type `type` as string
+	footers: cmsConfig.footer.variants.map((f) => ({ ...f, fields: (f as Partial<FooterVariantDef>).fields ?? [] })) as FooterVariantDef[],
 	excludedBlocks: (cmsConfig as { blocks?: { exclude?: string[] } }).blocks?.exclude ?? [],
 	siteConfig: {
 		fields: [
@@ -89,8 +93,10 @@ const INSTANCE: InstanceConfig = {
 }
 
 /** Same JSON as the editor's content check: what makes a page differ from its live copy. */
-const content = (p: Pick<PageDetail, 'title' | 'blocks' | 'metaTitle' | 'metaDescription' | 'translations'>) =>
-	JSON.stringify([p.title, p.blocks, p.metaTitle, p.metaDescription, p.translations])
+const NO_FOOTER = { variant: '', values: {} }
+const content = (
+	p: Pick<PageDetail, 'title' | 'blocks' | 'metaTitle' | 'metaDescription' | 'translations'> & { footer?: PageFooter },
+) => JSON.stringify([p.title, p.blocks, p.metaTitle, p.metaDescription, p.translations, p.footer ?? NO_FOOTER])
 
 function countBlocks(blocks: Block[]): number {
 	return blocks.reduce((n, b) => n + 1 + countBlocks(b.innerBlocks), 0)
@@ -146,6 +152,7 @@ export function createMockFetch(store: DemoStore, options: MockOptions): typeof 
 			kind: 'page',
 			heroMediaId: null,
 			tags: [...store.data.page.tags],
+			footer: live.footer ?? NO_FOOTER,
 		}
 	}
 
@@ -201,6 +208,7 @@ export function createMockFetch(store: DemoStore, options: MockOptions): typeof 
 		if (body.metaDescription != null) page.metaDescription = body.metaDescription
 		if (body.translations != null) page.translations = body.translations
 		if (body.tags != null) page.tags = body.tags
+		if (body.footer != null) page.footer = body.footer
 		if (content(page) !== before) page.updatedAt = now()
 		if (body.slug != null) {
 			page.slug = body.slug

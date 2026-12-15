@@ -37,9 +37,41 @@ public class SiteConfigService(AppDbContext db, CmsConfig cms)
 			.Include(m => m.ShareImage)
 			.FirstOrDefaultAsync(m => m.Id == SiteConfig.SingletonId, ct);
 		var (fields, groups) = Resolve(cms.SiteConfigSchema(), config?.Values ?? new SiteConfigValues());
-		var footer = await FooterLinksAsync(codes, ct);
+		var links = await FooterLinksAsync(codes, ct);
+		var footer = await FooterAsync(config?.Values.Footer ?? new SiteFooterValues(), ct);
 		return codes.ToDictionary(code => code, code => new SiteConfigResponse(fields, groups, ToRef(config?.Logo),
-			ToRef(config?.Icon), ToRef(config?.ShareImage), config?.UpdatedAt, footer[code]));
+			ToRef(config?.Icon), ToRef(config?.ShareImage), config?.UpdatedAt, links[code], footer));
+	}
+
+	/// <summary>Stored footer defaults fitted to the instance's footers, with the media of their image values.</summary>
+	private async Task<SiteFooterConfig> FooterAsync(SiteFooterValues stored, CancellationToken ct)
+	{
+		var variants = cms.Footer.Variants;
+		var values = FooterValues.Fit(variants, stored.Values);
+		var media = await MediaService.RefsAsync(db, FooterValues.MediaIds(variants, values).ToHashSet(), ct);
+		return new SiteFooterConfig(cms.Footer.Resolve(stored.Pages, PageKind.Page),
+			cms.Footer.Resolve(stored.Posts, PageKind.Post), values, media);
+	}
+
+	/// <summary>
+	/// Validates footer defaults: known variants, values per <see cref="FooterValues.Normalize"/>, image values that
+	/// exist in the media library.
+	/// </summary>
+	private async Task<(SiteFooterValues? Footer, string? Error)> NormalizeFooterAsync(SiteFooterInput input,
+		CancellationToken ct)
+	{
+		var variants = cms.Footer.Variants;
+		string? Unknown(string? key) =>
+			string.IsNullOrEmpty(key) || variants.Any(v => v.Key == key) ? null : $"Unknown footer \"{key}\".";
+		if ((Unknown(input.Pages) ?? Unknown(input.Posts)) is { } variantError)
+			return (null, variantError);
+		var (values, error) = FooterValues.Normalize(variants, input.Values);
+		if (error is not null)
+			return (null, error);
+		var ids = FooterValues.MediaIds(variants, values!).Distinct().ToList();
+		if (ids.Count > 0 && await db.MediaAssets.CountAsync(m => ids.Contains(m.Id), ct) != ids.Count)
+			return (null, "Footer image not found in the media library.");
+		return (new SiteFooterValues { Pages = input.Pages ?? "", Posts = input.Posts ?? "", Values = values! }, null);
 	}
 
 	/// <summary>Published pages marked <c>footer</c> in the instance config, in config order, per language code.</summary>
@@ -115,6 +147,15 @@ public class SiteConfigService(AppDbContext db, CmsConfig cms)
 				return SiteConfigResult.Invalid($"{label} media not found.");
 
 		var config = await db.SiteConfig.FirstOrDefaultAsync(m => m.Id == SiteConfig.SingletonId, ct);
+		var footer = config?.Values.Footer ?? new SiteFooterValues();
+		if (req.Footer is not null)
+		{
+			var (normalized, footerError) = await NormalizeFooterAsync(req.Footer, ct);
+			if (footerError is not null)
+				return SiteConfigResult.Invalid(footerError);
+			footer = normalized!;
+		}
+		values!.Footer = footer;
 		if (config is null)
 		{
 			config = new SiteConfig();
@@ -133,7 +174,8 @@ public class SiteConfigService(AppDbContext db, CmsConfig cms)
 		// built from what was just written, not re-read
 		var (fields, groups) = Resolve(schema, values!);
 		return SiteConfigResult.Ok(new SiteConfigResponse(fields, groups, RefOf(req.LogoMediaId), RefOf(req.IconMediaId),
-			RefOf(req.ShareImageMediaId), config.UpdatedAt, (await FooterLinksAsync([cms.Site.Lang.DefaultCode], ct)).Values.Single()));
+			RefOf(req.ShareImageMediaId), config.UpdatedAt, (await FooterLinksAsync([cms.Site.Lang.DefaultCode], ct)).Values.Single(),
+			await FooterAsync(footer, ct)));
 
 		MediaRef? RefOf(Guid? id) => id is { } mediaId ? media[mediaId] : null;
 	}

@@ -50,6 +50,10 @@ public class Page
 	public List<PageTag> PageTags { get; set; } = new();
 	/// <summary>Post hero image (media id, working copy); null = none. Pages never have one.</summary>
 	public Guid? HeroMediaId { get; set; }
+	/// <summary>Footer variant key (instance config <c>footers</c>); <c>""</c> = the site's default for the page's kind.</summary>
+	public string FooterVariant { get; set; } = "";
+	/// <summary>Overrides of the site-wide footer values: variant key → field key → value (filled ones only).</summary>
+	public Dictionary<string, Dictionary<string, string>> FooterValues { get; set; } = new();
 
 	/// <summary>Live copy of <see cref="Title"/>; null = never published. Kept on unpublish.</summary>
 	public string? PublishedTitle { get; set; }
@@ -58,6 +62,8 @@ public class Page
 	public List<Block>? PublishedBlocks { get; set; }
 	public Dictionary<string, PageTextTranslation> PublishedTranslations { get; set; } = new();
 	public Guid? PublishedHeroMediaId { get; set; }
+	public string PublishedFooterVariant { get; set; } = "";
+	public Dictionary<string, Dictionary<string, string>> PublishedFooterValues { get; set; } = new();
 	/// <summary>Published and the working copy differs from the snapshot; kept on every write so lists don't compare trees.</summary>
 	public bool HasUnpublishedChanges { get; set; }
 

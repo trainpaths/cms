@@ -141,6 +141,14 @@ public class CmsConfigLoaderTests
 	[InlineData("""{ "siteConfig": { "groups": [{ "key": "a", "label": "A" }, { "key": "a", "label": "B" }] } }""", "*duplicate key*")]
 	[InlineData("""{ "siteConfig": { "groups": [{ "key": "socials", "label": "S", "defaults": ["x"] }] } }""", "*not one of its presets*")]
 	[InlineData("""{ "siteConfig": { "groups": [{ "key": "socials", "label": "S", "allowCustom": false }] } }""", "*nothing could be added*")]
+	[InlineData("""{ "footer": { "variants": [] } }""", "*at least one footer*")]
+	[InlineData("""{ "footer": { "variants": [{ "key": "rich-footer", "label": "Rich" }] } }""", "*footer.variants[0]: key 'rich-footer' must be a camelCase*")]
+	[InlineData("""{ "footer": { "variants": [{ "key": "rich", "label": "A" }, { "key": "rich", "label": "B" }] } }""", "*footer.variants[1]: duplicate key*")]
+	[InlineData("""{ "footer": { "variants": [{ "key": "rich", "label": "" }] } }""", "*footer.variants[0]: label*")]
+	[InlineData("""{ "footer": { "variants": [{ "key": "rich", "label": "R", "fields": [{ "key": "text", "label": "T" }, { "key": "text", "label": "U" }] }] } }""", "*footer.variants[0].fields[1]: duplicate key*")]
+	[InlineData("""{ "footer": { "variants": [{ "key": "rich", "label": "R", "fields": [{ "key": "text", "label": "T", "type": "video" }] }] } }""", "*footer.variants[0].fields[0].type*")]
+	[InlineData("""{ "footer": { "posts": "slim" } }""", "*footer.posts: 'slim' is not one of footer.variants*")]
+	[InlineData("""{ "pages": [{ "slug": "a", "title": "A", "footerVariant": "slim" }] }""", "*pages[0] (a).footerVariant*")]
 	public void Parse_InvalidValues_ThrowWithTheProblem(string json, string message) =>
 		FluentActions.Invoking(() => CmsConfigLoader.Parse(json))
 			.Should().Throw<InvalidOperationException>().WithMessage(message);

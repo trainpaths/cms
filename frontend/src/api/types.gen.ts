@@ -127,9 +127,23 @@ export type CreatePageRequest = {
     kind?: PageKind | null;
 };
 
+export type FooterFieldDef = {
+    key: string;
+    label: string;
+    type: FooterFieldType;
+};
+
+export type FooterFieldType = 'text' | 'image' | 'checkbox';
+
 export type FooterLink = {
     title: string;
     slug: string;
+};
+
+export type FooterVariantDef = {
+    key: string;
+    label: string;
+    fields: Array<FooterFieldDef>;
 };
 
 export type ForgotPasswordRequest = {
@@ -148,6 +162,7 @@ export type ImportPageRequest = {
     } | null;
     kind?: PageKind | null;
     heroMediaId?: string | null;
+    footer?: PageFooter | null;
 };
 
 export type ImportPageResult = {
@@ -160,6 +175,7 @@ export type InstanceConfig = {
     excludedBlocks: Array<string>;
     siteConfig: SiteConfigSchema;
     machineTranslation: boolean;
+    footers: Array<FooterVariantDef>;
 };
 
 export type LoginRequest = {
@@ -221,6 +237,16 @@ export type PageDetail = {
     };
     kind: PageKind;
     heroMediaId?: string | null;
+    footer: PageFooter;
+};
+
+export type PageFooter = {
+    variant: string;
+    values: {
+        [key: string]: {
+            [key: string]: string;
+        };
+    };
 };
 
 export type PageKind = 'page' | 'post';
@@ -288,6 +314,7 @@ export type PublicPage = {
     kind: PageKind;
     heroMediaId?: string | null;
     tags: Array<string>;
+    footer: PageFooter;
 };
 
 export type PublicPostSummary = {
@@ -337,11 +364,33 @@ export type SiteConfigResponse = {
     shareImage?: MediaRef | null;
     updatedAt?: string | null;
     footerLinks: Array<FooterLink>;
+    footer: SiteFooterConfig;
 };
 
 export type SiteConfigSchema = {
     fields: Array<ConfigFieldDef>;
     groups: Array<ConfigGroupDef>;
+};
+
+export type SiteFooterConfig = {
+    pages: string;
+    posts: string;
+    values: {
+        [key: string]: {
+            [key: string]: string;
+        };
+    };
+    media: Array<MediaRef>;
+};
+
+export type SiteFooterInput = {
+    pages?: string | null;
+    posts?: string | null;
+    values?: {
+        [key: string]: {
+            [key: string]: string;
+        };
+    } | null;
 };
 
 export type StaffRegisterRequest = {
@@ -395,6 +444,7 @@ export type UpdatePageRequest = {
         [key: string]: PageTextTranslation;
     } | null;
     heroMediaId?: string | null;
+    footer?: PageFooter | null;
 };
 
 export type UpdateProfileRequest = {
@@ -411,6 +461,7 @@ export type UpdateSiteConfigRequest = {
     logoMediaId?: string | null;
     iconMediaId?: string | null;
     shareImageMediaId?: string | null;
+    footer?: SiteFooterInput | null;
 };
 
 export type UserInfo = {

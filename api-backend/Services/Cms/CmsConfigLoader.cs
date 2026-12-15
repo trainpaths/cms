@@ -101,6 +101,7 @@ public static partial class CmsConfigLoader
 				errors.Add($"theme.colors.{key}: '{value}' is not a colour (hex like #0f766e or a function like oklch(...)).");
 		}
 		ValidateSiteConfig(cms.SiteConfig, errors);
+		ValidateFooter(cms, errors);
 		return errors;
 	}
 
@@ -130,20 +131,52 @@ public static partial class CmsConfigLoader
 		}
 	}
 
+	private static void Key(List<string> errors, string at, string key, HashSet<string> seen)
+	{
+		if (key is null || !IdentifierPattern().IsMatch(key) || key.Length > ConfigLimits.MaxKeyLength)
+			errors.Add($"{at}: key '{key}' must be a camelCase identifier (letters and digits, starting lowercase).");
+		else if (!seen.Add(key))
+			errors.Add($"{at}: duplicate key '{key}'.");
+	}
+
+	private static void Label(List<string> errors, string at, string label)
+	{
+		if (string.IsNullOrWhiteSpace(label) || label.Length > 100)
+			errors.Add($"{at}: label must be 1-100 characters.");
+	}
+
+	private static void ValidateFooter(CmsConfig cms, List<string> errors)
+	{
+		var footers = cms.Footer.Variants;
+		if (footers is null || footers.Count == 0)
+		{
+			errors.Add("footer.variants: at least one footer (omit the key for the core footer).");
+			return;
+		}
+		var keys = new HashSet<string>();
+		for (var i = 0; i < footers.Count; i++)
+		{
+			var at = $"footer.variants[{i}]";
+			Key(errors, at, footers[i].Key, keys);
+			Label(errors, at, footers[i].Label);
+			var fieldKeys = new HashSet<string>();
+			for (var j = 0; j < footers[i].Fields.Count; j++)
+			{
+				var field = footers[i].Fields[j];
+				Key(errors, $"{at}.fields[{j}]", field.Key, fieldKeys);
+				Label(errors, $"{at}.fields[{j}]", field.Label);
+			}
+		}
+		foreach (var (key, at) in new[] { (cms.Footer.Pages, "footer.pages"), (cms.Footer.Posts, "footer.posts") }
+			.Concat(cms.Pages.Select((p, n) => (p.FooterVariant, $"pages[{n}] ({p.Slug}).footerVariant"))))
+			if (key is not null && !keys.Contains(key))
+				errors.Add($"{at}: '{key}' is not one of footer.variants.");
+	}
+
 	private static void ValidateSiteConfig(SiteConfigSchema schema, List<string> errors)
 	{
-		void Key(string at, string key, HashSet<string> seen)
-		{
-			if (!IdentifierPattern().IsMatch(key) || key.Length > ConfigLimits.MaxKeyLength)
-				errors.Add($"{at}: key '{key}' must be a camelCase identifier (letters and digits, starting lowercase).");
-			if (!seen.Add(key))
-				errors.Add($"{at}: duplicate key '{key}'.");
-		}
-		void Label(string at, string label)
-		{
-			if (string.IsNullOrWhiteSpace(label) || label.Length > 100)
-				errors.Add($"{at}: label must be 1-100 characters.");
-		}
+		void Key(string at, string key, HashSet<string> seen) => CmsConfigLoader.Key(errors, at, key, seen);
+		void Label(string at, string label) => CmsConfigLoader.Label(errors, at, label);
 
 		var fieldKeys = new HashSet<string>();
 		for (var i = 0; i < schema.Fields.Count; i++)

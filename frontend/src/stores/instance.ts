@@ -5,8 +5,8 @@ import type { InstanceConfig } from '../api/types.gen'
 
 /**
  * What the admin needs from the instance config (`cms.config.json`, read by the API): public auth on/off, the
- * built-in blocks hidden from the inserters and the site config shape (fields + groups) the Configuration form
- * renders. Loaded once by `createAdmin()` before the first route guard.
+ * built-in blocks hidden from the inserters, the site config shape (fields + groups) the Configuration form
+ * renders and the footer variants (Configuration: defaults and values; page settings: the page's choice). Loaded once by `createAdmin()` before the first route guard.
  */
 export const useInstanceStore = defineStore('instance', () => {
 	// until loaded / on failure: the API's own defaults
@@ -15,6 +15,7 @@ export const useInstanceStore = defineStore('instance', () => {
 		excludedBlocks: [],
 		siteConfig: { fields: [], groups: [] },
 		machineTranslation: false,
+		footers: [{ key: 'default', label: 'Default', fields: [] }],
 	})
 
 	async function load(): Promise<void> {

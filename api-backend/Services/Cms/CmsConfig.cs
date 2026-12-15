@@ -33,6 +33,9 @@ public sealed record CmsConfig
 	/// <summary>The instance's own site config fields and groups, added to the core ones (<see cref="SiteConfigSchema"/>).</summary>
 	public SiteConfigSchema SiteConfig { get; init; } = new();
 
+	/// <summary>Footer variants the instance's <c>SiteFooter</c> renders and their initial defaults per page kind.</summary>
+	public CmsFooterConfig Footer { get; init; } = new();
+
 	/// <summary>No config file: default pages, core site config, public auth off.</summary>
 	public static CmsConfig Default { get; } = new();
 
@@ -150,9 +153,30 @@ public sealed record CmsPageConfig
 	/// <summary>Linked in the public footer while published, in config order.</summary>
 	public bool Footer { get; init; }
 
+	/// <summary>The footer variant the page is seeded with; null = the default for its kind.</summary>
+	public string? FooterVariant { get; init; }
+
 	/// <summary>Initial content, seeded once.</summary>
 	public List<Block> Blocks { get; init; } = [];
 
 	[JsonIgnore]
 	public bool IsLocked => Locked || Template is not null;
+}
+
+/// <summary>
+/// <see cref="Variants"/>: the footers, first = fallback; omitted = the core footer alone
+/// (<see cref="FooterValues.CoreVariants"/>). <see cref="Pages"/> / <see cref="Posts"/>: the variant of each page kind
+/// until the owner picks another in Configuration (null = the first). Field values: site config; per page: page
+/// settings.
+/// </summary>
+public sealed record CmsFooterConfig
+{
+	public List<FooterVariantDef> Variants { get; init; } = FooterValues.CoreVariants();
+	public string? Pages { get; init; }
+	public string? Posts { get; init; }
+
+	/// <summary>The owner's choice if it is a configured variant, else the config's default, else the first.</summary>
+	public string Resolve(string? stored, PageKind kind) =>
+		new[] { stored, kind == PageKind.Post ? Posts : Pages }
+			.FirstOrDefault(k => !string.IsNullOrEmpty(k) && Variants.Any(v => v.Key == k)) ?? Variants[0].Key;
 }

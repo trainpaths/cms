@@ -30,11 +30,12 @@ public class InstanceConfigTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		{
 			"publicAuth": false,
 			"blocks": { "exclude": ["list"] },
+			"footer": { "variants": [{ "key": "rich", "label": "Rich" }, { "key": "slim", "label": "Slim" }] },
 			"pages": [
 				{ "slug": "home", "title": "Home" },
 				{ "slug": "imprint", "title": "Imprint", "template": "imprint", "footer": true,
 				  "blocks": [{ "id": "p1", "name": "paragraph", "attributes": { "text": "Hi" }, "innerBlocks": [] }] },
-				{ "slug": "terms", "title": "Terms", "locked": true, "footer": true },
+				{ "slug": "terms", "title": "Terms", "locked": true, "footer": true, "footerVariant": "slim" },
 				{ "slug": "contact", "title": "Contact", "template": "contact", "editable": false }
 			]
 		}
@@ -58,6 +59,9 @@ public class InstanceConfigTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		var imprint = await db.Pages.SingleAsync(p => p.Slug == "imprint", Ct);
 		imprint.Status.Should().Be(PageStatus.Published);
 		imprint.Blocks.Single().Id.Should().Be("p1");
+		imprint.FooterVariant.Should().Be("", "no footerVariant = the default for its kind");
+		var terms = await db.Pages.SingleAsync(p => p.Slug == "terms", Ct);
+		(terms.FooterVariant, terms.PublishedFooterVariant).Should().Be(("slim", "slim"));
 	}
 
 	[Fact]

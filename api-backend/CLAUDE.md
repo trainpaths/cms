@@ -257,7 +257,8 @@ instance definition with the same key replaces them) + the instance's `siteConfi
 ```
 SiteConfigController        /api/site-config         [Authorize(StaffOnly)], rate limit "pages"
   GET    /                     → SiteConfigResponse
-  PUT    /                     UpdateSiteConfigRequest(fields{}, groups{}, logoMediaId?, iconMediaId?) — full replace → SiteConfigResponse | 400
+  PUT    /                     UpdateSiteConfigRequest(fields{}, groups{}, logoMediaId?, iconMediaId?, shareImageMediaId?, footer?) — full
+                                replace (footer null = keep) → SiteConfigResponse | 400
 PublicSiteConfigController  /api/public/site-config  [AllowAnonymous], rate limit "pages"
   GET    /?lang=               → SiteConfigResponse (footer, templates, favicon of the public site; footer link titles in that language)
 ```
@@ -275,6 +276,14 @@ PublicSiteConfigController  /api/public/site-config  [AllowAnonymous], rate limi
   absolute http(s), email = plain address, value ≤1000, address parts ≤200. Strings trimmed. Errors → 400
   `Invalid configuration.` with a detail naming the field/entry.
 - `SiteConfigResponse.FooterLinks` (not stored): published pages marked `footer` in the instance config, in config order.
+- Footer variants (ARCHITECTURE.md → Footers): `CmsConfig.Footer` (`CmsFooterConfig`: `Variants` of `FooterVariantDef`
+  key/label/fields, default = one `default` without fields; `Pages`/`Posts` initial defaults, `Resolve(stored, kind)`;
+  `CmsPageConfig.FooterVariant` seeds a page's choice), `Services/Cms/FooterVariants.cs` `FooterValues` (Normalize on write, Fit on read,
+  MediaIds). Site defaults in `SiteConfigValues.Footer` (pages, posts, values; image values must exist) →
+  `SiteConfigResponse.Footer` (pages/posts resolved to configured keys, values, media). Per page: `FooterVariant` /
+  `FooterValues` + `PublishedFooter*` (snapshot; `MatchesSnapshot` compares order-independently), `PageFooter` in
+  `PageDetail`/`PublicPage`/`UpdatePageRequest`/`ImportPageRequest` (import fits unknown keys away), image overrides in
+  the page's media refs (`ExtraMediaIds`).
 
 ## Auth overview
 Two independent user types, separate tables and controllers. Shared flows (login, refresh, logout,

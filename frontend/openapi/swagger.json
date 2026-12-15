@@ -2875,6 +2875,38 @@
         },
         "additionalProperties": false
       },
+      "FooterFieldDef": {
+        "required": [
+          "key",
+          "label",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FooterFieldType"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "FooterFieldType": {
+        "enum": [
+          "text",
+          "image",
+          "checkbox"
+        ],
+        "type": "string"
+      },
       "FooterLink": {
         "required": [
           "slug",
@@ -2887,6 +2919,29 @@
           },
           "slug": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FooterVariantDef": {
+        "required": [
+          "fields",
+          "key",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FooterFieldDef"
+            }
           }
         },
         "additionalProperties": false
@@ -2957,6 +3012,14 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "footer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageFooter"
+              }
+            ],
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -2988,6 +3051,7 @@
       "InstanceConfig": {
         "required": [
           "excludedBlocks",
+          "footers",
           "machineTranslation",
           "publicAuth",
           "siteConfig"
@@ -3012,6 +3076,12 @@
           },
           "machineTranslation": {
             "type": "boolean"
+          },
+          "footers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FooterVariantDef"
+            }
           }
         },
         "additionalProperties": false
@@ -3163,6 +3233,7 @@
           "blocks",
           "createdAt",
           "editable",
+          "footer",
           "hasUnpublishedChanges",
           "id",
           "kind",
@@ -3263,6 +3334,35 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "footer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageFooter"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PageFooter": {
+        "required": [
+          "values",
+          "variant"
+        ],
+        "type": "object",
+        "properties": {
+          "variant": {
+            "type": "string"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
           }
         },
         "additionalProperties": false
@@ -3477,6 +3577,7 @@
       "PublicPage": {
         "required": [
           "blocks",
+          "footer",
           "kind",
           "media",
           "metaDescription",
@@ -3537,6 +3638,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "footer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageFooter"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -3683,6 +3791,7 @@
       "SiteConfigResponse": {
         "required": [
           "fields",
+          "footer",
           "footerLinks",
           "groups"
         ],
@@ -3737,6 +3846,13 @@
             "items": {
               "$ref": "#/components/schemas/FooterLink"
             }
+          },
+          "footer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteFooterConfig"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -3759,6 +3875,63 @@
             "items": {
               "$ref": "#/components/schemas/ConfigGroupDef"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SiteFooterConfig": {
+        "required": [
+          "media",
+          "pages",
+          "posts",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "pages": {
+            "type": "string"
+          },
+          "posts": {
+            "type": "string"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaRef"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SiteFooterInput": {
+        "type": "object",
+        "properties": {
+          "pages": {
+            "type": "string",
+            "nullable": true
+          },
+          "posts": {
+            "type": "string",
+            "nullable": true
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3960,6 +4133,14 @@
           "heroMediaId": {
             "type": "string",
             "nullable": true
+          },
+          "footer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageFooter"
+              }
+            ],
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4007,6 +4188,14 @@
           "shareImageMediaId": {
             "type": "string",
             "format": "uuid",
+            "nullable": true
+          },
+          "footer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteFooterInput"
+              }
+            ],
             "nullable": true
           }
         },

@@ -43,6 +43,8 @@ public static class PageSeeder
 			PublishedTitle = p.Title,
 			PublishedBlocks = JsonSerializer.Deserialize<List<Block>>(JsonSerializer.Serialize(p.Blocks))!,
 			PublishedAt = now,
+			FooterVariant = p.FooterVariant ?? "",
+			PublishedFooterVariant = p.FooterVariant ?? "",
 		}));
 		await db.SaveChangesAsync(ct);
 

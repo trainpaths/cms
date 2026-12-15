@@ -215,6 +215,7 @@ export function seedPage(): PageDetail {
 		translations: structuredClone(translations),
 		kind: 'page',
 		heroMediaId: null,
+		footer: { variant: '', values: {} },
 	}
 }
 
@@ -260,4 +261,5 @@ export const SITE_CONFIG: SiteConfigResponse = {
 	shareImage: null,
 	updatedAt: CREATED,
 	footerLinks: [],
+	footer: { pages: 'default', posts: 'default', values: {}, media: [] },
 }
