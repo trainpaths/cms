@@ -1,0 +1,11 @@
+{
+	"name": "posts",
+	"title": "Posts",
+	"category": "containers",
+	"description": "Cards of the published posts, filtered by tags",
+	"supports": {
+		"width": true,
+		"backgroundColor": true,
+		"textColor": false
+	}
+}

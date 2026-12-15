@@ -427,6 +427,14 @@
 			"done": "{n} Feld von DeepL übersetzt, bitte prüfen | {n} Felder von DeepL übersetzt, bitte prüfen",
 			"nothing": "Nichts zu übersetzen",
 			"failed": "Übersetzung fehlgeschlagen"
+		},
+		"posts": {
+			"tags": "Tags",
+			"tagsPlaceholder": "news, events",
+			"limit": "Anzahl Beiträge (0 = alle)",
+			"hint": "Zeigt veröffentlichte Beiträge, die neusten zuerst, mit einem dieser Tags (leer = alle).",
+			"empty": "Noch keine veröffentlichten Beiträge mit diesen Tags.",
+			"loading": "Beiträge werden geladen…"
 		}
 	},
 	"blocks": {
@@ -457,6 +465,10 @@
 		"paragraph": {
 			"title": "Absatz",
 			"description": "Einen Textabsatz hinzufügen"
+		},
+		"posts": {
+			"title": "Beiträge",
+			"description": "Karten der veröffentlichten Beiträge, nach Tags gefiltert"
 		}
 	}
 }

@@ -427,6 +427,14 @@
 			"done": "{n} campo tradotto da DeepL, da verificare | {n} campi tradotti da DeepL, da verificare",
 			"nothing": "Niente da tradurre",
 			"failed": "Traduzione non riuscita"
+		},
+		"posts": {
+			"tags": "Tag",
+			"tagsPlaceholder": "news, events",
+			"limit": "Numero di articoli (0 = tutti)",
+			"hint": "Mostra gli articoli pubblicati, dal più recente, con uno di questi tag (vuoto = tutti).",
+			"empty": "Ancora nessun articolo pubblicato con questi tag.",
+			"loading": "Caricamento degli articoli…"
 		}
 	},
 	"blocks": {
@@ -457,6 +465,10 @@
 		"paragraph": {
 			"title": "Paragrafo",
 			"description": "Aggiungi un blocco di testo"
+		},
+		"posts": {
+			"title": "Articoli",
+			"description": "Schede degli articoli pubblicati, filtrati per tag"
 		}
 	}
 }

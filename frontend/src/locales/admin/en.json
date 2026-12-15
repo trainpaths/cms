@@ -427,6 +427,14 @@
 			"done": "{n} field translated by DeepL, please review | {n} fields translated by DeepL, please review",
 			"nothing": "Nothing to translate",
 			"failed": "Translation failed"
+		},
+		"posts": {
+			"tags": "Tags",
+			"tagsPlaceholder": "news, events",
+			"limit": "Number of posts (0 = all)",
+			"hint": "Shows published posts, newest first, with any of these tags (empty = all).",
+			"empty": "No published posts match these tags yet.",
+			"loading": "Loading posts…"
 		}
 	},
 	"blocks": {
@@ -457,6 +465,10 @@
 		"paragraph": {
 			"title": "Paragraph",
 			"description": "Add a block of text"
+		},
+		"posts": {
+			"title": "Posts",
+			"description": "Cards of the published posts, filtered by tags"
 		}
 	}
 }
