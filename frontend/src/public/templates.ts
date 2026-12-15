@@ -3,7 +3,8 @@ import type { MediaRef, PublicPage, SiteConfig } from '../lib/web-editor'
 
 /**
  * What a template page renders from: the public page (or the draft in the admin preview). Posts (`kind: 'post'`)
- * also carry their hero (`heroMediaId`, in `media`), tags and publish date.
+ * also carry their hero (`heroMediaId`, in `media`), tags and publish date. `footer`: the page's footer choice and
+ * overrides (`resolveFooter` combines them with the site's defaults).
  */
 export type TemplatePage = Pick<PublicPage, 'title' | 'slug' | 'blocks' | 'template'> & {
 	media: MediaRef[]
@@ -11,6 +12,7 @@ export type TemplatePage = Pick<PublicPage, 'title' | 'slug' | 'blocks' | 'templ
 	heroMediaId?: string | null
 	tags?: string[]
 	publishedAt?: string | null
+	footer?: PublicPage['footer']
 }
 
 /** Props of an instance template (`src/templates/<name>.vue`). */

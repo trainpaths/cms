@@ -21,17 +21,22 @@ export {
 } from './i18n'
 export { localePath } from './public/locale'
 export { firmName, configEntry, filledEntries, hasValue, addressLines, entryHref, entryText } from './lib/siteConfig'
+export { resolveFooter, DEFAULT_FOOTER } from './lib/footer'
+export type { FooterPage, ResolvedFooter } from './lib/footer'
 export type { TemplatePage, TemplateProps } from './public/templates'
 export type {
 	BlockInstance,
 	ConfigAddress,
 	ConfigEntry,
 	ConfigFieldType,
+	FooterVariantDef,
 	MediaRef,
+	PageFooter,
 	PageKind,
 	PublicPostSummary,
 	PublicMenu,
 	PublicMenuItem,
 	PublicPage,
 	SiteConfig,
+	SiteFooterConfig,
 } from './lib/web-editor/core/types'

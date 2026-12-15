@@ -11,6 +11,7 @@ import { usePublicMenusStore } from '../../stores/menus'
 import { useSiteConfigStore } from '../../stores/siteConfig'
 import { DEFAULT_LANGUAGE, IS_LOCALIZED, LANGUAGES, languageLabel, languageOf } from '../../i18n/languages'
 import { localizeBlocks, localizeText } from '../../lib/web-editor/core/localize'
+import { resolveFooter } from '../../lib/footer'
 
 const props = defineProps<{ id: string }>()
 
@@ -28,6 +29,7 @@ const localized = computed(() =>
 )
 const failed = ref(false)
 const siteConfig = useSiteConfigStore()
+const footer = computed(() => resolveFooter(page.value, siteConfig.config))
 const menus = usePublicMenusStore()
 menus.load('main')
 
@@ -70,7 +72,10 @@ onMounted(async () => {
 			:page="localized"
 			:config="siteConfig.config"
 		/>
-		<SiteFooter :config="siteConfig.config" />
+		<SiteFooter
+			:config="siteConfig.config"
+			:footer="footer"
+		/>
 	</div>
 	<p
 		v-else-if="failed"

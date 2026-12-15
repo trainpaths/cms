@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { SiteConfig } from '../lib/web-editor'
+import type { ResolvedFooter } from '../lib/footer'
 import { filledEntries, firmName as firmNameOf } from '../lib/siteConfig'
 import SiteConfigEntry from './SiteConfigEntry.vue'
 import { useConfigLabels } from '../i18n/siteConfigLabels'
@@ -11,9 +12,10 @@ import LanguageDropdown from './LanguageDropdown.vue'
  * Public site footer (default; instances override it to place their own groups): the owner's logo, firm name and
  * filled contact entries (address as lines, mailto/tel/link by type), then the published footer pages (instance config
  * `"footer": true`), the filled socials (core group) and, on a localized site, the language switch. Nothing is
- * rendered when all of these are empty.
+ * rendered when all of these are empty. `footer`: the page's footer variant and its values (instance config
+ * `footer.variants`); the core footer has one variant and ignores it.
  */
-const props = defineProps<{ config: SiteConfig | null }>()
+const props = defineProps<{ config: SiteConfig | null; footer?: ResolvedFooter }>()
 
 const labels = useConfigLabels()
 const firmName = computed(() => firmNameOf(props.config))
