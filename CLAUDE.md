@@ -1,7 +1,7 @@
 # CLAUDE.md — CMS
 
 A block-based CMS: website owners (staff accounts) build pages in a block editor;
-published pages are public at `/{slug}`. Built on the vue-csapi-template (Vue 3 SPA + C# .NET 10 API +
+published pages are public at `/{slug}`. Built on the vue-csapi-template (Vue 3 SPA + C# .NET 11 API +
 PostgreSQL, Customer + Staff JWT auth). The block editor was ported from the standalone
 `gutenberg-copy` (NuxtBlocks) project.
 
@@ -34,7 +34,7 @@ api-backend/CLAUDE.md                 .NET API: auth, pages, config, tests, Open
 | Frontend   | Vue 3 (`<script setup>`), TypeScript, Vite, vue-router, Pinia, Tailwind v4 (1 spacing unit = 1px) |
 | UI kit     | `@trainpaths/nb-ui` (own public repo, installed from a git tag; re-exported as `@trainpaths/cms/ui`) |
 | API client | hey-api, generated from the committed `frontend/openapi/swagger.json` into the committed `frontend/src/api/` |
-| Backend    | C# .NET 10 controllers, EF Core 10 + Npgsql, JWT bearer |
+| Backend    | C# .NET 11 controllers, EF Core 11 + Npgsql, JWT bearer |
 | Database   | PostgreSQL 18 (auth tables, `pages` with the block tree in a `jsonb` column, `tags`/`page_tags`, `menus` (jsonb item tree), `media_assets`, `site_config`, `backup_settings`) |
 | Backups    | API runs `pg_dump`/`pg_restore`/`psql` (client 18 in the api image): DB + media archives in `/backups` (`BACKUP_DIR`), see ARCHITECTURE.md → Backups |
 | Media      | SeaweedFS (S3 API, internal only); the API streams files at `/api/public/media/{key}` |
@@ -84,9 +84,9 @@ Testcontainers tests also need the Docker socket):
 docker run --rm --network host -v "$PWD":"$PWD" -w "$PWD" \
   -v /var/run/docker.sock:/var/run/docker.sock --group-add "$(stat -c %g /var/run/docker.sock)" \
   --user "$(id -u):$(id -g)" -e HOME=/tmp/dnhome -e DOTNET_CLI_HOME=/tmp/dnhome \
-  mcr.microsoft.com/dotnet/sdk:10.0 dotnet test --project api-backend/Tests/Tests.csproj
+  mcr.microsoft.com/dotnet/sdk:11.0 dotnet test --project api-backend/Tests/Tests.csproj
 ```
-(`dotnet ef` needs `dotnet tool install --global dotnet-ef --version 10.0.12` inside the container first.)
+(`dotnet ef` needs `dotnet tool install --global dotnet-ef --version 11.0.1` inside the container first.)
 `BackupRoundTripTests` need `pg_dump`/`pg_restore`/`psql` 18 and are skipped without them (the plain SDK image has
 none; CI installs them): build an SDK image with `postgresql-client-18` (same apt lines as the Dockerfile's `api`
 stage) and run the command above with it.
