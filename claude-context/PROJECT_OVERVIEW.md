@@ -32,7 +32,7 @@ It grew out of two projects:
 | Localization (`site.lang`: one or several languages; UI strings in en/de/fr/it via vue-i18n, instance `src/locales/` overrides; admin language from the `cms_lang` cookie, `LanguageDropdown`; public pages per language at `/de/about`, rendered per language, `hreflang`, switch in the footer; translated page content (title, meta, `translatable` block attributes on one shared tree, edited per language in the editor)). optional DeepL pre-fill of missing translations (`DEEPL_API_KEY`) | `frontend/src/i18n/`, `frontend/src/locales/`, `components/LanguageDropdown.vue`, `frontend/src/public/locale.ts` |
 | Config pages (default: Home, Privacy Policy, Legal; seeded on a fresh install, locked/template ones on every start) | `api-backend/Services/Pages/{PageSeeder,DefaultPages}.cs` |
 | Template pages (instance `src/templates/<name>.vue` renders the page; slug fixed, undeletable) | `frontend/src/public/templates.ts`, `views/PageView.vue` |
-| Block editor (3-panel: Blocks/Outline tabs, canvas, settings) | `/admin/pages/:id` → `lib/web-editor/editor/Editor.vue` |
+| Block editor (3-panel: Blocks/Outline tabs, canvas, settings; desktop: mobile view toggle = canvas at 390px) | `/admin/pages/:id` → `lib/web-editor/editor/Editor.vue` |
 | Draft preview (the saved working copy) | `/admin/pages/:id/preview` |
 | Save vs publish (draft/live snapshot, header Save / Publish / Publish changes / Unpublish) | ARCHITECTURE.md → Draft vs live; `stores/editor.ts`, `composables/usePublishState.ts` |
 | Page settings (slug, meta title/description, tags, publish) | right sidebar when no block is selected (`editor/PageSettings.vue`) |
