@@ -302,7 +302,10 @@
 			"saved": "Salvato",
 			"saveHint": "Salva (Ctrl+S)",
 			"noChanges": "Nessuna modifica non salvata",
-			"rightSidebar": "Mostra/nascondi le impostazioni"
+			"rightSidebar": "Mostra/nascondi le impostazioni",
+			"mobileView": "Mostra la vista mobile",
+			"desktopView": "Mostra la vista desktop",
+			"mobileViewLabel": "Vista mobile"
 		},
 		"page": {
 			"section": "Pagina",

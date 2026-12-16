@@ -86,6 +86,36 @@ test.describe('Editor layout ≥ md', () => {
 	})
 })
 
+test.describe('Editor mobile view', () => {
+	test('header toggle shows the canvas at a phone width and back', async ({ staffPage: page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 })
+		await createPage(page)
+		await insertBlock(page, 'Card')
+		const toggle = page.getByTestId('toggle-mobile-view')
+		const column = page.getByTestId('editor-canvas-column')
+		const desktop = (await column.boundingBox())!.width
+
+		await toggle.click()
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+		await expect.poll(async () => (await column.boundingBox())!.width).toBe(390)
+		// blocks stay inside the frame (canvas container = the frame, no wide/full overhang)
+		const frame = (await column.boundingBox())!
+		const block = (await main(page).locator('[data-block-id]').first().boundingBox())!
+		expect(block.x).toBeGreaterThanOrEqual(frame.x)
+		expect(block.x + block.width).toBeLessThanOrEqual(frame.x + frame.width)
+
+		await toggle.click()
+		await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+		await expect.poll(async () => (await column.boundingBox())!.width).toBe(desktop)
+	})
+
+	test('no toggle on phones', async ({ staffPage: page }) => {
+		await page.setViewportSize({ width: 375, height: 700 })
+		await createPage(page)
+		await expect(page.getByTestId('toggle-mobile-view')).toBeHidden()
+	})
+})
+
 test.describe('Editor layout < md', () => {
 	test.beforeEach(async ({ staffPage: page }) => {
 		await page.setViewportSize({ width: 375, height: 700 })

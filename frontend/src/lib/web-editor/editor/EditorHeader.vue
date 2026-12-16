@@ -99,6 +99,21 @@ function handleTitleBlur() {
 				class="hidden text-sm text-green-600 md:inline"
 				>{{ $t('editor.header.saved') }}</span
 			>
+			<!-- md+ only: phones already edit at their own width. Pressed (colour) = mobile view on, like the sidebar toggles -->
+			<button
+				class="header-icon-btn max-md:hidden!"
+				:class="{ 'header-icon-btn--active': store.mobileView }"
+				:title="store.mobileView ? $t('editor.header.desktopView') : $t('editor.header.mobileView')"
+				:aria-label="$t('editor.header.mobileViewLabel')"
+				:aria-pressed="store.mobileView"
+				data-testid="toggle-mobile-view"
+				@click="store.toggleMobileView()"
+			>
+				<Icon
+					name="smartphone"
+					:size="18"
+				/>
+			</button>
 			<RouterLink
 				v-if="viewHref"
 				:to="viewHref"

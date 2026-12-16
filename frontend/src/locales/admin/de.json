@@ -302,7 +302,10 @@
 			"saved": "Gespeichert",
 			"saveHint": "Speichern (Ctrl+S)",
 			"noChanges": "Keine ungespeicherten Änderungen",
-			"rightSidebar": "Einstellungen ein-/ausblenden"
+			"rightSidebar": "Einstellungen ein-/ausblenden",
+			"mobileView": "Mobilansicht zeigen",
+			"desktopView": "Desktopansicht zeigen",
+			"mobileViewLabel": "Mobilansicht"
 		},
 		"page": {
 			"section": "Seite",

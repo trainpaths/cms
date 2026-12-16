@@ -47,7 +47,8 @@ editor/Editor.vue   editor for ONE page: props pageId/publicBase/previewPath, em
 editor/EditorHeader.vue   back (stays on phones: the only visible way out), left-sidebar toggle, title (in the edited
                     language, usePageText; saves on blur; hidden < sm → PageSettings shows it; `field-sizing-content`), EditLanguageSelect right after it
                     (localized sites, md+: `components/LanguagePicker.vue` like the site switch, store.editLang +
-                    untranslated/outdated count badges), right group: undo/redo, View/Preview link (`eye` icon, like the pages list), Save
+                    untranslated/outdated count badges), right group: undo/redo, mobile view toggle (phone icon, md+ only:
+                    `max-md:hidden!`, the unlayered `.header-icon-btn` would beat the plain utility), View/Preview link (`eye` icon, like the pages list), Save
                     (disabled when clean / saving), Publish ("Publish" / "Publish changes" text button md+, `globe` square
                     button < md, both primary outline; rules, tooltip + confirm from usePublishState), Unpublish (bordered `globe-slash`, only
                     when published; text lg+, icon only sm–lg, hidden < sm: Page tab has it),
@@ -61,6 +62,8 @@ editor/EditorLayout.vue   md+: flex row, left LeftSidebar | scrolling <main> (fl
                           grows (flex) so the root BlockList fills it (drop below last block = append).
                           Its width: the core max-w-3xl column, or with the instance's `editor.canvasWidth` the full
                           canvas, laid out ≥ that width and CSS `zoom`ed to fit (ResizeObserver on `main`; phones unzoomed).
+                          Mobile view (store.mobileView, desktop only): column 390px in a white frame on grey, unzoomed;
+                          the frame is then `@container/canvas` instead of `main` (no wide/full overhang)
                           Sidebars open/close with a `<Transition>`: slot width from 0 (md+, `md:w-0!`) + panel
                           (`*:` child) slides from its edge; container `overflow-x-clip`; off under motion-reduce
 editor/PostHeroEdit.vue   post mode (store.pageKind 'post'): hero image above the text, store.setHeroMedia; inserters offer
@@ -131,7 +134,7 @@ web-editor.css       @apply component classes (.input-field, .field-label, .inne
 
 ## Editor store (lives outside the lib: `src/stores/editor.ts`)
 
-`useEditorStore`: blocks tree ops, selection, UI toggles, snapshot undo/redo (50), page state
+`useEditorStore`: blocks tree ops, selection, UI toggles (sidebars, `mobileView`), snapshot undo/redo (50), page state
 (pageId/Title/Slug/Status/HasUnpublishedChanges), `editLang` (reset on load), `pageTranslations` (title/meta per
 code; sent with a save only when changed) + `setPageText`, `updateBlockTranslation(id, code, patch)` (history +
 autosave; '' removes a key, empty languages/`translations` are removed), `applyTranslations(code, entries)` (DeepL
@@ -175,7 +178,7 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
 - `data-testid`s used by e2e: `deepl-missing`, `deepl-all`, `edit-language`, `translation-hint`, `translation-<code>`, `preview-language`, `page-title`, `page-slug`, `page-save`, `page-publish`, `page-publish-icon`,
   `page-unpublish`, `page-status`, `settings-publish`, `settings-unpublish`, `page-row`, `block-drag-handle`, `inserter-block`, `drop-indicator`,
   `media-upload`, `media-upload-input`, `media-choose`, `media-replace`, `media-picker`, `media-item`, `media-alt`, `media-name`, `media-details`, `media-save`, `media-delete`,
-  `sidebar-tab-blocks`, `sidebar-tab-outline`, `outline-item`, `toggle-left-sidebar`, `toggle-right-sidebar`,
+  `sidebar-tab-blocks`, `sidebar-tab-outline`, `outline-item`, `toggle-left-sidebar`, `toggle-right-sidebar`, `toggle-mobile-view`, `editor-canvas-column`,
   `sidebar-close-left`, `sidebar-close-right`, `sidebar-tab-page`, `sidebar-tab-block`, `mobile-block-toolbar`, `page-title-mobile`,
   `color-swatch`.
 - Blocks use container-query variants (`@md:`), never viewport `md:` (see BLOCK_SYSTEM.md). A `@container`
