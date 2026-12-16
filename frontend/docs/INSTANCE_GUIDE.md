@@ -85,6 +85,8 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 containers), set `editor.canvasWidth` to the width your pages are designed for: the canvas then uses all the space
 between the sidebars and, when narrower, lays the page out at that width and zooms it down to fit, so container
 queries (`@md:`…) see the desktop width while editing. Phones edit at their real width.
+On desktop the editor header's phone button (mobile view) shows any page at 390px, unzoomed, the way a phone
+lays it out: check your blocks' small-screen layout there.
 
 **Pages**: seeded published, all of them on a fresh install, locked/template pages again on every start when missing.
 - `template`: rendered by `src/templates/<template>.vue` (implies `locked`).
