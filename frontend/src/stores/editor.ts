@@ -63,6 +63,8 @@ export const useEditorStore = defineStore('editor', () => {
 	// mobile: sidebars are full-screen modals, start closed
 	const showSettingsPanel = ref(!isMobile.value)
 	const showInserterSidebar = ref(!isMobile.value)
+	/** Desktop only: the canvas at a phone's width (header toggle); phones always edit at their own width. */
+	const mobileView = ref(false)
 	const leftSidebarTab = ref<'blocks' | 'outline'>('blocks')
 	const rightSidebarTab = ref<'page' | 'block'>('page')
 	const changeCount = ref(0)
@@ -321,6 +323,10 @@ export const useEditorStore = defineStore('editor', () => {
 	function toggleInserterSidebar(): void {
 		showInserterSidebar.value = !showInserterSidebar.value
 		if (showInserterSidebar.value && isMobile.value) showSettingsPanel.value = false
+	}
+
+	function toggleMobileView(): void {
+		mobileView.value = !mobileView.value
 	}
 
 	/** Close the left modal on mobile (after insert / outline select, so the result is visible). */
@@ -622,6 +628,8 @@ export const useEditorStore = defineStore('editor', () => {
 		selectedBlockId,
 		showSettingsPanel,
 		showInserterSidebar,
+		mobileView,
+		toggleMobileView,
 		leftSidebarTab,
 		rightSidebarTab,
 		changeCount,

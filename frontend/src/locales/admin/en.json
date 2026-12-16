@@ -302,7 +302,10 @@
 			"saved": "Saved",
 			"saveHint": "Save (Ctrl+S)",
 			"noChanges": "No unsaved changes",
-			"rightSidebar": "Toggle settings sidebar"
+			"rightSidebar": "Toggle settings sidebar",
+			"mobileView": "Show mobile view",
+			"desktopView": "Show desktop view",
+			"mobileViewLabel": "Mobile view"
 		},
 		"page": {
 			"section": "Page",

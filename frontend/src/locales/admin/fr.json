@@ -302,7 +302,10 @@
 			"saved": "Enregistré",
 			"saveHint": "Enregistrer (Ctrl+S)",
 			"noChanges": "Aucune modification non enregistrée",
-			"rightSidebar": "Afficher/masquer les réglages"
+			"rightSidebar": "Afficher/masquer les réglages",
+			"mobileView": "Afficher la vue mobile",
+			"desktopView": "Afficher la vue bureau",
+			"mobileViewLabel": "Vue mobile"
 		},
 		"page": {
 			"section": "Page",

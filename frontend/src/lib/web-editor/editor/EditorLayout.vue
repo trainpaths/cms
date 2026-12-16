@@ -26,8 +26,15 @@ onMounted(() => {
 	observer.observe(mainEl.value)
 })
 onBeforeUnmount(() => observer?.disconnect())
+/*
+ * Mobile view (header toggle, desktop only): the column at a phone's width in a frame, unzoomed. The frame is the
+ * `canvas` container then, so wide/full blocks don't overhang it (BlockWrapper).
+ */
+const MOBILE_VIEW_WIDTH = 390
+const mobileView = computed(() => store.mobileView && !isMobile.value)
+
 const zoomed = computed(() => {
-	if (!designWidth.value || isMobile.value || available.value === 0) return null
+	if (!designWidth.value || isMobile.value || mobileView.value || available.value === 0) return null
 	const width = Math.max(available.value, designWidth.value)
 	return { width, zoom: available.value / width }
 })
@@ -65,7 +72,8 @@ function handleMainClick(e: MouseEvent) {
 		<!-- .site-theme: the instance's site theme applies to the canvas (WYSIWYG); chrome in it uses the cms-* tokens -->
 		<main
 			ref="mainEl"
-			class="site-theme scrollbar-thin scrollbar-stable @container/canvas flex h-full min-w-320 flex-1 flex-col overflow-y-auto bg-white"
+			class="site-theme scrollbar-thin scrollbar-stable flex h-full min-w-320 flex-1 flex-col overflow-y-auto"
+			:class="mobileView ? 'bg-gray-100 px-24 py-24' : '@container/canvas bg-white'"
 			@click="handleMainClick"
 		>
 			<!-- mobile: selected block's toolbar is teleported here (BlockWrapper); always rendered so the target exists -->
@@ -79,13 +87,27 @@ function handleMainClick(e: MouseEvent) {
 			<!-- grow + flex: root BlockList fills the canvas, so any drop below the last block appends.
 				@container: blocks size by this column (same as the public <article>), not the window -->
 			<div
-				class="@container flex grow flex-col pt-48"
-				:class="designWidth ? (zoomed ? 'shrink-0' : 'w-full') : 'mx-auto w-full max-w-3xl px-24'"
+				class="flex grow flex-col pt-48"
+				:class="[
+					mobileView
+						? '@container/canvas mx-auto shrink-0 rounded-lg bg-white shadow-xs ring-1 ring-gray-200'
+						: '@container',
+					mobileView
+						? !designWidth && 'px-24'
+						: designWidth
+							? zoomed
+								? 'shrink-0'
+								: 'w-full'
+							: 'mx-auto w-full max-w-3xl px-24',
+				]"
 				:style="
-					zoomed
-						? { width: `${zoomed.width}px`, zoom: zoomed.zoom, '--canvas-unzoom': 1 / zoomed.zoom }
-						: undefined
+					mobileView
+						? { width: `${MOBILE_VIEW_WIDTH}px` }
+						: zoomed
+							? { width: `${zoomed.width}px`, zoom: zoomed.zoom, '--canvas-unzoom': 1 / zoomed.zoom }
+							: undefined
 				"
+				:data-mobile-view="mobileView || undefined"
 				data-testid="editor-canvas-column"
 			>
 				<slot />
