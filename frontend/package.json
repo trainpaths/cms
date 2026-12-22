@@ -47,7 +47,7 @@
 	},
 	"peerDependencies": {
 		"@trainpaths/nb-ui": "github:trainpaths/nb-ui#v1.5.0",
-		"pinia": "^4.1.0",
+		"pinia": "^4.1.1",
 		"tailwindcss": "^4.3.3",
 		"vite": "^8.3.5",
 		"vue": "^3.5.44",
@@ -55,7 +55,7 @@
 	},
 	"dependencies": {
 		"@tailwindcss/vite": "^4.3.5",
-		"@vitejs/plugin-vue": "^6.1.1",
+		"@vitejs/plugin-vue": "^6.1.2",
 		"@vue/tsconfig": "^0.9.1",
 		"nanoid": "^6.0.2",
 		"vue-i18n": "^11.5.2"
@@ -64,13 +64,13 @@
 		"@hey-api/openapi-ts": "0.99.0",
 		"@trainpaths/nb-ui": "github:trainpaths/nb-ui#v1.5.0",
 		"@types/node": "^26.6.12",
-		"pinia": "^4.1.0",
+		"pinia": "^4.1.1",
 		"tailwindcss": "^4.3.5",
 		"typescript": "~6.0.3",
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2",
-		"vue": "^3.5.47",
-		"vue-router": "^5.7.1",
-		"vue-tsc": "^3.4.2"
+		"vue": "^3.5.48",
+		"vue-router": "^5.7.6",
+		"vue-tsc": "^3.4.3"
 	}
 }
