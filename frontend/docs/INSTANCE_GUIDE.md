@@ -304,14 +304,15 @@ utilities like `bg-brand` in your own blocks, also declare the token in `@theme`
 
 The owner fills fixed **fields** (core: `firmName`) and **groups** of entries (core: `contact` with address, phone,
 email; `socials` with Instagram, LinkedIn, Facebook links; plus your `siteConfig.groups`). Presets fix an entry's key and type (`text`, `email`, `phone`, `link`,
-`address`); `allowCustom` lets the owner add own entries; `required` presets can't be removed; `defaults` start a
+`address`), the owner may change its title; `allowCustom` lets the owner add own entries; `required` presets can't be removed; `defaults` start a
 fresh config. A group or field with a core key replaces the core one.
 
 Read it in templates/overrides (the `config` prop, or `useSiteConfigStore().config`):
 ```ts
 config.fields.firmName                       // string ('' when empty)
 firmName(config)                             // the same, trimmed, null-safe
-config.groups.socials                        // ConfigEntry[]: { id, key, label, type, value, address }
+config.groups.socials                        // ConfigEntry[]: { id, key, label, type, value, address, title }
+                                             // show `label` (the owner's title, else the preset's), look up by `key`
 configEntry(config, 'contact', 'email')      // one entry by key
 filledEntries(config, 'contact')             // entries with a value
 addressLines(entry.address)                  // ['Main St 1', '12345 Town', 'Germany']
@@ -319,8 +320,9 @@ entryHref(entry) / entryText(entry)          // mailto:/tel:/URL, display text
 emptyAddress()                               // { street: '', postalCode: '', city: '', country: '' }
 ```
 `<SiteConfigEntry :entry="e" />` renders one entry's value like the footer does (address lines, mailto/tel/link,
-text). All from `@trainpaths/cms/site`. The default footer shows logo, firm name, the contact group, the footer pages and the
-filled socials (links, new tab); show other groups by overriding `SiteFooter.vue`.
+text). `<SocialIcon :name="e.key" />` is the platform's icon (Instagram, LinkedIn, Facebook, YouTube, GitHub; others a
+globe). All from `@trainpaths/cms/site`. The default footer shows logo, firm name, the contact group, the footer pages and the
+filled socials (icon + title, new tab); show other groups by overriding `SiteFooter.vue`.
 
 ## Page meta
 

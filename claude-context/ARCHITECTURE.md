@@ -124,17 +124,19 @@ needs to find it. So the developer defines the shape in `cms.config.json` and th
   phone, email presets; custom entries allowed), the core `socials` group (instagram, linkedin, facebook links, no
   custom entries, none to start with: every site had the same instance group) and instance groups (e.g. opening hours).
   An instance group with a core key replaces it (a site with XING defines its own `socials`).
-  Presets fix key + type; custom entries (if `allowCustom`) carry the owner's own name and type; `required` presets
+  Presets fix key + type; the owner may retitle them ("LinkedIn" → "Follow us"): an own `title` is stored apart from the
+  key, so code still finds the entry by key, and an untouched title keeps following the preset's translated label (an
+  own title is one text for all languages). Custom entries (if `allowCustom`) carry the owner's own name and type; `required` presets
   can't be removed. Keys are unique per group (a second phone = custom entry "Mobile"), so lookups stay unambiguous.
 - Instance code reads two typed maps from the API contract: `config.fields.firmName`, `config.groups.socials`
-  (entries `{ id, key, label, type, value, address }`); no per-instance codegen. Helpers in `@trainpaths/cms/site`
+  (entries `{ id, key, label, type, value, address, title }`, `label` = the title to show); no per-instance codegen. Helpers in `@trainpaths/cms/site`
   (`firmName`, `configEntry`, `filledEntries`, `addressLines`, `entryHref`, `entryText`) and the `SiteConfigEntry`
   component (one entry's value, as the footer shows it).
 - Storage: one jsonb `Values` column of a singleton row (`site_config`); reads fit it to the current schema (the
   developer may change it after values were saved), writes are validated against it.
 - `type` (`text`|`email`|`phone`|`link`|`address`) is a rendering hint: input type, mailto/tel/link, address lines.
-  Link values must be absolute http(s) (rendered as `href`). The default footer shows logo, firm name, contact
-  and the filled socials; other groups appear where the developer places them (SiteFooter override, templates).
+  Link values must be absolute http(s) (rendered as `href`; `https://` is added when missing). The default footer shows
+  logo, firm name, contact and the filled socials (icon + title); other groups appear where the developer places them (SiteFooter override, templates).
 - Only what the system itself consumes gets a dedicated column: `LogoMediaId` (public footer, later the public
   nav) and `IconMediaId` (public favicon), both FKs to `media_assets` with ON DELETE SET NULL. Both are picked
   from the media library, so raster only (no SVG, same reason as media).

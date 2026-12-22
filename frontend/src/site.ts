@@ -9,6 +9,7 @@ export { useMediaImage } from './lib/web-editor/media/useMediaImage'
 export { useSiteConfigStore } from './stores/siteConfig'
 export { usePublicMenusStore } from './stores/menus'
 export { default as SiteConfigEntry } from './components/SiteConfigEntry.vue'
+export { default as SocialIcon } from './components/SocialIcon.vue'
 export { default as LanguageDropdown } from './components/LanguageDropdown.vue'
 export {
 	LANGUAGES,

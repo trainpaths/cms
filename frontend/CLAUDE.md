@@ -254,10 +254,13 @@ the public site (`src/public/PublicApp.vue`) and `PagePreview.vue`. Both also re
 `main` menu from `usePublicMenusStore`, seeded on a fresh install with Home `/` + Login `/login` (`MenuService.EnsureMainAsync`; `site/SiteNavLink.vue` shows the `/login` item as "Account" → `/user/profile` for a signed-in customer, client-only); md+ row with hover/focus dropdowns, deeper levels indented inside; burger panel
 below md; pieces in `components/site/`) and `components/SiteFooter.vue` (logo + `config.fields.firmName` + filled
 `config.groups.contact` entries: address lines, mailto/tel/link by type; bottom row = `config.footerLinks`, the
-published config pages marked `footer`, + `LanguageDropdown` on a localized site). Hidden only when all are empty. Other groups: instance overrides/templates.
+published config pages marked `footer`, + filled `config.groups.socials` (`SocialIcon` by key + title) + `LanguageDropdown`
+on a localized site). Hidden only when all are empty. Other groups: instance overrides/templates.
 `src/lib/siteConfig.ts`: pure helpers for reading the config (firmName, configEntry, filledEntries, hasValue,
 addressLines, entryHref, entryText, emptyAddress) and `components/SiteConfigEntry.vue` (one entry's value: address
 lines / mailto-tel-link / text; footer + templates), exported via `@trainpaths/cms/site`.
+Admin rows (`components/config/ConfigEntryRow.vue`): choice · title · value. The choice covers presets and types
+(`entryChoice.ts`, pure + tested); a preset's title is `entry.title` (null = default), a custom entry's title is its `key`.
 
 **Favicon:** `public/favicon.svg` (`CMS_ICON`) is the admin icon. Public pages get the site icon from the site config in
 their server-rendered `<head>` (`headTags()` in `src/public/head.ts`, falls back to `CMS_ICON`; the fallback shell inserts the same tags client-side).

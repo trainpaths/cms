@@ -59,5 +59,5 @@ Block types today: **card** (container, accepts link), **heading**, **paragraph*
 - **Page hierarchy** — not started. SEO: per-page meta title/description exist (PageSettings); no per-page OG image
   (first image, else the site's share image) or noindex yet. Menus + public main nav exist; a footer menu would render another
   handle the same way (`usePublicMenusStore().load('<handle>')`).
-- **Site config follow-ups** — SVG logos/icons (needs sanitizing), using config fields inside blocks, icons for presets (socials).
+- **Site config follow-ups** — SVG logos/icons (needs sanitizing), using config fields inside blocks, own titles per language.
 - **Concurrent editing** — last write wins (no optimistic concurrency yet).

@@ -65,7 +65,7 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 				{ id: 'e', key: 'email', label: 'Email', type: 'email', value: '', address: null },
 			],
 			socials: [
-				{ id: 'i', key: 'instagram', label: 'Instagram', type: 'link', value: 'https://instagram.com/acme', address: null },
+				{ id: 'i', key: 'instagram', label: 'Acme on Insta', type: 'link', value: 'https://instagram.com/acme', address: null, title: 'Acme on Insta' },
 				{ id: 'l', key: 'linkedin', label: 'LinkedIn', type: 'link', value: '', address: null },
 			],
 		},
@@ -91,8 +91,10 @@ describe('render', () => {
 		expect(html).toContain('12345 Town')
 		expect(html).toContain('href="tel:+491"')
 		expect(html).not.toContain('Email')
-		// socials: filled ones only, new tab
+		// socials: filled ones only, icon + the owner's title, new tab
 		expect(html).toContain('href="https://instagram.com/acme"')
+		expect(html).toContain('data-icon="instagram"')
+		expect(html).toContain('Acme on Insta')
 		expect(html).not.toContain('LinkedIn')
 		expect(html).toContain('src="/api/public/media/m1.png"')
 		// staff admin bar is client-only
