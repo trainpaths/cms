@@ -70,6 +70,9 @@ editor/EditorLayout.vue   md+: flex row, left LeftSidebar | scrolling <main> (fl
                           (`*:` child) slides from its edge; container `overflow-x-clip`; off under motion-reduce
 editor/PostHeroEdit.vue   post mode (store.pageKind 'post'): hero image above the text, store.setHeroMedia; inserters offer
                           `store.offers(name)` = instance choice + POST_BLOCKS only in a post
+editor/richText/          everything that imports Tiptap (3, core only: no `@tiptap/vue-3`), **load it lazily only**:
+                          extensions.ts (the schema = the API's node/mark list; cleanPastedHtml: pasted h1 → heading 1 = h2,
+                          Google Docs wrapper), html.ts (toHtmlParts / fromHtmlParts: one HTML string per paragraph for DeepL)
 editor/BlockList.vue      recursive list + HTML5 drag/drop (move + create from sidebar, validity via
                           useBlockDrag; handlers stopPropagation so the innermost list decides); Inserter for nested lists.
                           Drop index from pointer vs block midpoints (upper half = before). Indicator slots (h-10) always
@@ -121,7 +124,7 @@ composables/        usePublishState (publish rules shared by header + Page tab: 
                     useBlockText(block, key) → {value, original} (text inputs: value + the default's text while
                     translating, for placeholders), usePageText (title/meta in store.editLang + original), usePageRichText (the same for the rich text), useMachineTranslation
                     (DeepL: available = instance machineTranslation + non-default editLang; translateMissing /
-                    retranslateAll (confirm) → POST /api/translate → store.applyTranslations; toast; errors → banner), useAutoResize (textarea grow),
+                    retranslateAll (confirm) → POST /api/translate (texts; the rich text apart as `format: html`) → store.applyTranslations; toast; errors → banner), useAutoResize (textarea grow),
                     useBlockDrag (shared dragged-block + dropTarget state, one indicator app-wide; canDropInto:
                     allowedBlocks/parent/no self-nesting)
 media/              useMediaImage (block's `mediaId` → src/alt/missing from the media store;
