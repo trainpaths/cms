@@ -91,8 +91,8 @@ public class PostsTests : IClassFixture<ApiFactory>
 		var pageId = (await page.Content.ReadFromJsonAsync<PageDetail>(Ct))!.Id;
 		await PutAsync(token, pageId, new JsonObject { ["tags"] = new JsonArray(tag), ["status"] = "published" });
 
-		var posts = await _client.GetFromJsonAsync<List<PublicPostSummary>>($"/api/public/posts?tag={tag.ToUpperInvariant()}", Ct);
-		posts!.Select(p => p.Title).Should().Equal("Newer post", "Older post");
+		var posts = (await _client.GetFromJsonAsync<List<PublicPostSummary>>($"/api/public/posts?tag={tag.ToUpperInvariant()}", Ct))!;
+		posts.Select(p => p.Title).Should().Equal("Newer post", "Older post");
 		posts[0].Description.Should().Be("Meta wins");
 		posts[0].Hero.Should().BeNull();
 		posts[1].Description.Should().Be("First words.");
