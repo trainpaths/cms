@@ -4391,6 +4391,13 @@
         },
         "additionalProperties": false
       },
+      "TranslateFormat": {
+        "enum": [
+          "text",
+          "html"
+        ],
+        "type": "string"
+      },
       "TranslateRequest": {
         "required": [
           "target",
@@ -4406,6 +4413,14 @@
             "items": {
               "type": "string"
             }
+          },
+          "format": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TranslateFormat"
+              }
+            ],
+            "nullable": true
           }
         },
         "additionalProperties": false

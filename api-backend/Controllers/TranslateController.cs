@@ -41,7 +41,8 @@ public class TranslateController(ITranslator translator, IOptions<TranslationOpt
 		var targetTag = lang.Tags.First(t => CmsSiteLang.CodeOf(t) == req.Target);
 		try
 		{
-			return Ok(new TranslateResponse([.. await translator.TranslateAsync(req.Texts, lang.Default, targetTag, ct)]));
+			return Ok(new TranslateResponse([.. await translator.TranslateAsync(req.Texts, lang.Default, targetTag,
+				req.Format == TranslateFormat.Html, ct)]));
 		}
 		catch (TranslationException ex)
 		{

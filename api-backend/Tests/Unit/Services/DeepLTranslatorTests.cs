@@ -47,7 +47,7 @@ public class DeepLTranslatorTests
 	public async Task ProKey_UsesTheProHost_AndTheAuthHeader()
 	{
 		var (translator, deepl) = Create("pro-key");
-		await translator.TranslateAsync(["Hello"], "en-US", "fr-CH", Ct);
+		await translator.TranslateAsync(["Hello"], "en-US", "fr-CH", false, Ct);
 
 		deepl.Requests.Single().Uri.ToString().Should().Be("https://api.deepl.com/v2/translate");
 		deepl.Requests.Single().Auth.Should().Be("DeepL-Auth-Key pro-key");
@@ -59,7 +59,7 @@ public class DeepLTranslatorTests
 	public async Task FreeKey_UsesTheFreeHost()
 	{
 		var (translator, deepl) = Create("abc:fx");
-		await translator.TranslateAsync(["Hello"], "en", "de", Ct);
+		await translator.TranslateAsync(["Hello"], "en", "de", false, Ct);
 		deepl.Requests.Single().Uri.Host.Should().Be("api-free.deepl.com");
 	}
 
@@ -69,7 +69,7 @@ public class DeepLTranslatorTests
 		var (translator, deepl) = Create();
 		var texts = Enumerable.Range(0, 120).Select(i => i % 10 == 0 ? "" : $"t{i}").ToList();
 
-		var result = await translator.TranslateAsync(texts, "en", "it", Ct);
+		var result = await translator.TranslateAsync(texts, "en", "it", false, Ct);
 
 		result.Should().Equal(texts.Select(t => t.ToUpperInvariant()));
 		deepl.Requests.Select(r => r.Body["text"]!.AsArray().Count).Should().BeEquivalentTo([50, 50, 8]); // 108 non-empty
@@ -96,7 +96,7 @@ public class DeepLTranslatorTests
 	{
 		var (translator, deepl) = Create();
 		var texts = Enumerable.Range(0, 260).Select(i => $"t{i}").ToList();
-		(await translator.TranslateAsync(texts, "en", "it", Ct)).Should().Equal(texts.Select(t => t.ToUpperInvariant()));
+		(await translator.TranslateAsync(texts, "en", "it", false, Ct)).Should().Equal(texts.Select(t => t.ToUpperInvariant()));
 		deepl.Requests.Should().HaveCount(6);
 	}
 
@@ -104,7 +104,7 @@ public class DeepLTranslatorTests
 	public async Task NothingToTranslate_SendsNothing()
 	{
 		var (translator, deepl) = Create();
-		(await translator.TranslateAsync(["", ""], "en", "de", Ct)).Should().Equal("", "");
+		(await translator.TranslateAsync(["", ""], "en", "de", false, Ct)).Should().Equal("", "");
 		deepl.Requests.Should().BeEmpty();
 	}
 
@@ -126,8 +126,21 @@ public class DeepLTranslatorTests
 	{
 		var (translator, deepl) = Create();
 		deepl.Answer = "Straße";
-		(await translator.TranslateAsync(["street"], "en", "de-CH", Ct)).Should().Equal("Strasse");
-		(await translator.TranslateAsync(["street"], "en", "de-DE", Ct)).Should().Equal("Straße");
+		(await translator.TranslateAsync(["street"], "en", "de-CH", false, Ct)).Should().Equal("Strasse");
+		(await translator.TranslateAsync(["street"], "en", "de-DE", false, Ct)).Should().Equal("Straße");
+	}
+
+	[Fact]
+	public async Task Html_IsSentWithTagHandling_AndKeepsTags()
+	{
+		var (translator, deepl) = Create();
+		await translator.TranslateAsync(["a & b"], "en", "de", false, Ct);
+		deepl.Requests.Single().Body.ContainsKey("tag_handling").Should().BeFalse();
+
+		deepl.Answer = "<a href=\"/straße\">Straße</a>";
+		(await translator.TranslateAsync(["<a href=\"/straße\">street</a>"], "en", "de-CH", true, Ct))
+			.Should().Equal("<a href=\"/straße\">Strasse</a>");
+		deepl.Requests[^1].Body["tag_handling"]!.GetValue<string>().Should().Be("html");
 	}
 
 	[Theory]
@@ -139,7 +152,7 @@ public class DeepLTranslatorTests
 	{
 		var (translator, deepl) = Create();
 		deepl.Status = status;
-		var act = () => translator.TranslateAsync(["x"], "en", "xx", Ct);
+		var act = () => translator.TranslateAsync(["x"], "en", "xx", false, Ct);
 		var error = (await act.Should().ThrowAsync<TranslationException>()).Which;
 		error.Message.Should().Be(message);
 		error.BadRequest.Should().Be(badRequest);

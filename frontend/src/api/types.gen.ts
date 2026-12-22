@@ -417,9 +417,12 @@ export type TagUsage = {
     pageCount: number;
 };
 
+export type TranslateFormat = 'text' | 'html';
+
 export type TranslateRequest = {
     target: string;
     texts: Array<string>;
+    format?: TranslateFormat | null;
 };
 
 export type TranslateResponse = {
