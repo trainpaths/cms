@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 
 namespace api_backend.Services.Translation;
@@ -11,7 +12,7 @@ namespace api_backend.Services.Translation;
 /// Batches of at most 50 texts (DeepL's limit) and <see cref="BatchBytes"/> of text (DeepL rejects bodies over 128 KiB),
 /// up to <see cref="Parallelism"/> at a time; order kept; empty texts are never sent (no characters billed).
 /// </summary>
-public sealed class DeepLTranslator(HttpClient http, IOptions<TranslationOptions> options) : ITranslator
+public sealed partial class DeepLTranslator(HttpClient http, IOptions<TranslationOptions> options) : ITranslator
 {
 	public const int BatchSize = 50;
 	/// <summary>UTF-8 text per request; leaves room for JSON escaping under DeepL's 128 KiB body limit.</summary>
@@ -43,14 +44,15 @@ public sealed class DeepLTranslator(HttpClient http, IOptions<TranslationOptions
 	private sealed record Request(
 		[property: JsonPropertyName("text")] List<string> Text,
 		[property: JsonPropertyName("source_lang")] string SourceLang,
-		[property: JsonPropertyName("target_lang")] string TargetLang);
+		[property: JsonPropertyName("target_lang")] string TargetLang,
+		[property: JsonPropertyName("tag_handling"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? TagHandling);
 
 	private sealed record Response([property: JsonPropertyName("translations")] List<Translation> Translations);
 
 	private sealed record Translation([property: JsonPropertyName("text")] string Text);
 
 	public async Task<IReadOnlyList<string>> TranslateAsync(IReadOnlyList<string> texts, string sourceTag,
-		string targetTag, CancellationToken ct)
+		string targetTag, bool html, CancellationToken ct)
 	{
 		var result = texts.ToArray();
 		// DeepL has no Swiss German; Swiss spelling has no ß
@@ -59,14 +61,21 @@ public sealed class DeepLTranslator(HttpClient http, IOptions<TranslationOptions
 		await Parallel.ForEachAsync(Batches(texts), new ParallelOptions { MaxDegreeOfParallelism = Parallelism, CancellationToken = ct },
 			async (batch, token) =>
 			{
-				var translated = await PostAsync(new Request([.. batch.Select(i => texts[i])], source, target), token);
+				var translated = await PostAsync(new Request([.. batch.Select(i => texts[i])], source, target, html ? "html" : null), token);
 				if (translated.Count != batch.Count)
 					throw new TranslationException("DeepL returned an unexpected answer.");
 				for (var j = 0; j < batch.Count; j++)
-					result[batch[j]] = swiss ? translated[j].Text.Replace("ß", "ss") : translated[j].Text;
+					result[batch[j]] = swiss ? SwissSpelling(translated[j].Text, html) : translated[j].Text;
 			});
 		return result;
 	}
+
+	// html: tags as they are (a link's href may contain ß)
+	private static string SwissSpelling(string text, bool html) =>
+		html ? TagOrSharpS().Replace(text, m => m.Value == "ß" ? "ss" : m.Value) : text.Replace("ß", "ss");
+
+	[GeneratedRegex("<[^>]*>|ß")]
+	private static partial Regex TagOrSharpS();
 
 	/// <summary>Indexes of the non-empty texts, in order, cut at <see cref="BatchSize"/> texts or <see cref="BatchBytes"/>.</summary>
 	public static List<List<int>> Batches(IReadOnlyList<string> texts)

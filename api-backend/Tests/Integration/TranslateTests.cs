@@ -22,11 +22,13 @@ public class TranslateTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
 	private sealed class Upper : ITranslator
 	{
+		public List<bool> Html { get; } = [];
 		public List<(string Source, string Target)> Calls { get; } = [];
 
 		public Task<IReadOnlyList<string>> TranslateAsync(IReadOnlyList<string> texts, string sourceTag,
-			string targetTag, CancellationToken ct)
+			string targetTag, bool html, CancellationToken ct)
 		{
+			Html.Add(html);
 			Calls.Add((sourceTag, targetTag));
 			if (targetTag == "it-CH") throw new TranslationException("DeepL quota exhausted.");
 			return Task.FromResult<IReadOnlyList<string>>([.. texts.Select(t => t.ToUpperInvariant())]);
@@ -92,6 +94,9 @@ public class TranslateTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
 		(await response.Content.ReadFromJsonAsync<TranslateResponse>(Ct))!.Texts.Should().Equal("HELLO", "");
 		translator.Calls.Should().Equal(("en-US", "de-CH"));
+		(await PostAsync(client, await TokenAsync(app, "staff"), new { target = "de", texts = new[] { "<b>x</b>" }, format = "html" }))
+			.StatusCode.Should().Be(HttpStatusCode.OK);
+		translator.Html.Should().Equal(false, true);
 		(await client.GetFromJsonAsync<InstanceConfig>("/api/public/instance", Ct))!.MachineTranslation.Should().BeTrue();
 	}
 

@@ -173,13 +173,13 @@ PublicMenusController  /api/public/menus     [AllowAnonymous], rate limit "pages
 ## Machine translation (`Services/Translation/`)
 ```
 TranslateController    /api/translate        [Authorize(StaffOnly)], rate limit "pages", 512 KB
-  POST   /                     TranslateRequest(target code, texts[]) → TranslateResponse(texts[], same order) | 404 off
+  POST   /                     TranslateRequest(target code, texts[], format? text|html) → TranslateResponse(texts[], same order) | 404 off
                                  (no key) | 400 target not a configured non-default code, > 500 texts, a text > 10 000
                                  chars, DeepL can't do the language | 502 DeepL failed (detail = TranslationException message)
 ```
 - `ITranslator` (seam) → `DeepLTranslator` (typed HttpClient, 30 s): host by key (`:fx` → api-free.deepl.com),
   `Authorization: DeepL-Auth-Key`, batches of ≤ 50 texts and ≤ 100 KB (DeepL: 128 KiB body), 3 in parallel, empty texts skipped, source = default code upper-case, target
-  `EN-US`/`EN-GB`, `PT-PT`/`PT-BR`, else the code; `de-CH` results get `ß` → `ss`; 403/429/456/5xx/network →
+  `EN-US`/`EN-GB`, `PT-PT`/`PT-BR`, else the code; `de-CH` results get `ß` → `ss` (not inside tags); `html` → `tag_handling: html` (plain texts must not: `&` and `<` would break); 403/429/456/5xx/network →
   `TranslationException` with a user-facing message.
 - `TranslationOptions` (`Translation:DeepL:ApiKey`, `Enabled`); `InstanceConfig.MachineTranslation` tells the admin
   (the key never leaves the API).
@@ -492,7 +492,7 @@ PageTextTranslation         Title, MetaTitle, MetaDescription   ("" = untranslat
 PublicStateResponse         Page?, Menu?, Config
 PublicPage                  Title, Slug, Blocks, Media, PublishedAt, Template?, MetaTitle, MetaDescription (live snapshot, localized, no translations)
 InstanceConfig              PublicAuth, ExcludedBlocks, SiteConfig (SiteConfigSchema: fields[], groups[]), MachineTranslation
-TranslateRequest            Target (code), Texts[]   TranslateResponse  Texts[]
+TranslateRequest            Target (code), Texts[], Format? (text | html)   TranslateResponse  Texts[]
 TagUsage                    Name, PageCount
 MenuDetail                  Id, Handle, Items, CreatedAt, UpdatedAt
 CreateMenuRequest           Handle(≤50)   UpdateMenuRequest  Items
