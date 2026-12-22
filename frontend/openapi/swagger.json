@@ -3031,6 +3031,10 @@
               }
             ],
             "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3066,6 +3070,10 @@
                 "$ref": "#/components/schemas/ConfigAddress"
               }
             ],
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
             "nullable": true
           }
         },

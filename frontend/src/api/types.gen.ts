@@ -78,6 +78,7 @@ export type ConfigEntry = {
     type: ConfigFieldType;
     value: string;
     address?: ConfigAddress | null;
+    title?: string | null;
 };
 
 export type ConfigEntryValue = {
@@ -86,6 +87,7 @@ export type ConfigEntryValue = {
     type: ConfigFieldType;
     value: string;
     address?: ConfigAddress | null;
+    title?: string | null;
 };
 
 export type ConfigFieldDef = {
