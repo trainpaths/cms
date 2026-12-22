@@ -127,6 +127,21 @@ export type CreatePageRequest = {
     kind?: PageKind | null;
 };
 
+export type CustomerUser = {
+    id: string;
+    email: string;
+    displayName?: string | null;
+    isEmailConfirmed: boolean;
+    isActive: boolean;
+    createdAt: string;
+    lastLoginAt?: string | null;
+};
+
+export type CustomerUserPage = {
+    items: Array<CustomerUser>;
+    total: number;
+};
+
 export type FooterLink = {
     title: string;
     slug: string;
@@ -351,6 +366,10 @@ export type RestoreResult = {
     preRestoreBackup: string;
 };
 
+export type SetStaffPasswordRequest = {
+    password: string;
+};
+
 export type SiteConfigResponse = {
     fields: {
         [key: string]: string;
@@ -378,6 +397,18 @@ export type StaffRegisterRequest = {
     roles?: Array<string> | null;
 };
 
+export type StaffUser = {
+    id: string;
+    email: string;
+    displayName?: string | null;
+    roles: Array<string>;
+    isSuperAdmin: boolean;
+    isActive: boolean;
+    mustChangePassword: boolean;
+    createdAt: string;
+    lastLoginAt?: string | null;
+};
+
 export type TagUsage = {
     name: string;
     pageCount: number;
@@ -398,6 +429,10 @@ export type UpdateBackupSettingsRequest = {
     weekday: number;
     dayOfMonth: number;
     retention: number;
+};
+
+export type UpdateCustomerUserRequest = {
+    isActive?: boolean | null;
 };
 
 export type UpdateMediaRequest = {
@@ -440,6 +475,13 @@ export type UpdateSiteConfigRequest = {
     logoMediaId?: string | null;
     iconMediaId?: string | null;
     shareImageMediaId?: string | null;
+};
+
+export type UpdateStaffUserRequest = {
+    email?: string | null;
+    displayName?: string | null;
+    isSuperAdmin?: boolean | null;
+    isActive?: boolean | null;
 };
 
 export type UserInfo = {
@@ -749,6 +791,60 @@ export type PostApiAuthCustomerProfileResponses = {
 };
 
 export type PostApiAuthCustomerProfileResponse = PostApiAuthCustomerProfileResponses[keyof PostApiAuthCustomerProfileResponses];
+
+export type GetApiCustomersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+        page?: number;
+        pageSize?: number;
+    };
+    url: '/api/customers';
+};
+
+export type GetApiCustomersResponses = {
+    /**
+     * OK
+     */
+    200: CustomerUserPage;
+};
+
+export type GetApiCustomersResponse = GetApiCustomersResponses[keyof GetApiCustomersResponses];
+
+export type DeleteApiCustomersByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/customers/{id}';
+};
+
+export type DeleteApiCustomersByIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PutApiCustomersByIdData = {
+    body?: UpdateCustomerUserRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/customers/{id}';
+};
+
+export type PutApiCustomersByIdResponses = {
+    /**
+     * OK
+     */
+    200: CustomerUser;
+};
+
+export type PutApiCustomersByIdResponse = PutApiCustomersByIdResponses[keyof PutApiCustomersByIdResponses];
 
 export type GetApiMediaData = {
     body?: never;
@@ -1337,6 +1433,74 @@ export type PostApiAuthStaffProfileResponses = {
 };
 
 export type PostApiAuthStaffProfileResponse = PostApiAuthStaffProfileResponses[keyof PostApiAuthStaffProfileResponses];
+
+export type GetApiStaffData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/staff';
+};
+
+export type GetApiStaffResponses = {
+    /**
+     * OK
+     */
+    200: Array<StaffUser>;
+};
+
+export type GetApiStaffResponse = GetApiStaffResponses[keyof GetApiStaffResponses];
+
+export type DeleteApiStaffByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/staff/{id}';
+};
+
+export type DeleteApiStaffByIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PutApiStaffByIdData = {
+    body?: UpdateStaffUserRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/staff/{id}';
+};
+
+export type PutApiStaffByIdResponses = {
+    /**
+     * OK
+     */
+    200: StaffUser;
+};
+
+export type PutApiStaffByIdResponse = PutApiStaffByIdResponses[keyof PutApiStaffByIdResponses];
+
+export type PostApiStaffByIdPasswordData = {
+    body?: SetStaffPasswordRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/staff/{id}/password';
+};
+
+export type PostApiStaffByIdPasswordResponses = {
+    /**
+     * OK
+     */
+    200: StaffUser;
+};
+
+export type PostApiStaffByIdPasswordResponse = PostApiStaffByIdPasswordResponses[keyof PostApiStaffByIdPasswordResponses];
 
 export type GetApiTagsData = {
     body?: never;
