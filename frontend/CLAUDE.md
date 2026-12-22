@@ -220,9 +220,9 @@ Customer screens are routes of the public app (`src/public/router.ts`, see Publi
 | `/admin/login` | `admin/AdminLogin.vue` ("Admin Login" for staff; Back → `/`, no register/forgot links) | guest |
 | `/` | `home`: hand-off to the public site (full page load; `toPublicSite` guard; first navigation → not-found) | public |
 | `/admin` | `Dashboard.vue` (welcome + "Log Out" button (`dashboard-logout`), "Pages" card → `/admin/pages` (`dashboard-pages`); super admins: `components/backups/BackupsSummary.vue` = schedule (`lib/backupSchedule.ts` scheduleSummary), next/last run, retention, saved count + automatic + total size, latest, free space, last error, "Manage backups" → `/admin/profile?tab=backups`; name `dashboard`) | staff |
-| `/admin/profile` | `Profile.vue`: super admins get tabs (`?tab=backups`) **Profile** (`components/ProfileDetails.vue`) + **Backups** (`components/backups/BackupsPanel.vue`: schedule off/daily/weekly/every 2 weeks/monthly (UTC, local time hint;
-weekday for weekly + biweekly, day 1-28 for monthly), storage folder (`hostPath`, else "Developer has not set backup folder"), back up now, upload with progress (`lib/backupUpload.ts`, XHR), list rows: Restore (primary) / download + delete icons (download = blob; restore = confirm → logout → admin login)); others just ProfileDetails | staff |
-| `/admin/change-password` | `ChangePassword.vue` (wraps `components/ChangePasswordForm.vue`, shared with the customer screen) | staff |
+| `/admin/profile` | `Profile.vue`: tabs (`?tab=`): **Profile** (`components/ProfileDetails.vue`), **Users** (super admins, or everyone with `publicAuth`; `components/users/`: `UsersPanel` = `StaffList` (super admins; `StaffDialog` create/edit, `PasswordDialog`, own row can't be blocked/reset/deleted) + `CustomerList` (`publicAuth`; server-side search + paging, delete only for super admins), rows = `UserRow` + `ActionMenu`, `TemporaryPasswordField` + `lib/password.ts`), **Backups** (super admins; `components/backups/BackupsPanel.vue`: schedule off/daily/weekly/every 2 weeks/monthly (UTC, local time hint;
+weekday for weekly + biweekly, day 1-28 for monthly), storage folder (`hostPath`, else "Developer has not set backup folder"), back up now, upload with progress (`lib/backupUpload.ts`, XHR), list rows: Restore (primary) / download + delete icons (download = blob; restore = confirm → logout → admin login)); only one tab → just ProfileDetails | staff |
+| `/admin/change-password` | `ChangePassword.vue` (wraps `components/ChangePasswordForm.vue`, shared with the customer screen; temporary password (`user.mustChangePassword`): notice, log out instead of back, no nav) | staff |
 | `/admin/pages` | `admin/Pages.vue` (list with search / tag filter / status filter (All statuses / Published / Not published; only here, `v-model:status` shows it) / updatedAt sort toggle (clock + arrow icon button, down = newest first) (`PageFilters` + `composables/usePageFilter.ts`), tag chips, row = view/preview link + "…" `components/ActionMenu.vue` (default label "Actions"; Edit → modal `components/PageEditDialog.vue` (slug, published (switching on publishes the saved copy), tags; one PUT with only what changed, all or nothing), Duplicate (`POST /api/pages/{id}/duplicate`: "<title> (copy)", slug `-2`…, stays on the list), Export (JSON of the saved page), Delete (confirm; disabled for locked pages)); "+ New Page" opens a row: Import (primary outline, upload icon + "Import", icon only below sm; file → `parsePageExport` → `POST /api/pages/import` → editor of the new draft, toast warns about missing images), title input, Create, cancel (x icon)) | staff |
 | `/admin/pages/:id` | `admin/PageEditor.vue` → `WebEditor` (no nav) | staff |
 | `/admin/pages/:id/preview` | `admin/PagePreview.vue` (draft preview, no nav; localized: language select (`?lang=`, the editor eye passes its language), the working copy localized client-side via `core/localize.ts`) | staff |
@@ -245,7 +245,7 @@ no API call, so SSR/hydration are identical for everyone (an expired session lan
 Guard (`router.beforeEach`): `meta.requiresAuth` → `ensureSession()` else `/admin/login` (remembers
 `redirectAfterLogin`); `meta.requiresStaff` (every `/admin*` route) → `authType === 'staff'` else a full page load to
 `/` (customer session; a guard redirect to `home` would 404 on the first navigation); `meta.guest` → signed-in staff go
-to `dashboard`.
+to `dashboard`; a temporary password (`user.mustChangePassword`) → `change-password` from every staff route.
 **New top-level route?** Also add its first path segment to `ReservedSlugs` in
 `api-backend/Services/Pages/PageService.cs` so no page can claim it.
 
@@ -354,7 +354,7 @@ src/views/             route views (admin/ = page management)
 src/components/        app shell pieces (AppNav, AdminBar, SiteHeader + site/, SiteFooter, ConfigImageField, PageFilters,
                        PageEditDialog, ActionMenu ("…" menu like nb-ui Dropdown + per-item title/testid; nb-ui icon names),
                        menus/ tree editor, ProfileDetails + ChangePasswordForm (staff + customer), backups/BackupsPanel +
-                       BackupsSummary (dashboard))
+                       BackupsSummary (dashboard), users/ (Profile → Users))
 src/composables/       usePageFilter (search/tag/status/sort over PageSummary[])
 src/lib/menus/tree.ts  pure menu tree ops (locate, move, indent/outdent, depth checks)
 src/lib/pageExport.ts  page export file (`{format: "cms-page", version, exportedAt, page}`): toPageExport, parsePageExport

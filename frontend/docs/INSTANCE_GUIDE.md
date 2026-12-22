@@ -216,6 +216,12 @@ itself). Override them by file name like any component (`Login.vue`, `Register.v
 `ResetPassword.vue`, `VerifyEmail.vue`, `UserProfile.vue`, `UserPassword.vue`; not stable override points). The admin
 (`/admin*`) is staff-only: customers who open it land on `/`.
 
+**Users** (admin: Profile → Users): super admins create, edit, block and delete admins; with `publicAuth` every admin also
+sees the customer logins and can block them (deleting one takes a super admin). Admins get no emails: a super admin sets a
+temporary password, which the admin must change at the next login, also after a forgotten password. **A service of your own
+that checks the CMS access token** (`user_type` = `staff`) must also refuse tokens with a `pwd_change` claim: they
+belong to someone who has not replaced the temporary password yet.
+
 Header/footer overrides and templates should read the menu and site config **reactively** (the props, or
 `usePublicMenusStore().menus.main` / `useSiteConfigStore().config` from `@trainpaths/cms/site`), not copy them once in
 setup: after a menu or site config change, pages still waiting for their background re-render refetch both after
