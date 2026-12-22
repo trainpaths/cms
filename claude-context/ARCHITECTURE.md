@@ -171,6 +171,15 @@ nginx, the HTML endpoint, the renderer keys and the language prefixes, for a cos
 - **Hero** = `HeroMediaId` (working copy) / `PublishedHeroMediaId` (snapshot): content like the title (publish copies
   it, `HasUnpublishedChanges` compares it), resolved into `media[]` like block images, no FK (a deleted image renders
   nothing, as in blocks). `UpdatePageRequest.heroMediaId`: id or `""` to remove; pages reject it.
+- **RichText** = `RichText` / `PublishedRichText`: one continuous text with inline formatting, a field of the post next to
+  the block list (hero, RichText, blocks), because a text of one block per paragraph has no bold or links inside a
+  sentence and is painful to write. Posts only; content like the hero, translated per language like the title (whole
+  document). Stored as a small **typed JSON document** (the editor's, Tiptap): nodes `doc`, `paragraph`, `heading`,
+  `horizontalRule`, `text`, `hardBreak`; marks `bold`, `italic`, `underline`, `link`; attributes `level` (2-4: the post
+  title is the page's only `h1`, "Heading 1" is an `h2`), `textAlign`, `href`. The API rejects anything else and the
+  public site renders it with Vue components. Rejected: an HTML string (needs a sanitizer on every write and `v-html` on
+  the public site) and a string attribute on a block (then it is a block, not a field of the post). No lists, images,
+  quotes or colours in it: those stay blocks.
 - **Categories = tags** (live, no snapshot): post lists filter by them.
 - **Post lists render from the state**: every published post as a summary (`PublicPostSummary`: title, slug, hero,
   description = meta description else the first paragraph, tags, publishedAt; newest first) rides in `RenderState` /

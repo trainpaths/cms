@@ -162,6 +162,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			e.Property(x => x.PublishedMetaDescription).HasMaxLength(PageService.MaxMetaDescriptionLength).IsRequired()
 				.HasDefaultValue("");
 			e.Property(x => x.PublishedBlocks).HasNullableJson();
+			e.Property(x => x.RichText).HasNullableJson();
+			e.Property(x => x.PublishedRichText).HasNullableJson();
 			e.Property(x => x.PublishedTranslations).HasJson().IsRequired()
 				.HasDefaultValueSql("'{}'::jsonb");
 			// instance page fields: working copy + snapshot

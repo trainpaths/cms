@@ -3385,6 +3385,14 @@
               "type": "string"
             },
             "nullable": true
+          },
+          "richText": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RichTextNode"
+              }
+            ],
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3710,6 +3718,14 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "richText": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RichTextNode"
+              }
+            ],
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3880,6 +3896,10 @@
           },
           "metaDescription": {
             "type": "string"
+          },
+          "richText": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3905,6 +3925,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/PageTextSources"
+              }
+            ],
+            "nullable": true
+          },
+          "richText": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RichTextNode"
               }
             ],
             "nullable": true
@@ -4055,6 +4083,14 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "richText": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RichTextNode"
+              }
+            ],
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4197,6 +4233,131 @@
           }
         },
         "additionalProperties": false
+      },
+      "RichTextAlign": {
+        "enum": [
+          "left",
+          "center",
+          "right"
+        ],
+        "type": "string"
+      },
+      "RichTextAttrs": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "textAlign": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RichTextAlign"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RichTextMark": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RichTextMarkType"
+              }
+            ]
+          },
+          "attrs": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RichTextMarkAttrs"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RichTextMarkAttrs": {
+        "required": [
+          "href"
+        ],
+        "type": "object",
+        "properties": {
+          "href": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RichTextMarkType": {
+        "enum": [
+          "bold",
+          "italic",
+          "underline",
+          "link"
+        ],
+        "type": "string"
+      },
+      "RichTextNode": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RichTextNodeType"
+              }
+            ]
+          },
+          "attrs": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RichTextAttrs"
+              }
+            ],
+            "nullable": true
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RichTextNode"
+            },
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RichTextMark"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RichTextNodeType": {
+        "enum": [
+          "doc",
+          "paragraph",
+          "heading",
+          "horizontalRule",
+          "text",
+          "hardBreak"
+        ],
+        "type": "string"
       },
       "SetStaffPasswordRequest": {
         "required": [
@@ -4571,6 +4732,14 @@
             "additionalProperties": {
               "type": "string"
             },
+            "nullable": true
+          },
+          "richText": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RichTextNode"
+              }
+            ],
             "nullable": true
           }
         },

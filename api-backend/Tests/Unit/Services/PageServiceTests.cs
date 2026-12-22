@@ -131,6 +131,19 @@ public class PageServiceTests
 		paragraph.Attributes["text"].GetString().Should().Be("Hello");
 	}
 
+	[Fact]
+	public void Localize_PicksTheTranslatedRichText_ElseTheDefaults()
+	{
+		static RichTextNode Doc(string text) => new(RichTextNodeType.Doc,
+			Content: [new(RichTextNodeType.Paragraph, Content: [new(RichTextNodeType.Text, Text: text)])]);
+		var page = Live([], new() { ["de"] = new PageTextTranslation(RichText: Doc("Hallo")), ["fr"] = new PageTextTranslation("À propos") })
+			with { RichText = Doc("Hello") };
+
+		RichText.FirstParagraph(PageService.Localize(page, "de", "en").RichText).Should().Be("Hallo");
+		RichText.FirstParagraph(PageService.Localize(page, "fr", "en").RichText).Should().Be("Hello");
+		RichText.FirstParagraph(PageService.Localize(page, "en", "en").RichText).Should().Be("Hello");
+	}
+
 	[Theory]
 	[InlineData("German")]
 	[InlineData("d")]
