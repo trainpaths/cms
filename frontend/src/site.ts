@@ -3,6 +3,7 @@
 export { default as ViewBlockList } from './lib/web-editor/view/ViewBlockList.vue'
 export { default as PageContent } from './views/PageContent.vue'
 export { default as PostContent } from './views/PostContent.vue'
+export { default as RichTextView } from './lib/web-editor/view/RichTextView.vue'
 export { usePublicPostsStore } from './stores/posts'
 export { filterPosts, parseTags, postDate } from './lib/posts'
 export { useMediaImage } from './lib/web-editor/media/useMediaImage'
@@ -34,5 +35,6 @@ export type {
 	PublicMenu,
 	PublicMenuItem,
 	PublicPage,
+	RichTextNode,
 	SiteConfig,
 } from './lib/web-editor/core/types'

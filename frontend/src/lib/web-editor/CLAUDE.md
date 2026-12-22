@@ -35,6 +35,9 @@ core/translatable.ts  isTranslatable(blockName, key) (`translatable: true` in th
                     (missing | outdated | ok), blockOutdated (BlockWrapper amber ring), translationCounts ({missing,
                     outdated} per language in one walk: store.translationStatus), pruneTranslations (drops
                     non-translatable keys + sources without a translation; what a save sends)
+core/richText.ts    a post's rich text (typed Tiptap JSON, rules = the API's Services/Pages/RichText.cs): cleanRichText
+                    (canonical form, null when empty: compare only cleaned ones), richTextSource (its JSON = translation
+                    source), firstParagraph, isRichTextLink / toRichTextLink. No Tiptap import: used by the public site
 core/localize.ts    localizeBlocks / localizeText: mirror of the API's PageService.Localize (admin preview)
 blocks/<name>/      block.json (name, title, category, description, supports, parent?) + index.ts (`export default defineBlock(meta, {icon,
                     attributes, edit, settings?})`) + <Name>Edit/View/Icon.vue [+ <Name>Settings.vue]. Picked up
@@ -107,6 +110,8 @@ editor/ColorPicker.vue    palette swatches (`colors` prop, default the whole the
                           model = palette key
 editor/SettingsSection.vue  settings section
 view/ViewBlockList.vue → ViewBlockRenderer.vue (looks up `getBlockView(name)`, core/blockViews.ts) → ViewBlockWrapper.vue
+view/RichTextView.vue  renders the rich text document as elements (no v-html, unknown nodes skipped); look = rich-text.css
+                    (class `rich-text`, shared with the editor field)
 composables/        usePublishState (publish rules shared by header + Page tab: published, canPublish (saved, nothing
                     unsaved/saving, and draft or unpublished changes), publishLabel, publishHint ("Save first" / "No changes
                     to publish"), statusText, publish/unpublish = nb-ui useConfirm, then the store action), useIsMobile (shared matchMedia ref, < 768px; store + BlockWrapper), useSelection (select/clear/prev/next/parent/child), useKeyboardNav (arrows, Esc, Delete;

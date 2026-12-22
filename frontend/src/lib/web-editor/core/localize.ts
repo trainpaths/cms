@@ -1,4 +1,4 @@
-import type { BlockInstance, PageTextTranslation } from './types'
+import type { BlockInstance, PageTextTranslation, RichTextNode } from './types'
 
 /**
  * A block tree in language `code`: attributes overlaid with that language's translations (non-empty strings, any
@@ -20,8 +20,10 @@ export function localizeBlocks(blocks: BlockInstance[], code: string, defaultCod
 	})
 }
 
-/** Title/meta in `code`: the translation where non-empty, else the default's. */
-export function localizeText<T extends { title: string; metaTitle: string; metaDescription: string }>(
+/** Title, meta and rich text in `code`: the translation where non-empty, else the default's. */
+export function localizeText<
+	T extends { title: string; metaTitle: string; metaDescription: string; richText?: RichTextNode | null },
+>(
 	page: T,
 	translations: Record<string, PageTextTranslation>,
 	code: string,
@@ -33,5 +35,6 @@ export function localizeText<T extends { title: string; metaTitle: string; metaD
 		title: text?.title || page.title,
 		metaTitle: text?.metaTitle || page.metaTitle,
 		metaDescription: text?.metaDescription || page.metaDescription,
+		richText: text?.richText ?? page.richText,
 	}
 }

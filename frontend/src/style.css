@@ -4,6 +4,7 @@
  */
 @import 'tailwindcss';
 @import './lib/web-editor/web-editor.css';
+@import './lib/web-editor/rich-text.css';
 
 /* nb-ui tokens (colours, px spacing, font) + component class scanning; override tokens in a @theme below */
 @import '@trainpaths/nb-ui/theme.css';

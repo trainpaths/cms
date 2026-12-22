@@ -1,0 +1,53 @@
+/*
+ * A post's rich text: public site (view/RichTextView.vue) and editor (editor/richText/) use the same class, so both look
+ * the same. Sizes and padding follow the heading and paragraph blocks. Component layer: an instance restyles it with
+ * plain `.rich-text h2 { ... }` rules in its own stylesheet.
+ */
+@layer components {
+	.rich-text {
+		@apply px-16 leading-relaxed wrap-break-word text-gray-700;
+
+		> * {
+			@apply m-0;
+		}
+
+		> * + * {
+			@apply mt-16;
+		}
+
+		h2,
+		h3,
+		h4 {
+			@apply leading-tight font-bold text-gray-900;
+		}
+
+		> * + :is(h2, h3, h4) {
+			@apply mt-32;
+		}
+
+		h2 {
+			@apply text-3xl;
+		}
+
+		h3 {
+			@apply text-2xl;
+		}
+
+		h4 {
+			@apply text-xl;
+		}
+
+		/* blank line: as high as in the editor */
+		p:empty::before {
+			content: '\00a0';
+		}
+
+		a {
+			@apply text-primary underline;
+		}
+
+		hr {
+			@apply my-32 border-0 border-t border-gray-300;
+		}
+	}
+}
