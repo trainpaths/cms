@@ -132,6 +132,7 @@ export function createMockFetch(store: DemoStore, options: MockOptions): typeof 
 			publishedAt: p.publishedAt,
 			hasUnpublishedChanges: p.hasUnpublishedChanges,
 			locked: p.locked,
+			editable: p.editable,
 			kind: 'page',
 		}
 	}

@@ -118,7 +118,7 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
 - Page meta: `MetaTitle` (≤70) / `MetaDescription` (≤200), columns (default ''), edited in the editor (partial PUT; empty
   clears), served in `PageDetail` + `PublicPage`; the public `<head>` builds the title "{meta} - {firm name}" from them.
 - Config pages (`CmsConfig`): **locked** (`locked` or `template`) → slug change / delete = 400; `editable: false` → block
-  writes = 400 (title, status, tags still allowed). `PageSummary.Locked`, `PageDetail.Template/Locked/Editable`,
+  writes = 400 (title, status, tags still allowed). `PageSummary.Locked/Editable` (the admin hides non-editable pages), `PageDetail.Template/Locked/Editable`,
   `PublicPage.Template` (the instance template the public app renders it with).
 
 ## Media
@@ -479,7 +479,7 @@ ConfirmEmailRequest         Token
 ForgotPasswordRequest       Email
 ResetPasswordRequest        Token, NewPassword(min8)
 PageSummary / PageDetail    Id, Title, Slug, Status, Tags, BlockCount | Blocks + Media (working copy), CreatedAt, UpdatedAt,
-                            PublishedAt, HasUnpublishedChanges, Locked (summary) | Template?, Locked, Editable (detail; from the instance config), MetaTitle, MetaDescription, Translations
+                            PublishedAt, HasUnpublishedChanges, Locked, Editable (both from the instance config) | Template? (detail), MetaTitle, MetaDescription, Translations
 CreatePageRequest           Title(≤200), Slug?(≤100), Blocks?
 ImportPageRequest           Title, Slug?, Blocks, MetaTitle?, MetaDescription?, Tags?, Translations?   ImportPageResult  Page, MissingMediaIds
 UpdatePageRequest           Title?, Slug?, Blocks?, MetaTitle?(≤70), MetaDescription?(≤200), Status?, Tags?(≤20), Translations? (full replace)   (partial)

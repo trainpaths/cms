@@ -6,7 +6,10 @@ using api_backend.Services.Pages;
 
 namespace api_backend.Models.Dto;
 
-/// <summary><see cref="HasUnpublishedChanges"/>: published, and the saved copy differs from the live one.</summary>
+/// <summary>
+/// <see cref="HasUnpublishedChanges"/>: published, and the saved copy differs from the live one.
+/// <see cref="Editable"/> false: the instance's template renders everything, the admin doesn't list the page.
+/// </summary>
 public record PageSummary(
 	Guid Id,
 	string Title,
@@ -19,6 +22,7 @@ public record PageSummary(
 	DateTimeOffset? PublishedAt,
 	bool HasUnpublishedChanges,
 	bool Locked,
+	bool Editable,
 	PageKind Kind);
 
 /// <summary>

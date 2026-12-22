@@ -164,7 +164,7 @@
 					"default": false
 				},
 				"editable": {
-					"description": "false: the template renders everything and the owner can't edit blocks (requires a template).",
+					"description": "false: the template renders everything; the page isn't listed or editable in the admin, only linkable in menus (requires a template).",
 					"type": "boolean",
 					"default": true
 				},

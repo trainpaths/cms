@@ -42,8 +42,7 @@ blocks/<name>/      block.json (name, title, category, description, supports, pa
                     cards from `stores/posts.ts`, shared `PostsList.vue`)
 editor/Editor.vue   editor for ONE page: props pageId/publicBase/previewPath, emits back; loads the page
                     (cached copy from usePagesStore first, then the server copy),
-                    flushes unsaved changes on leave; hosts the error toast; non-editable config page
-                    (store.pageEditable false) → template notice instead of the BlockList
+                    flushes unsaved changes on leave; hosts the error toast
 editor/EditorHeader.vue   back (stays on phones: the only visible way out), left-sidebar toggle, title (in the edited
                     language, usePageText; saves on blur; hidden < sm → PageSettings shows it; `field-sizing-content`), EditLanguageSelect right after it
                     (localized sites, md+: `components/LanguagePicker.vue` like the site switch, store.editLang +
@@ -164,8 +163,8 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
   allowed inline style. Old pages may hold hex values: still rendered.
 - The canvas `<main>` is `.site-theme` (instance site theme). Editor chrome inside it (selection ring, drop lines,
   toolbar) uses `cms-primary` / `font-cms`, never `primary` / `font-sans`, or a site theme recolours it.
-- Editor store page flags from the instance config: `pageTemplate`, `pageLocked` (slug input disabled),
-  `pageEditable` (false: `savePage` sends the title only).
+- Editor store page flags from the instance config: `pageLocked` (slug input disabled), `pageEditable`
+  (false: the host `PageEditor.vue` goes back to the list).
 - Tailwind v3→v4 renames were applied during the port (`outline-none`→`outline-hidden`, `shadow-sm`→`shadow-xs`);
   write v4 class names.
 - Wrappers add no spacing; each block pads its own root, same class in Edit and View (edit/view parity).

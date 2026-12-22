@@ -26,7 +26,8 @@ public auth, but shouldn't own (or fork) the whole CMS. So this repo is a **fram
   declares are seeded; their flags (template, locked, editable, footer) are **looked up by slug, not stored**: no
   migration, and dropping a page from the config just unlocks it. Locked (or template) = fixed slug, undeletable,
   re-seeded when missing. Templates render the page in the public app instead of the default layout and can read the
-  site config (e.g. a legal page showing the owner's address); `editable: false` = template only, no blocks.
+  site config (e.g. a legal page showing the owner's address); `editable: false` = template only, no blocks: hidden from
+  the admin's Pages list and editor, still in the menu page picker.
 - **Site theme scope**: the instance overrides tokens under `.site-theme` (public root, preview, editor canvas), so the
   editor stays WYSIWYG while the admin keeps the CMS look; in-canvas chrome uses `cms-*` tokens resolved at :root.
 - **Upgrades**: bump the package tag and the image tag together; migrations auto-apply on API start, so an instance

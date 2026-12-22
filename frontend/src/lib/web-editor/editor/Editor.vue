@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { I18nT } from 'vue-i18n'
 import { watch, onMounted, onUnmounted } from 'vue'
 import BlockList from './BlockList.vue'
 import PostHeroEdit from './PostHeroEdit.vue'
@@ -98,33 +97,15 @@ watch(
 		<EditorLayout>
 			<!-- shared tree: only text is per language -->
 			<p
-				v-if="store.pageEditable && store.editLang !== DEFAULT_LANGUAGE.code"
+				v-if="store.editLang !== DEFAULT_LANGUAGE.code"
 				class="font-cms m-0 px-16 pt-8 text-center text-xs text-gray-500"
 				data-testid="translation-hint"
 			>
 				{{ $t('editor.translations.canvasHint', { language: languageLabel(store.editLang) }) }}
 			</p>
 			<!-- post: hero above the text (the rest of the post layout is fixed) -->
-			<PostHeroEdit v-if="store.pageEditable && store.pageKind === 'post'" />
-			<BlockList
-				v-if="store.pageEditable"
-				:blocks="store.blocks"
-			/>
-			<!-- template-only page (instance config "editable": false): nothing to edit on the canvas -->
-			<div
-				v-else
-				class="font-cms m-auto max-w-400 rounded-lg border border-dashed border-gray-300 p-24 text-center text-sm text-gray-500 [zoom:var(--canvas-unzoom,1)]"
-				data-testid="template-page-notice"
-			>
-				<I18nT
-					keypath="editor.templateNotice"
-					scope="global"
-				>
-					<template #template>
-						<code class="text-gray-700">{{ store.pageTemplate }}</code>
-					</template>
-				</I18nT>
-			</div>
+			<PostHeroEdit v-if="store.pageKind === 'post'" />
+			<BlockList :blocks="store.blocks" />
 		</EditorLayout>
 	</div>
 </template>

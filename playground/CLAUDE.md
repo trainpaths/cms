@@ -9,7 +9,7 @@ cms.config.json     instance config (API; `site.lang` + `theme.colors` also read
                     restart the api after editing): publicAuth on (e2e uses customer accounts), site.lang en-US + localization de-CH/it-CH/fr-CH, theme.colors (primary, accent, dark, light,
                     white: block-fixes.spec picks them), site config field
                     `vatId`, page field `footerNote`, the default pages
-                    + `imprint` (template page)
+                    + `imprint` (template page) + `changelog` (template only, `editable: false`)
 index.html          admin SPA shell (boot loader) → src/main.ts
 public.html         public site template: <!--app-head-->, <!--app-html-->, <!--app-state--> placeholders (filled by the
                     renderer / dev SSR) → src/entry-client.ts
@@ -24,6 +24,7 @@ src/blocks/callout/ instance block example (Edit imports @trainpaths/cms/editor,
 src/overrides/NotFound.vue   override example: wraps the package's NotFound
 src/overrides/SiteFooter.vue page fields example: the package footer + the page's `footerNote` (cms.config.json `pageFields`)
 src/templates/imprint.vue    template page example: PageContent + `after` slot: firm name, contact, VAT ID, socials
+src/templates/changelog.vue  template-only page (`editable: false`): not in the admin's Pages list
 e2e/                Playwright suite (below); e2e/tests/instance/ covers the examples above
 demo/, demo.html, vite.demo.config.ts   browser-only demo for GitHub Pages (below)
 ```
@@ -50,7 +51,7 @@ e2e/tests/smoke.spec.ts, e2e/tests/nav.spec.ts, e2e/tests/auth/*.spec.ts, e2e/te
 (needs the seeded default pages)
 e2e/tests/editor/{pages,pages-view,blocks,block-fixes,editor-ux,outline,publish,responsive}.spec.ts, e2e/tests/media/media.spec.ts,
 e2e/tests/config/configuration.spec.ts, e2e/tests/pages/{tags,export-import}.spec.ts, e2e/tests/menus/menus.spec.ts (replaces the main menu)
-e2e/tests/instance/instance.spec.ts   callout block (SSR), NotFound override, imprint template (locked)
+e2e/tests/instance/instance.spec.ts   callout block (SSR), NotFound override, imprint template (locked), changelog (non-editable: hidden)
 e2e/tests/instance/page-fields.spec.ts  footerNote set in the page settings → public footer after publishing, cleared again
 e2e/tests/backups/backups.spec.ts     serial: schedule + back up + download, restore (signs out; later pages gone), no tab without
                                       super_admin (registers an editor via the API). The restore re-renders every public page.
@@ -61,7 +62,7 @@ e2e/tests/editor/deepl.spec.ts        "Translate missing fields" with /api/publi
 e2e/tests/site/languages.spec.ts      footer language switch → /de/… without a reload (+ back/forward), cms_lang redirect, German screens, per-language HTML
                                       (the only spec that sets cms_lang; its own browser context)
 ```
-Public auth off / `blocks.exclude` / `editable: false` aren't in the playground config: covered by the API tests
+Public auth off / `blocks.exclude` aren't in the playground config: covered by the API tests
 (`InstanceConfigTests`); check the UI by editing `cms.config.json` + `docker compose restart api`.
 The full suite exceeds the default rate limits (per IP): run the stack with raised limits, e.g.
 `RATE_LIMIT_PERMIT=10000 RATE_LIMIT_GENERAL_PERMIT=10000 RATE_LIMIT_PAGES_PERMIT=10000 docker compose up -d --build`
