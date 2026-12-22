@@ -24,6 +24,10 @@ public static class AuthPolicies
 	/// <summary>Any staff session, also one that must change its temporary password first.</summary>
 	public const string StaffSession = "StaffSession";
 
+	/// <summary>StaffOnly, with the account checked in the database (not blocked or deleted since the token was issued).</summary>
+	public const string ActiveStaff = "ActiveStaff";
+
+	/// <summary>Super admins; account and role checked in the database like <see cref="ActiveStaff"/>.</summary>
 	public const string SuperAdmin = "SuperAdmin";
 }
 

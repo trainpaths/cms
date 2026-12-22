@@ -132,7 +132,9 @@ builder.Services.AddAuthorization(options =>
 		p.RequireClaim(AuthClaims.UserType, AuthClaims.StaffUserType));
 	options.AddPolicy(AuthPolicies.StaffOnly, p => RequireStaff(p));
 	options.AddPolicy(AuthPolicies.SuperAdmin, p =>
-		RequireStaff(p).RequireRole(StaffBootstrapper.SuperAdminRole));
+		RequireStaff(p).RequireRole(StaffBootstrapper.SuperAdminRole)
+			.AddRequirements(new ActiveStaffRequirement(StaffBootstrapper.SuperAdminRole)));
+	options.AddPolicy(AuthPolicies.ActiveStaff, p => RequireStaff(p).AddRequirements(new ActiveStaffRequirement()));
 
 	// a temporary password opens nothing but the password change
 	static AuthorizationPolicyBuilder RequireStaff(AuthorizationPolicyBuilder p) =>
@@ -146,6 +148,8 @@ builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<RefreshTokenService>();
 builder.Services.AddScoped<CustomerAuthService>();
 builder.Services.AddScoped<StaffAuthService>();
+builder.Services.AddScoped<UserAdminService>();
+builder.Services.AddScoped<IAuthorizationHandler, ActiveStaffHandler>();
 builder.Services.AddHostedService<TokenCleanupService>();
 
 // Email + account flows
@@ -310,7 +314,10 @@ app.Use(async (context, next) =>
 		headers["X-Content-Type-Options"] = "nosniff";
 		headers["X-Frame-Options"] = "DENY";
 		headers["Referrer-Policy"] = "no-referrer";
-		if (context.Request.Path.StartsWithSegments("/api/auth"))
+		// tokens and personal data
+		var path = context.Request.Path;
+		if (path.StartsWithSegments("/api/auth") || path.StartsWithSegments("/api/staff")
+			|| path.StartsWithSegments("/api/customers"))
 			headers.CacheControl = "no-store";
 		return Task.CompletedTask;
 	});
