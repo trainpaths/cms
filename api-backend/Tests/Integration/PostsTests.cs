@@ -146,6 +146,132 @@ public class PostsTests : IClassFixture<ApiFactory>
 		})).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 	}
 
+	[Fact]
+	public async Task RichText_RoundTrip_DraftAndLive_ClearedByAnEmptyDocument()
+	{
+		var token = await CreateStaffTokenAsync();
+		var id = await CreatePostAsync(token, "Rich post", Paragraphs("Block text"));
+		var slug = (await GetDetailAsync(token, id)).Slug;
+		Task<PublicPage?> Live() => _client.GetFromJsonAsync<PublicPage>($"/api/public/pages/{slug}", Ct);
+
+		(await PutAsync(token, id, new JsonObject { ["richText"] = RichDoc("First version"), ["status"] = "published" }))
+			.HasUnpublishedChanges.Should().BeFalse();
+		(await GetDetailAsync(token, id)).RichText!.Content![0].Content![0].Text.Should().Be("First version");
+		(await Live())!.RichText!.Content![0].Content![0].Marks![0].Attrs!.Href.Should().Be("/about");
+		// post cards: the rich text before the blocks
+		(await _client.GetFromJsonAsync<List<PublicPostSummary>>("/api/public/posts", Ct))!
+			.Single(p => p.Slug == slug).Description.Should().Be("First version");
+
+		// not sent = unchanged; the same document again is no change
+		(await PutAsync(token, id, new JsonObject { ["title"] = "Rich post" })).HasUnpublishedChanges.Should().BeFalse();
+		(await PutAsync(token, id, new JsonObject { ["richText"] = RichDoc("First version") })).HasUnpublishedChanges.Should().BeFalse();
+		(await PutAsync(token, id, new JsonObject { ["richText"] = RichDoc("Second version") })).HasUnpublishedChanges.Should().BeTrue();
+		(await Live())!.RichText!.Content![0].Content![0].Text.Should().Be("First version");
+
+		await PutAsync(token, id, new JsonObject { ["richText"] = new JsonObject { ["type"] = "doc" }, ["status"] = "published" });
+		(await GetDetailAsync(token, id)).RichText.Should().BeNull();
+		(await Live())!.RichText.Should().BeNull();
+	}
+
+	[Fact]
+	public async Task RichText_OnAPage_OrInvalid_Is400()
+	{
+		var token = await CreateStaffTokenAsync();
+		var page = await SendAsync(HttpMethod.Post, Base, token, new JsonObject { ["title"] = "Plain page" });
+		var pageId = (await page.Content.ReadFromJsonAsync<PageDetail>(Ct))!.Id;
+		var postId = await CreatePostAsync(token, "Bad rich text");
+		async Task<HttpStatusCode> Put(Guid id, JsonObject body) =>
+			(await SendAsync(HttpMethod.Put, $"{Base}/{id}", token, body)).StatusCode;
+
+		(await Put(pageId, new JsonObject { ["richText"] = RichDoc("x") })).Should().Be(HttpStatusCode.BadRequest);
+		(await Put(pageId, new JsonObject
+		{
+			["translations"] = new JsonObject { ["de"] = new JsonObject { ["richText"] = RichDoc("x") } },
+		})).Should().Be(HttpStatusCode.BadRequest);
+		(await SendAsync(HttpMethod.Post, $"{Base}/import", token, new JsonObject
+		{
+			["title"] = "Page with rich text",
+			["blocks"] = new JsonArray(),
+			["richText"] = RichDoc("x"),
+		})).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+		(await Put(postId, new JsonObject { ["richText"] = RichDoc("x", "javascript:alert(1)") })).Should().Be(HttpStatusCode.BadRequest);
+		// unknown node, unknown attribute: the typed document doesn't deserialize
+		(await Put(postId, new JsonObject
+		{
+			["richText"] = JsonNode.Parse("""{ "type": "doc", "content": [{ "type": "image" }] }"""),
+		})).Should().Be(HttpStatusCode.BadRequest);
+		(await Put(postId, new JsonObject
+		{
+			["richText"] = JsonNode.Parse("""{ "type": "doc", "content": [{ "type": "paragraph", "attrs": { "style": "x" } }] }"""),
+		})).Should().Be(HttpStatusCode.BadRequest);
+		(await GetDetailAsync(token, postId)).RichText.Should().BeNull();
+	}
+
+	[Fact]
+	public async Task RichTextTranslation_RoundTrip_AndNoFalseUnpublishedChanges()
+	{
+		var token = await CreateStaffTokenAsync();
+		var id = await CreatePostAsync(token, "Translated post");
+		JsonObject Translations(string text) => new()
+		{
+			["de"] = new JsonObject
+			{
+				["richText"] = RichDoc(text),
+				["sources"] = new JsonObject { ["title"] = "1a2b3c4d", ["richText"] = "5e6f7a8b" },
+			},
+		};
+		(await PutAsync(token, id, new JsonObject
+		{
+			["richText"] = RichDoc("Hello"),
+			["translations"] = Translations("Hallo"),
+			["status"] = "published",
+		})).HasUnpublishedChanges.Should().BeFalse();
+
+		var german = (await GetDetailAsync(token, id)).Translations["de"];
+		german.RichText!.Content![0].Content![0].Text.Should().Be("Hallo");
+		german.Sources.Should().Be(new PageTextSources(RichText: "5e6f7a8b")); // none next to the empty title
+
+		// equal content read back from the database: compared as JSON, not by reference
+		(await PutAsync(token, id, new JsonObject { ["title"] = "Translated post" })).HasUnpublishedChanges.Should().BeFalse();
+		(await PutAsync(token, id, new JsonObject { ["translations"] = Translations("Hallo") })).HasUnpublishedChanges.Should().BeFalse();
+		(await PutAsync(token, id, new JsonObject { ["translations"] = Translations("Guten Tag") })).HasUnpublishedChanges.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task DuplicateAndImport_CarryRichText()
+	{
+		var token = await CreateStaffTokenAsync();
+		var id = await CreatePostAsync(token, "Rich original");
+		await PutAsync(token, id, new JsonObject { ["richText"] = RichDoc("Copied") });
+		var copy = await (await SendAsync(HttpMethod.Post, $"{Base}/{id}/duplicate", token)).Content.ReadFromJsonAsync<PageDetail>(Ct);
+		copy!.RichText!.Content![0].Content![0].Text.Should().Be("Copied");
+
+		var import = await SendAsync(HttpMethod.Post, $"{Base}/import", token, new JsonObject
+		{
+			["title"] = "Rich import",
+			["blocks"] = new JsonArray(),
+			["kind"] = "post",
+			["richText"] = RichDoc("Imported"),
+		});
+		(await import.Content.ReadFromJsonAsync<ImportPageResult>(Ct))!.Page.RichText!.Content![0].Content![0].Text.Should().Be("Imported");
+	}
+
+	private static JsonObject RichDoc(string text, string href = "/about") => new()
+	{
+		["type"] = "doc",
+		["content"] = new JsonArray(new JsonObject
+		{
+			["type"] = "paragraph",
+			["content"] = new JsonArray(new JsonObject
+			{
+				["type"] = "text",
+				["text"] = text,
+				["marks"] = new JsonArray(new JsonObject { ["type"] = "link", ["attrs"] = new JsonObject { ["href"] = href } }),
+			}),
+		}),
+	};
+
 	private static JsonArray Paragraphs(params string[] texts) => new(texts.Select((text, i) => (JsonNode)new JsonObject
 	{
 		["id"] = $"p{i}",

@@ -168,6 +168,7 @@ export type ImportPageRequest = {
     fields?: {
         [key: string]: string;
     } | null;
+    richText?: RichTextNode | null;
 };
 
 export type ImportPageResult = {
@@ -246,6 +247,7 @@ export type PageDetail = {
     fields: {
         [key: string]: string;
     };
+    richText?: RichTextNode | null;
 };
 
 export type PageFieldDef = {
@@ -287,6 +289,7 @@ export type PageTextSources = {
     title: string;
     metaTitle: string;
     metaDescription: string;
+    richText?: string | null;
 };
 
 export type PageTextTranslation = {
@@ -294,6 +297,7 @@ export type PageTextTranslation = {
     metaTitle: string;
     metaDescription: string;
     sources?: PageTextSources | null;
+    richText?: RichTextNode | null;
 };
 
 export type ProblemDetails = {
@@ -332,6 +336,7 @@ export type PublicPage = {
     fields: {
         [key: string]: string;
     };
+    richText?: RichTextNode | null;
 };
 
 export type PublicPostSummary = {
@@ -368,6 +373,34 @@ export type ResetPasswordRequest = {
 export type RestoreResult = {
     preRestoreBackup: string;
 };
+
+export type RichTextAlign = 'left' | 'center' | 'right';
+
+export type RichTextAttrs = {
+    level?: number | null;
+    textAlign?: RichTextAlign | null;
+};
+
+export type RichTextMark = {
+    type: RichTextMarkType;
+    attrs?: RichTextMarkAttrs | null;
+};
+
+export type RichTextMarkAttrs = {
+    href: string;
+};
+
+export type RichTextMarkType = 'bold' | 'italic' | 'underline' | 'link';
+
+export type RichTextNode = {
+    type: RichTextNodeType;
+    attrs?: RichTextAttrs | null;
+    content?: Array<RichTextNode> | null;
+    text?: string | null;
+    marks?: Array<RichTextMark> | null;
+};
+
+export type RichTextNodeType = 'doc' | 'paragraph' | 'heading' | 'horizontalRule' | 'text' | 'hardBreak';
 
 export type SetStaffPasswordRequest = {
     password: string;
@@ -465,6 +498,7 @@ export type UpdatePageRequest = {
     fields?: {
         [key: string]: string;
     } | null;
+    richText?: RichTextNode | null;
 };
 
 export type UpdateProfileRequest = {

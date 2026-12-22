@@ -85,6 +85,11 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   `HeroMediaId`/`PublishedHeroMediaId` (snapshot like the title; `MatchesSnapshot` compares it; media refs include it;
   pages reject a hero). `PageService.GetPublishedPostsAsync(codes)` → `PublicPostSummary` per language (two queries:
   live posts with string_agg tags, heroes); `PageUpdate.PostsChanged` → `PagesController` calls `Refresh()`.
+- Rich text of posts (`Models/Pages/RichText.cs`, `Services/Pages/RichText.cs`; why: ARCHITECTURE.md → Posts): `Page.RichText` +
+  `PublishedRichText`, nullable jsonb, a typed Tiptap document. Unknown nodes/marks/attributes fail to deserialize (400);
+  `RichText.Normalize` checks structure, heading level 2-4, links and limits, and drops defaults (empty = null). Pages
+  reject it. Per language in `PageTextTranslation.RichText` (+ `Sources.RichText`). **Never compare it with `==`** (lists
+  by reference: every post would show unpublished changes): `RichText.Same` / `PageService.SameTranslation`.
 - `Models/Pages/Page.cs` (entity, `PageStatus` Draft|Published stored as string, `BlockCount` = `PageService.CountBlocks`
   of `Blocks`, set on every blocks write + by the seeder, so `GET /api/pages` never reads `Blocks`), `Models/Pages/Block.cs`
   (recursive: `Id`, `Name`, `Dictionary<string, JsonElement> Attributes`, `Translations?` (code → attributes, omitted
@@ -486,9 +491,9 @@ ResetPasswordRequest        Token, NewPassword(min8)
 PageSummary / PageDetail    Id, Title, Slug, Status, Tags, BlockCount | Blocks + Media (working copy), CreatedAt, UpdatedAt,
                             PublishedAt, HasUnpublishedChanges, Locked, Editable (both from the instance config) | Template? (detail), MetaTitle, MetaDescription, Translations
 CreatePageRequest           Title(≤200), Slug?(≤100), Blocks?
-ImportPageRequest           Title, Slug?, Blocks, MetaTitle?, MetaDescription?, Tags?, Translations?   ImportPageResult  Page, MissingMediaIds
-UpdatePageRequest           Title?, Slug?, Blocks?, MetaTitle?(≤70), MetaDescription?(≤200), Status?, Tags?(≤20), Translations? (full replace)   (partial)
-PageTextTranslation         Title, MetaTitle, MetaDescription   ("" = untranslated)
+ImportPageRequest           Title, Slug?, Blocks, MetaTitle?, MetaDescription?, Tags?, Translations?, RichText?   ImportPageResult  Page, MissingMediaIds
+UpdatePageRequest           Title?, Slug?, Blocks?, MetaTitle?(≤70), MetaDescription?(≤200), Status?, Tags?(≤20), Translations? (full replace), RichText? (doc without content removes it)   (partial)
+PageTextTranslation         Title, MetaTitle, MetaDescription, RichText?   ("" / null = untranslated)
 PublicStateResponse         Page?, Menu?, Config
 PublicPage                  Title, Slug, Blocks, Media, PublishedAt, Template?, MetaTitle, MetaDescription (live snapshot, localized, no translations)
 InstanceConfig              PublicAuth, ExcludedBlocks, SiteConfig (SiteConfigSchema: fields[], groups[]), MachineTranslation

@@ -50,6 +50,8 @@ public class Page
 	public List<PageTag> PageTags { get; set; } = new();
 	/// <summary>Post hero image (media id, working copy); null = none. Pages never have one.</summary>
 	public Guid? HeroMediaId { get; set; }
+	/// <summary>Post text above the blocks (<see cref="RichTextNode"/> <c>doc</c>, working copy); null = none. Pages never have one.</summary>
+	public RichTextNode? RichText { get; set; }
 	/// <summary>Values of the instance's page fields (<c>pageFields</c>), filled ones only (working copy).</summary>
 	public Dictionary<string, string> Fields { get; set; } = new();
 
@@ -60,6 +62,7 @@ public class Page
 	public List<Block>? PublishedBlocks { get; set; }
 	public Dictionary<string, PageTextTranslation> PublishedTranslations { get; set; } = new();
 	public Guid? PublishedHeroMediaId { get; set; }
+	public RichTextNode? PublishedRichText { get; set; }
 	public Dictionary<string, string> PublishedFields { get; set; } = new();
 	/// <summary>Published and the working copy differs from the snapshot; kept on every write so lists don't compare trees.</summary>
 	public bool HasUnpublishedChanges { get; set; }
@@ -75,11 +78,14 @@ public class Page
 }
 
 /// <summary>
-/// A page's title and meta in one language; empty = untranslated (the default language's value applies).
+/// A page's title, meta and (posts) rich text in one language; empty = untranslated (the default language's value applies).
 /// <see cref="Sources"/>: editor hashes of the default texts they were translated from (outdated check; never public).
+/// Compare with <see cref="Services.Pages.PageService.SameTranslation"/>, not <c>==</c> (<see cref="RichText"/>).
 /// </summary>
 public record PageTextTranslation(string Title = "", string MetaTitle = "", string MetaDescription = "",
-	[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PageTextSources? Sources = null);
+	[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PageTextSources? Sources = null,
+	[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RichTextNode? RichText = null);
 
-/// <summary>Per field: hash of the default text a translation was made from; "" = none recorded.</summary>
-public record PageTextSources(string Title = "", string MetaTitle = "", string MetaDescription = "");
+/// <summary>Per field: hash of the default text a translation was made from; "" (rich text: null) = none recorded.</summary>
+public record PageTextSources(string Title = "", string MetaTitle = "", string MetaDescription = "",
+	[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? RichText = null);
