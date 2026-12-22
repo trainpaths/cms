@@ -1,4 +1,5 @@
 using System.Net.Mail;
+using System.Text.RegularExpressions;
 using api_backend.Models.Dto;
 using api_backend.Models.Pages;
 using api_backend.Models.Site;
@@ -20,7 +21,7 @@ public record SiteConfigResult(SiteConfigResponse? Value, string? Error = null)
 /// config's <see cref="SiteConfigSchema"/>: reads fit stored values to it (the schema may have changed since they
 /// were saved), writes are validated against it.
 /// </summary>
-public class SiteConfigService(AppDbContext db, CmsConfig cms)
+public partial class SiteConfigService(AppDbContext db, CmsConfig cms)
 {
 	/// <summary>The site config with footer link titles in the default language (admin form).</summary>
 	public async Task<SiteConfigResponse> GetAsync(CancellationToken ct) =>
@@ -91,9 +92,11 @@ public class SiteConfigService(AppDbContext db, CmsConfig cms)
 	{
 		var preset = group.Preset(e.Key);
 		var type = preset?.Type ?? e.Type;
+		// a custom entry's key is its title; a stored title is left over from a preset the schema no longer has
+		var label = e.Title ?? preset?.Label ?? e.Key;
 		return type == ConfigFieldType.Address
-			? new ConfigEntry(e.Id, e.Key, preset?.Label ?? e.Key, type, "", e.Address ?? EmptyAddress)
-			: new ConfigEntry(e.Id, e.Key, preset?.Label ?? e.Key, type, e.Value, null);
+			? new ConfigEntry(e.Id, e.Key, label, type, "", e.Address ?? EmptyAddress, e.Title)
+			: new ConfigEntry(e.Id, e.Key, label, type, e.Value, null, e.Title);
 	}
 
 	public async Task<SiteConfigResult> UpdateAsync(UpdateSiteConfigRequest req, Guid staffId, CancellationToken ct)
@@ -148,7 +151,7 @@ public class SiteConfigService(AppDbContext db, CmsConfig cms)
 			return (null, $"Unknown field \"{unknownField}\".");
 		foreach (var field in schema.Fields)
 		{
-			var value = input.GetValueOrDefault(field.Key)?.Trim() ?? "";
+			var value = CleanValue(field.Type, input.GetValueOrDefault(field.Key));
 			if (field.Required && value.Length == 0)
 				return (null, $"\"{field.Label}\" is required.");
 			if (CheckValue(field.Label, field.Type, value) is { } fieldError)
@@ -199,6 +202,12 @@ public class SiteConfigService(AppDbContext db, CmsConfig cms)
 			if (id.Length > ConfigLimits.MaxIdLength || !ids.Add(id))
 				return (null, $"{name} has an invalid id.");
 
+			var title = raw.Title?.Trim() ?? "";
+			if (title.Length > ConfigLimits.MaxKeyLength)
+				return (null, $"{name}: titles are limited to {ConfigLimits.MaxKeyLength} characters.");
+			// the default isn't stored: it keeps following the preset's (translated) label
+			var ownTitle = preset is null || title.Length == 0 || title == preset.Label ? null : title;
+
 			var type = preset?.Type ?? raw.Type;
 			if (type == ConfigFieldType.Address)
 			{
@@ -208,14 +217,14 @@ public class SiteConfigService(AppDbContext db, CmsConfig cms)
 				if (new[] { address.Street, address.PostalCode, address.City, address.Country }
 					.Any(part => part.Length > ConfigLimits.MaxAddressPartLength))
 					return (null, $"{name}: address lines are limited to {ConfigLimits.MaxAddressPartLength} characters.");
-				entries.Add(new ConfigEntryValue(id, key, type, "", address));
+				entries.Add(new ConfigEntryValue(id, key, type, "", address, ownTitle));
 			}
 			else
 			{
-				var value = raw.Value?.Trim() ?? "";
+				var value = CleanValue(type, raw.Value);
 				if (CheckValue(name, type, value) is { } valueError)
 					return (null, valueError);
-				entries.Add(new ConfigEntryValue(id, key, type, value, null));
+				entries.Add(new ConfigEntryValue(id, key, type, value, null, ownTitle));
 			}
 		}
 
@@ -223,6 +232,17 @@ public class SiteConfigService(AppDbContext db, CmsConfig cms)
 			return (null, $"{group.Label}: \"{group.Preset(missing)!.Label}\" can't be removed.");
 		return (entries, null);
 	}
+
+	/// <summary>Trimmed; a link typed without a scheme ("linkedin.com/acme") gets https://.</summary>
+	private static string CleanValue(ConfigFieldType type, string? raw)
+	{
+		var value = raw?.Trim() ?? "";
+		return type == ConfigFieldType.Link && BareHost().IsMatch(value) ? $"https://{value}" : value;
+	}
+
+	// domain with a dot, then end, path, query or fragment; no ":" so javascript: and the like stay refused
+	[GeneratedRegex(@"^[\w-]+(\.[\w-]+)+([/?#]|$)")]
+	private static partial Regex BareHost();
 
 	// empty values allowed: the owner may keep an entry to fill in later
 	private static string? CheckValue(string name, ConfigFieldType type, string value)

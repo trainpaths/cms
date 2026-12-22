@@ -125,6 +125,33 @@ public class SiteConfigTests : IClassFixture<ApiFactory>
 		saved.Logo.Should().BeNull();
 	}
 
+	[Fact]
+	public async Task Put_Titles_ReplaceThePresetLabel_AndDefaultsAreNotStored()
+	{
+		var token = await CreateStaffTokenAsync();
+		var response = await SendAsync(HttpMethod.Put, Base, token, Body(new(), new JsonObject
+		{
+			[CoreSiteConfig.Contact] = new JsonArray(
+				Entry("email", "a@b.test", title: " Write us "),
+				Entry("phone", "1", title: "Phone"),
+				Entry("Fax", "2", "phone", title: "Ignored")),
+			[CoreSiteConfig.Socials] = new JsonArray(
+				Entry("linkedin", "linkedin.com/company/acme", title: "Acme on LinkedIn"),
+				Entry("instagram", "https://instagram.com/acme", title: " ")),
+		}));
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+		var saved = (await response.Content.ReadFromJsonAsync<SiteConfigResponse>(Ct))!;
+		saved.Groups[CoreSiteConfig.Contact].Select(e => (e.Key, e.Label, e.Title)).Should().Equal(
+			("email", "Write us", "Write us"), ("phone", "Phone", null), ("Fax", "Fax", null));
+		saved.Groups[CoreSiteConfig.Socials].Select(e => (e.Key, e.Label, e.Title, e.Value)).Should().Equal(
+			("linkedin", "Acme on LinkedIn", "Acme on LinkedIn", "https://linkedin.com/company/acme"),
+			("instagram", "Instagram", null, "https://instagram.com/acme"));
+
+		var pub = await _client.GetFromJsonAsync<SiteConfigResponse>(PublicBase, Ct);
+		pub.Should().BeEquivalentTo(saved);
+	}
+
 	public static TheoryData<string, string> InvalidBodies => new()
 	{
 		{ """{ "fields": { "slogan": "x" } }""", "Unknown field" },
@@ -138,6 +165,8 @@ public class SiteConfigTests : IClassFixture<ApiFactory>
 		{ """{ "groups": { "contact": [{ "id": "", "key": "email", "type": "email", "value": "Name <a@b.test>" }] } }""", "email address" },
 		{ """{ "groups": { "contact": [{ "id": "", "key": "Site", "type": "link", "value": "javascript:alert(1)" }] } }""", "http(s)" },
 		{ """{ "groups": { "contact": [{ "id": "", "key": "Site", "type": "link", "value": "/relative" }] } }""", "http(s)" },
+		{ """{ "groups": { "contact": [{ "id": "", "key": "Site", "type": "link", "value": "not a link" }] } }""", "http(s)" },
+		{ """{ "groups": { "contact": [{ "id": "", "key": "email", "type": "email", "value": "", "title": "%KEY51%" }] } }""", "titles" },
 		{ """{ "groups": { "contact": [{ "id": "", "key": "address", "type": "address", "value": "", "address": { "street": "%LONG%", "postalCode": "", "city": "", "country": "" } }] } }""", "address lines" },
 	};
 
@@ -263,8 +292,8 @@ public class SiteConfigTests : IClassFixture<ApiFactory>
 		saved.Groups[CoreSiteConfig.Contact].Should().BeEmpty("the contact group was sent without entries");
 	}
 
-	private static JsonObject Entry(string key, string value, string type = "text", string id = "") =>
-		new() { ["id"] = id, ["key"] = key, ["type"] = type, ["value"] = value };
+	private static JsonObject Entry(string key, string value, string type = "text", string id = "", string? title = null) =>
+		new() { ["id"] = id, ["key"] = key, ["type"] = type, ["value"] = value, ["title"] = title };
 
 	private static JsonObject Address(string street, string postalCode, string city, string country) => new()
 	{

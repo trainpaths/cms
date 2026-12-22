@@ -285,15 +285,17 @@ PublicSiteConfigController  /api/public/site-config  [AllowAnonymous], rate limi
 - Stored: `Values` jsonb `SiteConfigValues { Fields: {key: string}, Groups: {key: ConfigEntryValue[]} }` (value
   converter like `Page.Blocks`), `LogoMediaId`/`IconMediaId`/`ShareImageMediaId` (og:image fallback) → `media_assets`
   ON DELETE SET NULL, `UpdatedAt`/`UpdatedById`.
-- Entry `ConfigEntryValue(Id, Key, Type, Value, Address?)`: key = a preset key (type comes from the preset) or the
-  owner's own name (custom). Type `text|email|phone|link|address`; `address` (street, postal code, city, country) in
+- Entry `ConfigEntryValue(Id, Key, Type, Value, Address?, Title?)`: key = a preset key (type comes from the preset) or the
+  owner's own name (custom). `Title` = the owner's own title of a preset entry (null = the preset's label). Type `text|email|phone|link|address`; `address` (street, postal code, city, country) in
   `Address`, `Value` empty; fixed fields can't be address.
 - Read (`SiteConfigService.Resolve`): fitted to the current schema: every field (empty if missing), every group (stored
   entries, or the default entries if never saved; ids = preset keys), required entries always present, unknown keys
-  and disallowed custom entries dropped, labels + preset types applied → `ConfigEntry(Id, Key, Label, ...)`.
+  and disallowed custom entries dropped, preset types applied, `Label` = title, else preset label, else key →
+  `ConfigEntry(Id, Key, Label, ..., Title?)`.
 - Write (`Normalize`): known field/group keys only, required fields non-empty; per group ≤50 entries, key 1-50
   unique case-insensitively, custom only if `allowCustom`, required presets present, missing ids generated, link =
-  absolute http(s), email = plain address, value ≤1000, address parts ≤200. Strings trimmed. Errors → 400
+  absolute http(s) (typed without a scheme → `https://` added), email = plain address, value ≤1000, address parts ≤200,
+  title ≤50 (blank or the preset's label → null). Strings trimmed. Errors → 400
   `Invalid configuration.` with a detail naming the field/entry.
 - `SiteConfigResponse.FooterLinks` (not stored): published pages marked `footer` in the instance config, in config order.
 

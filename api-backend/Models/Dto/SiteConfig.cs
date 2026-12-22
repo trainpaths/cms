@@ -17,8 +17,12 @@ public record SiteConfigResponse(
 	DateTimeOffset? UpdatedAt,
 	List<FooterLink> FooterLinks);
 
-/// <summary>A group entry; <see cref="Label"/> = the preset's label, or the key for a custom entry.</summary>
-public record ConfigEntry(string Id, string Key, string Label, ConfigFieldType Type, string Value, ConfigAddress? Address);
+/// <summary>
+/// A group entry; <see cref="Label"/> is the title to show: the owner's own <see cref="Title"/>, else the preset's label,
+/// else (custom entry) the key.
+/// </summary>
+public record ConfigEntry(
+	string Id, string Key, string Label, ConfigFieldType Type, string Value, ConfigAddress? Address, string? Title = null);
 
 public record FooterLink(string Title, string Slug);
 

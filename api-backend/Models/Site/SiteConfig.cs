@@ -41,9 +41,11 @@ public class SiteConfigValues
 /// <summary>
 /// One group entry as stored and as sent by the admin. <see cref="Key"/> is a preset key of the group (type fixed by
 /// the preset) or, for a custom entry, the owner's own name for it. <see cref="Address"/> is set for type
-/// <c>address</c> only (then <see cref="Value"/> is empty).
+/// <c>address</c> only (then <see cref="Value"/> is empty). <see cref="Title"/> is the owner's own title for a preset
+/// entry; null = the preset's label (always null for a custom entry, its key is the title).
 /// </summary>
-public record ConfigEntryValue(string Id, string Key, ConfigFieldType Type, string Value, ConfigAddress? Address);
+public record ConfigEntryValue(
+	string Id, string Key, ConfigFieldType Type, string Value, ConfigAddress? Address, string? Title = null);
 
 public record ConfigAddress(string Street, string PostalCode, string City, string Country);
 
@@ -63,6 +65,7 @@ public static class ConfigLimits
 {
 	public const int MaxEntries = 50;
 	public const int MaxIdLength = 64;
+	/// <summary>Entry keys and titles.</summary>
 	public const int MaxKeyLength = 50;
 	public const int MaxValueLength = 1000;
 	public const int MaxAddressPartLength = 200;
