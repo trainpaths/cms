@@ -490,6 +490,22 @@
 			"addHero": "Titelbild hinzufügen",
 			"removeHero": "Entfernen"
 		},
+		"richText": {
+			"label": "Text",
+			"toolbar": "Textformatierung",
+			"style": "Textstil",
+			"paragraph": "Absatz",
+			"placeholder": "Text schreiben…",
+			"bold": "Fett",
+			"italic": "Kursiv",
+			"underline": "Unterstrichen",
+			"link": "Link",
+			"linkTarget": "Linkziel",
+			"linkApply": "Übernehmen",
+			"linkRemove": "Link entfernen",
+			"linkInvalid": "Geben Sie eine Webadresse, eine E-Mail-Adresse oder einen Seitenpfad wie /about ein.",
+			"divider": "Trennlinie"
+		},
 		"posts": {
 			"tags": "Tags",
 			"tagsPlaceholder": "news, events",

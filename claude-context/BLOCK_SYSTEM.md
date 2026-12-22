@@ -106,6 +106,8 @@ No backend change is needed.
 ## Editor interaction model
 - Click selects (`useSelection`); arrows move selection depth-first, ←/→ parent/first child, Esc clears,
   Delete/Backspace removes, Ctrl/Cmd+Z / Shift+Z undo/redo (`useKeyboardNav`; ignored inside inputs).
+- A post's **rich text** (`editor/PostRichTextEdit.vue`) is not a block: a field of the page above the list, with its own
+  keys and undo (`data-own-keys`); clicking into it clears the block selection.
 - Floating toolbar per block: move up/down, duplicate, remove, plus a `#inline-toolbar-{id}` teleport target.
   Below 768px (`useIsMobile`) the selected block's toolbar is teleported into a sticky bar at the top of the
   canvas (`#editor-mobile-toolbar`) and the sidebars are full-screen modals (one at a time).
