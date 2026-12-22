@@ -98,6 +98,7 @@
 		"roles": "Roles",
 		"organization": "Organization",
 		"changePassword": "Change Password",
+		"temporaryPassword": "You signed in with a temporary password. Choose your own password to continue.",
 		"backToProfile": "Back to Profile",
 		"currentPassword": "Current password",
 		"newPassword": "New password (min 8 characters)",

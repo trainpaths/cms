@@ -98,6 +98,7 @@
 		"roles": "Rôles",
 		"organization": "Organisation",
 		"changePassword": "Changer le mot de passe",
+		"temporaryPassword": "Vous vous êtes connecté avec un mot de passe temporaire. Choisissez votre propre mot de passe pour continuer.",
 		"backToProfile": "Retour au profil",
 		"currentPassword": "Mot de passe actuel",
 		"newPassword": "Nouveau mot de passe (8 caractères min.)",

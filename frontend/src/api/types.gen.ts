@@ -449,6 +449,7 @@ export type UserInfo = {
     userType: string;
     roles: Array<string>;
     organizationId?: string | null;
+    mustChangePassword: boolean;
 };
 
 export type GetApiBackupsSettingsData = {

@@ -32,7 +32,8 @@ public record UserInfo(
 	string? DisplayName,
 	string UserType,
 	string[] Roles,
-	string? OrganizationId);
+	string? OrganizationId,
+	bool MustChangePassword);
 
 public record ChangePasswordRequest(
 	[Required, MaxLength(128)] string CurrentPassword,

@@ -52,7 +52,7 @@ public class StaffAuthController(StaffAuthService auth) : AuthControllerBase
 		return NoContent();
 	}
 
-	[Authorize(Policy = AuthPolicies.StaffOnly)]
+	[Authorize(Policy = AuthPolicies.StaffSession)]
 	[HttpGet("me")]
 	public async Task<ActionResult<UserInfo>> Me(CancellationToken ct)
 	{
@@ -60,11 +60,16 @@ public class StaffAuthController(StaffAuthService auth) : AuthControllerBase
 		return result is null ? NotFound() : Ok(result);
 	}
 
-	[Authorize(Policy = AuthPolicies.StaffOnly)]
+	[Authorize(Policy = AuthPolicies.StaffSession)]
 	[HttpPost("change-password")]
 	[EnableRateLimiting(RateLimitPolicies.Credentials)]
 	public async Task<IActionResult> ChangePassword(ChangePasswordRequest req, CancellationToken ct)
 	{
+		// keeping a temporary password would defeat the forced change
+		if (req.NewPassword == req.CurrentPassword)
+			return Problem(statusCode: StatusCodes.Status400BadRequest,
+				title: "The new password must be different from the current one.");
+
 		var success = await auth.ChangePasswordAsync(CurrentUserId, req.CurrentPassword, req.NewPassword, ct);
 		if (!success)
 			return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Current password is incorrect.");

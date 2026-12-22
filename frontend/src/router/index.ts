@@ -131,6 +131,11 @@ router.beforeEach(async (to) => {
 		return false
 	}
 
+	// temporary password: the API refuses everything else until it is replaced
+	if (to.meta.requiresStaff && authStore.user?.mustChangePassword && to.name !== 'change-password') {
+		return { name: 'change-password' }
+	}
+
 	if (to.meta.guest && authStore.authType === 'staff' && authStore.isAuthenticated) {
 		return { name: 'dashboard' }
 	}

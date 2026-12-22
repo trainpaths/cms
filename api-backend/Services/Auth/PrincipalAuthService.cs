@@ -34,6 +34,9 @@ public abstract class PrincipalAuthService<TUser>(
 	protected abstract UserInfo ToUserInfo(TUser user);
 	protected abstract AccessToken CreateAccessToken(TUser user);
 
+	/// <summary>The owner chose a new password (saved with the change).</summary>
+	protected virtual void OnPasswordChanged(TUser user) { }
+
 	public async Task<AuthResult?> LoginAsync(LoginRequest req, string? ip, CancellationToken ct = default)
 	{
 		var email = NormalizeEmail(req.Email);
@@ -78,6 +81,7 @@ public abstract class PrincipalAuthService<TUser>(
 
 		user.PasswordHash = Hasher.Hash(newPassword);
 		user.UpdatedAt = DateTimeOffset.UtcNow;
+		OnPasswordChanged(user);
 
 		await RefreshTokens.RevokeAllAsync(Type, userId, ct);
 		await Db.SaveChangesAsync(ct);
