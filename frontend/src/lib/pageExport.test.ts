@@ -58,11 +58,12 @@ describe('page export', () => {
 		expect(toPageExport({ ...page, fields: {} }).page).not.toHaveProperty('fields')
 	})
 
-	it('carries the kind and hero of a post, nothing of them for a page', () => {
-		const post = { kind: 'post' as const, heroMediaId: 'm1' }
+	it('carries the kind, hero and rich text of a post, nothing of them for a page', () => {
+		const richText = { type: 'doc' as const, content: [{ type: 'horizontalRule' as const }] }
+		const post = { kind: 'post' as const, heroMediaId: 'm1', richText }
 		expect(parsePageExport(JSON.stringify(toPageExport({ ...page, ...post })))).toMatchObject(post)
-		const file = toPageExport({ ...page, kind: 'page', heroMediaId: null })
-		for (const key of ['kind', 'heroMediaId']) expect(file.page).not.toHaveProperty(key)
+		const file = toPageExport({ ...page, kind: 'page', heroMediaId: null, richText: null })
+		for (const key of ['kind', 'heroMediaId', 'richText']) expect(file.page).not.toHaveProperty(key)
 	})
 
 	it('names the file after the slug', () => {

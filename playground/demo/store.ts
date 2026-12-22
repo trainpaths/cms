@@ -1,4 +1,4 @@
-import type { Block, PageDetail, PageTextTranslation } from '@trainpaths/cms/src/api/types.gen.ts'
+import type { Block, PageDetail, PageTextTranslation, RichTextNode } from '@trainpaths/cms/src/api/types.gen.ts'
 import { DEMO_PAGE_ID, seedPage } from './seed'
 
 /** What visitors see: the working copy as it was at the last publish. */
@@ -12,6 +12,8 @@ export interface LiveSnapshot {
 	publishedAt: string
 	/** missing in data saved before page fields existed */
 	fields?: Record<string, string>
+	/** missing in data saved before posts had a rich text */
+	richText?: RichTextNode | null
 }
 
 export interface DemoData {
@@ -39,6 +41,7 @@ export function snapshot(page: PageDetail, publishedAt: string): LiveSnapshot {
 		translations: page.translations,
 		publishedAt,
 		fields: page.fields,
+		richText: page.richText,
 	})
 }
 

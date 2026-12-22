@@ -82,6 +82,7 @@ function downloadJson() {
 			fields: store.pageFields,
 			kind: store.pageKind,
 			heroMediaId: store.pageHeroMediaId,
+			richText: store.pageRichText,
 		}),
 		pageExportFileName(store.pageSlug),
 	)

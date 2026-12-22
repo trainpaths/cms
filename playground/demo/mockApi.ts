@@ -9,6 +9,7 @@ import type {
 	PublicMenuItem,
 	PublicPage,
 	PublicStateResponse,
+	RichTextNode,
 	TagUsage,
 	UpdatePageRequest,
 } from '@trainpaths/cms/src/api/types.gen.ts'
@@ -95,8 +96,10 @@ const INSTANCE: InstanceConfig = {
 const content = (
 	p: Pick<PageDetail, 'title' | 'blocks' | 'metaTitle' | 'metaDescription' | 'translations'> & {
 		fields?: Record<string, string>
+		richText?: RichTextNode | null
 	},
-) => JSON.stringify([p.title, p.blocks, p.metaTitle, p.metaDescription, p.translations, p.fields ?? {}])
+) =>
+	JSON.stringify([p.title, p.blocks, p.metaTitle, p.metaDescription, p.translations, p.fields ?? {}, p.richText ?? null])
 
 function countBlocks(blocks: Block[]): number {
 	return blocks.reduce((n, b) => n + 1 + countBlocks(b.innerBlocks), 0)
@@ -152,6 +155,7 @@ export function createMockFetch(store: DemoStore, options: MockOptions): typeof 
 			metaDescription: text.metaDescription,
 			kind: 'page',
 			heroMediaId: null,
+			richText: text.richText ?? null,
 			tags: [...store.data.page.tags],
 			fields: live.fields ?? {},
 		}
@@ -210,6 +214,7 @@ export function createMockFetch(store: DemoStore, options: MockOptions): typeof 
 		if (body.translations != null) page.translations = body.translations
 		if (body.tags != null) page.tags = body.tags
 		if (body.fields != null) page.fields = body.fields
+		if (body.richText != null) page.richText = body.richText.content?.length ? body.richText : null
 		if (content(page) !== before) page.updatedAt = now()
 		if (body.slug != null) {
 			page.slug = body.slug
