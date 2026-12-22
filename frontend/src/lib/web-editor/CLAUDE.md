@@ -29,7 +29,7 @@ core/colors.ts      block colours: `themeColors` (palette from `__CMS_THEME_COLO
                     skipped + dev warning once), colorValue (key → var(--color-key), legacy hex as is, else none),
                     blockColorStyle (both wrappers)
 core/translatable.ts  isTranslatable(blockName, key) (`translatable: true` in the block type), textFields(blocks, page,
-                    translations, missingIn?) = translatable fields with a default value (page title/meta first), only
+                    translations, missingIn?) = translatable fields with a default value (page title/meta/rich text first), only
                     the untranslated ones of a language with `missingIn` (+ outdated with `withOutdated`: DeepL pre-fill),
                     sourceHash (FNV-1a of a default text, recorded per translation), blockFieldState / pageFieldState
                     (missing | outdated | ok), blockOutdated (BlockWrapper amber ring), translationCounts ({missing,
@@ -119,7 +119,7 @@ composables/        usePublishState (publish rules shared by header + Page tab: 
                     from inside `[role=dialog|alertdialog]`), useToolbarPosition,
                     useBlockAttribute (writable computed over one attribute; translatable ones in store.editLang) +
                     useBlockText(block, key) → {value, original} (text inputs: value + the default's text while
-                    translating, for placeholders), usePageText (title/meta in store.editLang + original), useMachineTranslation
+                    translating, for placeholders), usePageText (title/meta in store.editLang + original), usePageRichText (the same for the rich text), useMachineTranslation
                     (DeepL: available = instance machineTranslation + non-default editLang; translateMissing /
                     retranslateAll (confirm) → POST /api/translate → store.applyTranslations; toast; errors → banner), useAutoResize (textarea grow),
                     useBlockDrag (shared dragged-block + dropTarget state, one indicator app-wide; canDropInto:
@@ -139,10 +139,12 @@ web-editor.css       @apply component classes (.input-field, .field-label, .inne
 ## Editor store (lives outside the lib: `src/stores/editor.ts`)
 
 `useEditorStore`: blocks tree ops, selection, UI toggles (sidebars, `mobileView`), snapshot undo/redo (50), page state
-(pageId/Title/Slug/Status/HasUnpublishedChanges), `editLang` (reset on load), `pageTranslations` (title/meta per
-code; sent with a save only when changed) + `setPageText`, `updateBlockTranslation(id, code, patch)` (history +
+(pageId/Title/Slug/Status/HasUnpublishedChanges), `editLang` (reset on load), `pageTranslations` (title/meta/rich
+text per code; sent with a save only when changed) + `setPageText`, `pageRichText` (default language) + `setRichText(doc)` (the
+edited language's; counts towards autosave, not in the block history), `pageText` (the default texts translations are checked against), `updateBlockTranslation(id, code, patch)` (history +
 autosave; '' removes a key, empty languages/`translations` are removed), `applyTranslations(code, entries)` (DeepL
-results: one undo step + one change; the step also restores page title/meta translations), `translationStatus`
+results: one undo step + one change; the step also restores page title/meta/rich text translations; what was edited since is
+kept for the opposite undo/redo), `translationStatus`
 ({missing, outdated} per non-default code), every translation write records its source hash, saves send `pruneTranslations(blocks)`, `isDirty` (content ≠ last saved), `publishing`,
 loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/closePage. Imports the lib's
 `core/types` + `api.ts`; re-exported from the barrel.

@@ -9,9 +9,11 @@ import type {
 	PageKind,
 	PageStatus,
 	PageTextTranslation,
+	RichTextNode,
 	TranslationValue,
 } from '../lib/web-editor/core/types'
 import { DEFAULT_LANGUAGE, LANGUAGES } from '../i18n/languages'
+import { EMPTY_RICH_TEXT, cleanRichText, richTextSource } from '../lib/web-editor/core/richText'
 import { pruneTranslations, sourceHash, translationCounts } from '../lib/web-editor/core/translatable'
 import { getApiPagesById, putApiPagesById } from '../api/sdk.gen'
 import { ApiError, errorMessage as describe } from '../api-error'
@@ -23,6 +25,7 @@ import { usePublicPostsStore } from './posts'
 import { useIsMobile } from '../lib/web-editor/composables/useIsMobile'
 
 type PageField = 'title' | 'metaTitle' | 'metaDescription'
+type PageTextPatch = Partial<Pick<PageTextTranslation, PageField | 'richText'>>
 
 /** What a post's text may be made of (its layout around them is fixed: PostContent). */
 export const POST_BLOCKS = ['paragraph', 'heading', 'list', 'list-item', 'image', 'link']
@@ -54,6 +57,8 @@ export const useEditorStore = defineStore('editor', () => {
 	const pageKind = ref<PageKind>('page')
 	/** Post hero image (media id), part of the content like the title; not in the undo history. */
 	const pageHeroMediaId = ref<string | null>(null)
+	/** Post text between hero and blocks (null = none), the default language's; not in the block undo history. */
+	const pageRichText = ref<RichTextNode | null>(null)
 	/** Instance page field values (`pageFields`), filled ones only; content, not in the undo history. */
 	const pageFields = ref<Record<string, string>>({})
 	const loading = ref(false)
@@ -91,6 +96,7 @@ export const useEditorStore = defineStore('editor', () => {
 			blocks.value,
 			pageHeroMediaId.value,
 			pageFields.value,
+			pageRichText.value,
 		])
 	}
 	const savedContent = ref('')
@@ -98,12 +104,20 @@ export const useEditorStore = defineStore('editor', () => {
 	let savedTranslations = '{}'
 	const isDirty = computed(() => !!pageId.value && contentJson() !== savedContent.value)
 
+	/** The page's own translatable texts in the default language (the rich text as its JSON): core/translatable.ts. */
+	const pageText = computed(() => ({
+		title: pageTitle.value,
+		metaTitle: pageMetaTitle.value,
+		metaDescription: pageMetaDescription.value,
+		richText: richTextSource(pageRichText.value),
+	}))
+
 	const otherCodes = LANGUAGES.filter((l) => l.code !== DEFAULT_LANGUAGE.code).map((l) => l.code)
 	/** Missing + outdated fields per non-default language code (header select + Page tab; one tree walk per change). */
 	const translationStatus = computed(() =>
 		translationCounts(
 			blocks.value,
-			{ title: pageTitle.value, metaTitle: pageMetaTitle.value, metaDescription: pageMetaDescription.value },
+			pageText.value,
 			pageTranslations.value,
 			otherCodes,
 		),
@@ -134,7 +148,11 @@ export const useEditorStore = defineStore('editor', () => {
 		const undone = history.value[historyIndex.value]!
 		historyIndex.value--
 		blocks.value = cloneBlocks(history.value[historyIndex.value]!.blocks)
-		if (undone.page) pageTranslations.value = JSON.parse(JSON.stringify(undone.page.before))
+		if (undone.page) {
+			// what was edited since the step (a whole rich text) comes back with redo, and the other way round
+			undone.page.after = pageTranslations.value
+			pageTranslations.value = JSON.parse(JSON.stringify(undone.page.before))
+		}
 	}
 
 	function redo(): void {
@@ -142,7 +160,10 @@ export const useEditorStore = defineStore('editor', () => {
 		historyIndex.value++
 		const redone = history.value[historyIndex.value]!
 		blocks.value = cloneBlocks(redone.blocks)
-		if (redone.page) pageTranslations.value = JSON.parse(JSON.stringify(redone.page.after))
+		if (redone.page) {
+			redone.page.before = pageTranslations.value
+			pageTranslations.value = JSON.parse(JSON.stringify(redone.page.after))
+		}
 	}
 
 	function findBlockRecursive(
@@ -274,12 +295,16 @@ export const useEditorStore = defineStore('editor', () => {
 
 	/**
 	 * Machine-translated text into language `code` as **one** undo step and one change: block attributes by
-	 * (blockId, key), page title/meta (`blockId` null; restored by undo/redo of this step only).
+	 * (blockId, key), page title/meta and rich text (`blockId` null; restored by undo/redo of this step only).
 	 */
-	function applyTranslations(code: string, entries: { blockId: string | null; key: string; text: string }[]): void {
-		const page: Partial<Pick<PageTextTranslation, PageField>> = {}
+	function applyTranslations(
+		code: string,
+		entries: { blockId: string | null; key: string; text: string | RichTextNode }[],
+	): void {
+		const page: PageTextPatch = {}
 		for (const { blockId, key, text } of entries) {
-			if (blockId === null) page[key as PageField] = text
+			if (typeof text !== 'string') page.richText = text
+			else if (blockId === null) page[key as PageField] = text
 			else {
 				const block = findBlockById(blockId)
 				if (block) setTranslation(block, code, { [key]: text })
@@ -290,17 +315,24 @@ export const useEditorStore = defineStore('editor', () => {
 		trackChange(before === pageTranslations.value ? undefined : { before, after: pageTranslations.value })
 	}
 
-	/** Title/meta of a non-default language (working copy, saved with the page; empty = untranslated). */
-	function setPageText(code: string, patch: Partial<Pick<PageTextTranslation, PageField>>): void {
+	/** Title/meta/rich text of a non-default language (working copy, saved with the page; empty = untranslated). */
+	function setPageText(code: string, patch: PageTextPatch): void {
 		const current = pageTranslations.value[code] ?? { title: '', metaTitle: '', metaDescription: '' }
-		const { sources: currentSources, ...text } = { ...current, ...patch }
-		const defaults = { title: pageTitle.value, metaTitle: pageMetaTitle.value, metaDescription: pageMetaDescription.value }
-		const sources = { title: '', metaTitle: '', metaDescription: '', ...currentSources }
+		const { sources: currentSources, richText, ...text } = { ...current, ...patch }
+		const { richText: richTextHash, ...sources } = { title: '', metaTitle: '', metaDescription: '', ...currentSources }
 		// what each written field was translated from (outdated check); none next to an empty one
-		for (const key of Object.keys(patch) as PageField[]) sources[key] = text[key] ? sourceHash(defaults[key]) : ''
+		for (const key of ['title', 'metaTitle', 'metaDescription'] as const)
+			if (key in patch) sources[key] = text[key] ? sourceHash(pageText.value[key]) : ''
+		const hash = 'richText' in patch ? sourceHash(pageText.value.richText) : richTextHash
+		const recorded = { ...sources, ...(richText && hash && { richText: hash }) }
 		const rest = { ...pageTranslations.value }
-		if (text.title || text.metaTitle || text.metaDescription)
-			rest[code] = sources.title || sources.metaTitle || sources.metaDescription ? { ...text, sources } : text
+		// key order = the API's: undone edits compare equal to the saved copy
+		if (text.title || text.metaTitle || text.metaDescription || richText)
+			rest[code] = {
+				...text,
+				...(Object.values(recorded).some(Boolean) && { sources: recorded }),
+				...(richText && { richText }),
+			}
 		else delete rest[code]
 		pageTranslations.value = rest
 	}
@@ -375,6 +407,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageTags.value = page.tags
 		pageKind.value = page.kind ?? 'page'
 		pageHeroMediaId.value = page.heroMediaId || null
+		pageRichText.value = cleanRichText(page.richText)
 		pageFields.value = { ...page.fields }
 		blocks.value = page.blocks
 		selectedBlockId.value = null
@@ -438,6 +471,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageTags.value = []
 		pageKind.value = 'page'
 		pageHeroMediaId.value = null
+		pageRichText.value = null
 		pageFields.value = {}
 		blocks.value = []
 		selectedBlockId.value = null
@@ -456,6 +490,14 @@ export const useEditorStore = defineStore('editor', () => {
 	/** Post hero (null removes it): a content change like typing, counted towards autosave. */
 	function setHeroMedia(id: string | null): void {
 		pageHeroMediaId.value = id
+		changeCount.value++
+		if (changeCount.value >= autosaveThreshold.value && pageId.value) void savePage()
+	}
+
+	/** Post text in the edited language (null removes it): a content change like the hero, counted towards autosave. */
+	function setRichText(doc: RichTextNode | null): void {
+		if (editLang.value === DEFAULT_LANGUAGE.code) pageRichText.value = doc
+		else setPageText(editLang.value, { richText: doc })
 		changeCount.value++
 		if (changeCount.value >= autosaveThreshold.value && pageId.value) void savePage()
 	}
@@ -498,7 +540,10 @@ export const useEditorStore = defineStore('editor', () => {
 						blocks: pruneTranslations(cloneBlocks(blocks.value)),
 						...(translations !== savedTranslations && { translations: JSON.parse(translations) }),
 						// "" removes it
-						...(pageKind.value === 'post' && { heroMediaId: pageHeroMediaId.value ?? '' }),
+						...(pageKind.value === 'post' && {
+							heroMediaId: pageHeroMediaId.value ?? '',
+							richText: pageRichText.value ?? EMPTY_RICH_TEXT,
+						}),
 						fields: pageFields.value,
 					}
 					const { data: page } = await putApiPagesById({ path: { id }, body: content })
@@ -614,10 +659,13 @@ export const useEditorStore = defineStore('editor', () => {
 		pageEditable,
 		pageKind,
 		pageHeroMediaId,
+		pageRichText,
+		pageText,
 		pageFields,
 		setPageField,
 		offers,
 		setHeroMedia,
+		setRichText,
 		pageTags,
 		loading,
 		selectedBlockId,
