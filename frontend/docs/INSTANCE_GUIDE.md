@@ -328,13 +328,19 @@ Owners set a meta title and description per page (editor → Page → Search & s
 "{meta title} - {firm name}", just the firm name without a meta title. Description: meta description, else the first
 paragraph. Link-preview image: the page's first image, else the share image from Configuration.
 
+## Sitemap and robots.txt
+
+Every site has `/sitemap.xml` (all published pages and posts, every language, last publish date) and `/robots.txt` (keeps
+`/admin` out, names the sitemap). Their URLs use `APP_BASE_URL`, so set it to the public origin. To replace one, put your
+own `robots.txt` or `sitemap.xml` into the app's `public/`. The Vite dev server doesn't serve them.
+
 ## Running and deploying
 
 - Dev: the API stack in Docker (postgres, seaweedfs, `cms-api` with your `cms.config.json` mounted at
   `/app/cms.config.json`) + `vite` (dev server renders public pages itself; `/api` proxied to `VITE_API_BASE_URL`).
 - Images (see the starter's Dockerfile): **frontend** (nginx with `node_modules/@trainpaths/cms/nginx.conf` + your
   `dist/`; it sends `/`, single-segment paths, `/user/*` and their language-prefixed forms (`/de/about`) to the API's
-  HTML endpoint: keep that in a custom config, and take the package's new `nginx.conf` when you upgrade), **renderer** (Node: `server/render-server.js` + `template.js` from the package, `dist/public.html`,
+  HTML endpoint, `/robots.txt` + `/sitemap.xml` to its sitemap endpoints: keep that in a custom config, and take the package's new `nginx.conf` when you upgrade), **renderer** (Node: `server/render-server.js` + `template.js` from the package, `dist/public.html`,
   `dist-ssr/`; run from that directory), **api** (`FROM ghcr.io/trainpaths/cms-api:<version>` +
   `COPY cms.config.json /app/`).
 - Environment: the CMS repo's `.env.example` lists every variable (DB, JWT key, S3 keys, SMTP, first admin).

@@ -68,6 +68,16 @@ test.describe('Server-rendered public pages', () => {
 		expect(problems).toEqual([])
 	})
 
+	test('robots.txt and sitemap.xml', async ({ request }) => {
+		const robots = await request.get('/robots.txt')
+		expect(robots.headers()['content-type']).toContain('text/plain')
+		expect(await robots.text()).toMatch(/^Sitemap: http.+\/sitemap\.xml$/m)
+
+		const sitemap = await request.get('/sitemap.xml')
+		expect(sitemap.headers()['content-type']).toContain('application/xml')
+		expect(await sitemap.text()).toMatch(/<loc>http[^<]+\/privacy-policy<\/loc>/)
+	})
+
 	test('app routes still get the admin SPA', async ({ page }) => {
 		await page.goto('/admin/login')
 		await expect(page.getByRole('heading', { name: 'Admin Login' })).toBeVisible()

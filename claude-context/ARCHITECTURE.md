@@ -341,6 +341,9 @@ staff save ─► API IRenderQueue ─► RenderWorker ─POST /render─► ren
   slug, unknown `user/*`, screens with public auth off), 301 `/home` → `/`, or `X-Accel-Redirect` to `/index.html`
   (other reserved slug → admin SPA) / `/public.html` (no fresh HTML). Admin-SPA links to `home`/`public-page` are full
   page loads; so are public-app links into `/admin`.
+- **Crawlers:** `/robots.txt` + `/sitemap.xml` come from the API (`SitemapController`, a query per request: crawlers
+  are rare), a file of the same name in the site's `public/` wins (nginx `try_files`). `lastmod` is `PublishedAt`, not
+  `UpdatedAt`: saving a draft changes nothing public. Before, both got the admin SPA with status 200.
 - **Language routing** (localized site only): `/de` = German home, `/de/about`, `/de/user/profile`; the default
   language's prefix 301s to the unprefixed path (`/en/about` → `/about`), an unknown prefix is a 404, `/de/admin` 301s
   to `/admin`, `/de/home` to `/de`. An unprefixed page/screen/home path with a `cms_lang` cookie naming another
