@@ -52,7 +52,7 @@ function snapshot(): string {
 		groups: Object.fromEntries(
 			Object.entries(groups.value).map(([k, entries]) => [
 				k,
-				entries.map((e) => ({ ...e, key: trim(e.key), value: trim(e.value) })),
+				entries.map((e) => ({ ...e, key: trim(e.key), value: trim(e.value), title: trim(e.title ?? '') || null })),
 			]),
 		),
 		logo: logo.value?.id ?? null,
@@ -66,12 +66,13 @@ function apply(config: SiteConfig) {
 	groups.value = Object.fromEntries(
 		Object.entries(config.groups).map(([k, entries]) => [
 			k,
-			entries.map(({ id, key, type, value, address }) => ({
+			entries.map(({ id, key, type, value, address, title }) => ({
 				id,
 				key,
 				type,
 				value,
 				address: address ? { ...address } : null,
+				title: title ?? null,
 			})),
 		]),
 	)
@@ -121,10 +122,11 @@ const valid = computed(
 		Object.values(entryErrors.value).every((errors) => errors.every((e) => !e)),
 )
 
-const presetOf = (group: ConfigGroupDef, key: string) => group.presets.find((p) => p.key === key)
 const entriesOf = (group: ConfigGroupDef) => groups.value[group.key] ?? []
 const unusedPresets = (group: ConfigGroupDef) =>
 	group.presets.filter((p) => !entriesOf(group).some((e) => e.key === p.key))
+const usedKeys = (group: ConfigGroupDef, except: ConfigEntryValue) =>
+	entriesOf(group).filter((e) => e !== except).map((e) => e.key)
 const full = (group: ConfigGroupDef) => entriesOf(group).length >= CONFIG_MAX_ENTRIES
 
 function addPreset(group: ConfigGroupDef, preset: ConfigPresetDef) {
@@ -134,11 +136,12 @@ function addPreset(group: ConfigGroupDef, preset: ConfigPresetDef) {
 		type: preset.type,
 		value: '',
 		address: preset.type === 'address' ? emptyAddress() : null,
+		title: null,
 	})
 }
 
 function addCustom(group: ConfigGroupDef) {
-	entriesOf(group).push({ id: nanoid(10), key: '', type: 'text', value: '', address: null })
+	entriesOf(group).push({ id: nanoid(10), key: '', type: 'text', value: '', address: null, title: null })
 }
 
 function move(group: ConfigGroupDef, index: number, delta: number) {
@@ -275,8 +278,8 @@ onBeforeRouteLeave(() => unsaved.confirmLeave())
 						v-for="(entry, index) in entriesOf(group)"
 						:key="entry.id"
 						:model-value="entry"
-						:group="group.key"
-						:preset="presetOf(group, entry.key)"
+						:group="group"
+						:used-keys="usedKeys(group, entry)"
 						:required="group.required.includes(entry.key)"
 						:error="entryErrors[group.key]?.[index] ?? ''"
 						:first="index === 0"

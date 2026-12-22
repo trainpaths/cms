@@ -4,6 +4,7 @@ import type { SiteConfig } from '../lib/web-editor'
 import type { TemplatePage } from '../public/templates'
 import { filledEntries, firmName as firmNameOf } from '../lib/siteConfig'
 import SiteConfigEntry from './SiteConfigEntry.vue'
+import SocialIcon from './SocialIcon.vue'
 import { useConfigLabels } from '../i18n/siteConfigLabels'
 import { IS_LOCALIZED } from '../i18n/languages'
 import LanguageDropdown from './LanguageDropdown.vue'
@@ -11,7 +12,7 @@ import LanguageDropdown from './LanguageDropdown.vue'
 /**
  * Public site footer (default; instances override it to place their own groups): the owner's logo, firm name and
  * filled contact entries (address as lines, mailto/tel/link by type), then the published footer pages (instance config
- * `"footer": true`), the filled socials (core group) and, on a localized site, the language switch. Nothing is
+ * `"footer": true`), the filled socials (core group: icon + title) and, on a localized site, the language switch. Nothing is
  * rendered when all of these are empty.
  */
 // `page`: the page shown (null on not-found / customer screens), for overrides that vary by page (`page.fields`)
@@ -99,9 +100,10 @@ const visible = computed(() => hasContent.value || bottomRow.value)
 					:href="social.value"
 					target="_blank"
 					rel="noopener noreferrer"
-					class="text-gray-500 no-underline hover:text-gray-800 hover:underline"
+					class="inline-flex items-center gap-6 text-gray-500 no-underline hover:text-gray-800 hover:underline"
 					data-testid="site-footer-social"
 				>
+					<SocialIcon :name="social.key" />
 					{{ labels.entry('socials', social.key, social.label) }}
 				</a>
 			</nav>
