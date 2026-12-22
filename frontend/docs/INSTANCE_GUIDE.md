@@ -158,14 +158,19 @@ const props = defineProps<TemplateProps>()
 ## Posts
 
 A **post** is a page of kind `post` (admin → Posts, "+ New Post"): same slugs and URL (`/{slug}`), draft/publish,
-translations and tags as a page, but a **fixed layout**: hero image, title, publish date, tags, then its text (the
+translations and tags as a page, but a **fixed layout**: hero image, title, publish date, tags, its rich
+text (one continuous text with headings, bold, italic, underline, links, alignment and dividers), then its blocks (the
 editor offers only paragraph, heading, list, image and link blocks in a post). **Tags are the categories** post lists
 filter by.
-- Public layout: `PostContent.vue` (props `page`: `title`, `blocks`, `media`, `heroMediaId`, `tags`, `publishedAt`;
-  slots `before`/`after`), picked by `PageView` for posts. Override it for the site's own post look (stable). A post
-  with a `template` in the config renders with the template instead.
+- Public layout: `PostContent.vue` (props `page`: `title`, `blocks`, `media`, `heroMediaId`, `richText`, `tags`,
+  `publishedAt`; slots `before`/`after`), picked by `PageView` for posts. Override it for the site's own post look
+  (stable). A post with a `template` in the config renders with the template instead.
+- **Rich text**: `page.richText` is a typed document (or null), already in the visitor's language. An override or
+  template that builds the post itself renders it with `<RichTextView :doc="page.richText" />` (from
+  `@trainpaths/cms/site`; nothing for null), usually above `ViewBlockList`: **without it the text doesn't show**. "Heading
+  1-3" are `h2`-`h4`. Its look: class `rich-text` (`@layer components`, so rules in the site's `style.css` win).
 - Post lists: every published post reaches the public app with the page state (`posts`, newest first: `title`,
-  `slug`, `hero` (`{ id, url, alt }` or null), `description` (meta description, else the first paragraph), `tags`,
+  `slug`, `hero` (`{ id, url, alt }` or null), `description` (meta description, else the first paragraph of the rich text, then of the blocks), `tags`,
   `publishedAt`), so lists are server-rendered without a request. Read them reactively with
   `usePublicPostsStore().posts`, select with `filterPosts(posts, { tags, limit })` (tags: any of, normalized;
   `parseTags('news, events')` for a text setting), dates with `postDate(publishedAt, tag)` (UTC: server and browser

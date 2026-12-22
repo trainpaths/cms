@@ -12,7 +12,7 @@ import { createPublicRouter } from './router'
 import { usePublicPageStore } from './store'
 import { createPinia } from 'pinia'
 import { createMemoryHistory } from 'vue-router'
-import type { BlockInstance } from '../lib/web-editor'
+import type { BlockInstance, RichTextNode } from '../lib/web-editor'
 import { localeBase, localeHref, localePath, stripLocale } from './locale'
 import { safeRedirect } from './redirect'
 
@@ -402,6 +402,61 @@ describe('posts', () => {
 		expect(html).toContain('March 1, 2026')
 		expect(html).toContain('>news</li>')
 		expect(html).toContain('We build things.')
+	})
+
+	const richText: RichTextNode = {
+		type: 'doc',
+		content: [
+			{ type: 'heading', attrs: { level: 2, textAlign: 'center' }, content: [{ type: 'text', text: 'One' }] },
+			{ type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'Two' }] },
+			{ type: 'heading', attrs: { level: 4 }, content: [{ type: 'text', text: 'Three' }] },
+			{
+				type: 'paragraph',
+				attrs: { textAlign: 'right' },
+				content: [
+					{ type: 'text', text: 'Read <b> ' },
+					{ type: 'text', text: 'all', marks: [{ type: 'bold' }, { type: 'italic' }, { type: 'underline' }] },
+					{ type: 'hardBreak' },
+					{ type: 'text', text: 'about ', marks: [{ type: 'link', attrs: { href: '/about' } }] },
+					{ type: 'text', text: 'us', marks: [{ type: 'link', attrs: { href: '/about' } }, { type: 'bold' }] },
+				],
+			},
+			{ type: 'horizontalRule' },
+			{
+				type: 'paragraph',
+				content: [
+					{ type: 'text', text: 'Out', marks: [{ type: 'link', attrs: { href: 'https://x.test/a' } }] },
+					{ type: 'text', text: 'Mail', marks: [{ type: 'link', attrs: { href: 'mailto:a@x.test' } }] },
+				],
+			},
+		],
+	}
+	const richPost = (doc: RichTextNode | null) => ({ ...state().page!, kind: 'post' as const, richText: doc })
+
+	it('renders every node and mark of the rich text, before the blocks', async () => {
+		const { html, head } = await render(state({ page: richPost(richText) }))
+		expect(html).toContain('<h2 class="text-center">One</h2><h3>Two</h3><h4>Three</h4>')
+		expect(html).toContain('<p class="text-right">Read &lt;b&gt; <strong><em><u>all</u></em></strong><br>')
+		// one link around differently formatted words
+		expect(html).toContain('<a href="/about">about <strong>us</strong></a></p><hr>')
+		expect(html).toContain('<a href="https://x.test/a" target="_blank" rel="noopener noreferrer">Out</a>')
+		expect(html).toContain('<a href="mailto:a@x.test">Mail</a>')
+		expect(html.indexOf('data-testid="rich-text"')).toBeLessThan(html.indexOf('We build things.'))
+		expect(head).toContain('<meta name="description" content="Read &lt;b&gt; all about us">')
+	})
+
+	it('rich text links to site paths follow the page language', async () => {
+		const { html } = await render(state({ page: richPost(richText), lang: 'de' }))
+		expect(html).toContain('<a href="/de/about">about')
+		expect(html).toContain('<a href="https://x.test/a"')
+	})
+
+	it('renders no rich text element without a document, and nothing for unknown nodes', async () => {
+		for (const doc of [null, { type: 'doc' as const, content: [] }])
+			expect((await render(state({ page: richPost(doc) }))).html).not.toContain('rich-text')
+		const unknown = { type: 'image', text: 'secret' } as unknown as RichTextNode
+		const { html } = await render(state({ page: richPost({ type: 'doc', content: [unknown] }) }))
+		expect(html).not.toContain('<image')
 	})
 
 	it('posts block lists the published posts filtered by tags and limit', async () => {

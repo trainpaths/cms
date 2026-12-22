@@ -56,6 +56,19 @@ describe('localizeBlocks / localizeText (mirror of PageService.Localize)', () =>
 		})
 		expect(localizeText(page, translations, 'en', 'en').title).toBe('About')
 	})
+
+	it('rich text: the translated document, else the default', () => {
+		const doc = (text: string) => ({
+			type: 'doc' as const,
+			content: [{ type: 'paragraph' as const, content: [{ type: 'text' as const, text }] }],
+		})
+		const page = { title: 'About', metaTitle: '', metaDescription: '', richText: doc('Hello') }
+		const text = { title: '', metaTitle: '', metaDescription: '' }
+		const translations = { de: { ...text, richText: doc('Hallo') }, fr: { ...text, title: 'À propos' } }
+		expect(localizeText(page, translations, 'de', 'en').richText).toEqual(doc('Hallo'))
+		expect(localizeText(page, translations, 'fr', 'en').richText).toEqual(doc('Hello'))
+		expect(localizeText(page, translations, 'en', 'en').richText).toEqual(doc('Hello'))
+	})
 })
 
 describe('textFields', () => {
