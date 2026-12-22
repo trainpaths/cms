@@ -80,6 +80,8 @@ function downloadJson() {
 			tags: store.pageTags,
 			blocks: store.blocks,
 			fields: store.pageFields,
+			kind: store.pageKind,
+			heroMediaId: store.pageHeroMediaId,
 		}),
 		pageExportFileName(store.pageSlug),
 	)
