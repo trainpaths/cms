@@ -6,7 +6,20 @@ import { errorMessage } from '../../../api-error'
 import { useEditorStore } from '../../../stores/editor'
 import { useInstanceStore } from '../../../stores/instance'
 import { DEFAULT_LANGUAGE } from '../../../i18n/languages'
-import { blockFieldState, pageFieldState, textFields, type PageText } from '../core/translatable'
+import { blockFieldState, pageFieldState, textFields, type PageText, type TextField } from '../core/translatable'
+import type { RichTextNode } from '../core/types'
+
+const isRichText = (field: TextField) => field.blockId === null && field.key === 'richText'
+
+async function translateTexts(target: string, texts: string[], format: 'text' | 'html'): Promise<string[]> {
+	return texts.length ? (await postApiTranslate({ body: { target, texts, ...(format === 'html' && { format }) } })).data.texts : []
+}
+
+/** Paragraph by paragraph as HTML (bold and links stay on their words), read back through the editor's schema. */
+async function translateRichText(target: string, doc: RichTextNode): Promise<RichTextNode | null> {
+	const { fromHtmlParts, toHtmlParts } = await import('../editor/richText/html')
+	return fromHtmlParts(doc, await translateTexts(target, toHtmlParts(doc), 'html'))
+}
 
 // one request at a time across the editor (header hint + Page tab)
 const running = ref(false)
@@ -34,28 +47,32 @@ export function useMachineTranslation() {
 			const block = store.findBlockById(blockId)
 			return !!block && blockFieldState(block, key, code) !== 'ok'
 		}
-		const page = { title: store.pageTitle, metaTitle: store.pageMetaTitle, metaDescription: store.pageMetaDescription }
-		return pageFieldState(page, store.pageTranslations, key as keyof PageText, code) !== 'ok'
+		return pageFieldState(store.pageText, store.pageTranslations, key as keyof PageText, code) !== 'ok'
 	}
 
 	async function run(missingOnly: boolean): Promise<void> {
 		if (running.value || !available.value) return
 		const code = store.editLang
 		const pageId = store.pageId
-		const page = { title: store.pageTitle, metaTitle: store.pageMetaTitle, metaDescription: store.pageMetaDescription }
-		const fields = textFields(store.blocks, page, store.pageTranslations, missingOnly ? code : undefined, true)
+		const fields = textFields(store.blocks, store.pageText, store.pageTranslations, missingOnly ? code : undefined, true)
 		if (!fields.length) {
 			toast({ message: t('editor.deepl.nothing'), type: 'info' })
 			return
 		}
 		running.value = true
 		try {
-			const { data } = await postApiTranslate({ body: { target: code, texts: fields.map((f) => f.source) } })
+			const plain = fields.filter((f) => !isRichText(f))
+			const doc = fields.some(isRichText) ? store.pageRichText : null
+			const [texts, richText] = await Promise.all([
+				translateTexts(code, plain.map((f) => f.source), 'text'),
+				doc && translateRichText(code, doc),
+			])
 			// the owner may have switched language or page meanwhile: apply only to the one it was asked for
 			if (store.editLang !== code || store.pageId !== pageId) return
-			const entries = fields
-				.map((field, i) => ({ blockId: field.blockId, key: field.key, text: data.texts[i] ?? '' }))
-				.filter((entry) => !missingOnly || stillMissing(code, entry.blockId, entry.key))
+			const entries = [
+				...plain.map((field, i) => ({ blockId: field.blockId, key: field.key, text: texts[i] ?? '' })),
+				...(richText ? [{ blockId: null, key: 'richText', text: richText }] : []),
+			].filter((entry) => !missingOnly || stillMissing(code, entry.blockId, entry.key))
 			store.applyTranslations(code, entries)
 			toast({ message: t('editor.deepl.done', entries.length), type: 'success' })
 		} catch (err: unknown) {

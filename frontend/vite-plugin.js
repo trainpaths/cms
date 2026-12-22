@@ -10,6 +10,14 @@ import { readSiteLanguages, setHtmlLang } from './server/site-lang.js'
 import { injectThemeStyle, readThemeColors, themeStyle } from './server/theme.js'
 
 const PKG = '@trainpaths/cms'
+const TIPTAP = [
+	'@tiptap/core',
+	'@tiptap/extension-link',
+	'@tiptap/extension-text-align',
+	'@tiptap/extensions',
+	'@tiptap/pm/model',
+	'@tiptap/starter-kit',
+]
 // real path of the installed package (pnpm symlinks resolve to it, like Vite's importers)
 const pkgDir = fileURLToPath(new URL('.', import.meta.url))
 const pkgPublic = join(pkgDir, 'public')
@@ -66,7 +74,12 @@ export function cms({ apiTarget } = {}) {
 				},
 				resolve: { dedupe: ['vue', 'vue-router', 'pinia'] },
 				// raw .vue/.ts source: the dep pre-bundler can't compile it, Vite's own pipeline does
-				optimizeDeps: { exclude: [PKG] },
+				optimizeDeps: {
+					exclude: [PKG],
+					// only a lazy chunk imports these (rich text of posts): found late, the dev server would reload the
+					// editor when a post is opened
+					include: TIPTAP.map((dep) => `${PKG} > ${dep}`),
+				},
 				build: {
 					rollupOptions: {
 						input: { main: resolve(root, 'index.html'), public: resolve(root, 'public.html') },

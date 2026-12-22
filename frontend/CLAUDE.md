@@ -41,7 +41,8 @@ instance owns `index.html`, `public.html`, `vite.config.ts` (`plugins: [cms()]`)
 externalizes deps; `server/*.js` are JS for the same reason, typed via JSDoc + `checkJs` in `tsconfig.node.json`):
 vue + tailwind + `nbUi({ dir: 'src/overrides/ui' })` + dev SSR (`server/dev-ssr.js`); inputs `index.html` +
 `public.html` of the app root; `ssr.noExternal` (build: all, dev: this package + nb-ui); `/api` proxy to
-`VITE_API_BASE_URL` (app's envDir) or `cms({ apiTarget })`; `resolve.dedupe` vue/router/pinia; package `public/`
+`VITE_API_BASE_URL` (app's envDir) or `cms({ apiTarget })`; `resolve.dedupe` vue/router/pinia; `optimizeDeps.include` of the Tiptap imports
+(`TIPTAP`: only a lazy chunk has them; missing ones make the dev server reload the editor when a post opens); package `public/`
 files (CMS favicon) served/emitted unless the app's publicDir has them; `transformIndexHtml` sets `<html lang>` of both
 HTML files to the default language of `cms.config.json` `site.lang` (`server/site-lang.js`, read per transform so dev
 picks up edits), all language tags → `define` `__CMS_LANGUAGES__` (`src/i18n/languages.ts`; dev server restarts when they
