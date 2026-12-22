@@ -30,7 +30,8 @@ public class JwtTokenService
 		string email,
 		string userType,
 		IEnumerable<string> roles,
-		string? organizationId = null)
+		string? organizationId = null,
+		bool passwordChangeRequired = false)
 	{
 		var now = DateTime.UtcNow;
 		var expires = now.AddMinutes(_o.AccessTokenMinutes);
@@ -45,6 +46,9 @@ public class JwtTokenService
 
 		if (!string.IsNullOrWhiteSpace(organizationId))
 			claims.Add(new Claim(AuthClaims.OrganizationId, organizationId));
+
+		if (passwordChangeRequired)
+			claims.Add(new Claim(AuthClaims.PasswordChangeRequired, "true"));
 
 		claims.AddRange(roles.Select(r => new Claim("role", r)));
 

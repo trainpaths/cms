@@ -26,6 +26,12 @@ public class Staff : IAuthPrincipal
 
 	public bool IsActive { get; set; } = true;
 
+	/// <summary>
+	/// The password was set by a super admin (new account, reset): until the owner changes it, their tokens carry
+	/// <see cref="AuthClaims.PasswordChangeRequired"/> and only reach the session endpoints.
+	/// </summary>
+	public bool MustChangePassword { get; set; }
+
 	public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	public DateTimeOffset? UpdatedAt { get; set; }
 	public DateTimeOffset? LastLoginAt { get; set; }

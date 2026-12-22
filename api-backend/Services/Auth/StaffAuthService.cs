@@ -21,14 +21,18 @@ public class StaffAuthService(
 		Db.Staff.Include(s => s.StaffRoles).ThenInclude(sr => sr.Role);
 
 	protected override UserInfo ToUserInfo(Staff staff) =>
-		new(staff.Id, staff.Email, staff.DisplayName, AuthClaims.StaffUserType, RoleNames(staff), staff.OrganizationId);
+		new(staff.Id, staff.Email, staff.DisplayName, AuthClaims.StaffUserType, RoleNames(staff), staff.OrganizationId,
+			staff.MustChangePassword);
 
 	protected override AccessToken CreateAccessToken(Staff staff) =>
-		Tokens.CreateAccessToken(staff.Id, staff.Email, AuthClaims.StaffUserType, RoleNames(staff), staff.OrganizationId);
+		Tokens.CreateAccessToken(staff.Id, staff.Email, AuthClaims.StaffUserType, RoleNames(staff), staff.OrganizationId,
+			staff.MustChangePassword);
+
+	protected override void OnPasswordChanged(Staff staff) => staff.MustChangePassword = false;
 
 	private static string[] RoleNames(Staff staff) => staff.StaffRoles.Select(sr => sr.Role.Name).ToArray();
 
-	// Called by an admin, so the new account is not signed in.
+	// Called by an admin: the new account is not signed in and must replace the password at its first login.
 	public async Task<UserInfo?> RegisterAsync(StaffRegisterRequest req, CancellationToken ct = default)
 	{
 		var email = NormalizeEmail(req.Email);
@@ -41,9 +45,10 @@ public class StaffAuthService(
 			PasswordHash = Hasher.Hash(req.Password),
 			DisplayName = req.DisplayName,
 			OrganizationId = req.OrganizationId,
+			MustChangePassword = true,
 		};
 
-				var requested = (req.Roles is { Length: > 0 } ? req.Roles : [DefaultRole])
+		var requested = (req.Roles is { Length: > 0 } ? req.Roles : [DefaultRole])
 			.Select(r => r.Trim().ToLowerInvariant())
 			.Distinct()
 			.ToArray();

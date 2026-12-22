@@ -8,9 +8,10 @@ import { Button, Input, Card, Alert, Link, Form } from '@trainpaths/nb-ui'
 /**
  * Password change card (staff: admin `ChangePassword.vue`, customers: `public/screens/UserPassword.vue`). The server
  * revokes every session: `changed` fires a moment after the success message, the parent goes to its login.
+ * `required`: a temporary password must be replaced first: explains it and offers log out instead of the way back.
  */
-defineProps<{ backTo: string }>()
-const emit = defineEmits<{ changed: [] }>()
+const props = defineProps<{ backTo: string; required?: boolean }>()
+const emit = defineEmits<{ changed: []; logout: [] }>()
 
 const authStore = useAuthStore()
 const { t } = useI18n()
@@ -20,6 +21,8 @@ const currentPassword = ref('')
 const newPassword = ref('')
 const confirmPassword = ref('')
 const successMessage = ref('')
+// kept after the change: it clears the session, the prop with it
+const forced = ref(props.required)
 const localError = ref('')
 
 const passwordsMatch = computed(() => newPassword.value === confirmPassword.value)
@@ -61,8 +64,29 @@ async function handleSubmit() {
 	<Card>
 		<div class="flex items-center justify-between mb-24">
 			<h1 class="text-2xl font-bold">{{ $t('account.changePassword') }}</h1>
-			<Link :to="backTo">{{ $t('account.backToProfile') }}</Link>
+			<Button
+				v-if="forced"
+				variant="ghost"
+				text="secondary"
+				@click="emit('logout')"
+			>
+				{{ $t('common.logOut') }}
+			</Button>
+			<Link
+				v-else
+				:to="backTo"
+				>{{ $t('account.backToProfile') }}</Link
+			>
 		</div>
+
+		<Alert
+			v-if="forced && !successMessage"
+			type="info"
+			class="mb-16"
+			data-testid="password-change-required"
+		>
+			{{ $t('account.temporaryPassword') }}
+		</Alert>
 
 		<Alert
 			v-if="successMessage"

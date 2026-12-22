@@ -16,7 +16,7 @@ public class CustomerAuthService(
 	protected override UserType Type => UserType.Customer;
 
 	protected override UserInfo ToUserInfo(Customer customer) =>
-		new(customer.Id, customer.Email, customer.DisplayName, AuthClaims.CustomerUserType, [], null);
+		new(customer.Id, customer.Email, customer.DisplayName, AuthClaims.CustomerUserType, [], null, MustChangePassword: false);
 
 	protected override AccessToken CreateAccessToken(Customer customer) =>
 		Tokens.CreateAccessToken(customer.Id, customer.Email, AuthClaims.CustomerUserType, roles: []);

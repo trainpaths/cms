@@ -86,12 +86,20 @@ test('staff without super admin role see no Backups tab or dashboard card', asyn
 	})
 	const { accessToken } = await login.json()
 	const email = `e2e-editor-${crypto.randomUUID().slice(0, 8)}@test.local`
+	const temporary = 'e2e-temporary-password'
 	const password = 'e2e-editor-password'
 	const created = await request.post('/api/auth/staff/register', {
 		headers: { Authorization: `Bearer ${accessToken}` },
-		data: { email, password, displayName: 'E2E Editor', roles: ['staff'] },
+		data: { email, password: temporary, displayName: 'E2E Editor', roles: ['staff'] },
 	})
 	expect(created.ok()).toBeTruthy()
+	// the first password is temporary and opens nothing but its change
+	const first = await (await request.post('/api/auth/staff/login', { data: { email, password: temporary } })).json()
+	const changed = await request.post('/api/auth/staff/change-password', {
+		headers: { Authorization: `Bearer ${first.accessToken}` },
+		data: { currentPassword: temporary, newPassword: password },
+	})
+	expect(changed.ok()).toBeTruthy()
 
 	await page.goto('/admin/login')
 	await page.getByPlaceholder('Email').fill(email)

@@ -15,6 +15,7 @@ using api_backend.Services.Rendering;
 using api_backend.Services.Translation;
 using api_backend.Services.Site;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -127,11 +128,16 @@ builder.Services.AddAuthorization(options =>
 {
 	options.AddPolicy(AuthPolicies.CustomerOnly, p =>
 		p.RequireClaim(AuthClaims.UserType, AuthClaims.CustomerUserType));
-	options.AddPolicy(AuthPolicies.StaffOnly, p =>
+	options.AddPolicy(AuthPolicies.StaffSession, p =>
 		p.RequireClaim(AuthClaims.UserType, AuthClaims.StaffUserType));
+	options.AddPolicy(AuthPolicies.StaffOnly, p => RequireStaff(p));
 	options.AddPolicy(AuthPolicies.SuperAdmin, p =>
+		RequireStaff(p).RequireRole(StaffBootstrapper.SuperAdminRole));
+
+	// a temporary password opens nothing but the password change
+	static AuthorizationPolicyBuilder RequireStaff(AuthorizationPolicyBuilder p) =>
 		p.RequireClaim(AuthClaims.UserType, AuthClaims.StaffUserType)
-		 .RequireRole(StaffBootstrapper.SuperAdminRole));
+		 .RequireAssertion(c => !c.User.HasClaim(claim => claim.Type == AuthClaims.PasswordChangeRequired));
 });
 
 // services

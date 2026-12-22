@@ -98,6 +98,7 @@
 		"roles": "Ruoli",
 		"organization": "Organizzazione",
 		"changePassword": "Cambia password",
+		"temporaryPassword": "Hai effettuato l’accesso con una password temporanea. Scegli una password personale per continuare.",
 		"backToProfile": "Torna al profilo",
 		"currentPassword": "Password attuale",
 		"newPassword": "Nuova password (min. 8 caratteri)",

@@ -9,6 +9,9 @@ public static class AuthClaims
 	/// <summary>Optional tenant/organisation scope carried for staff users.</summary>
 	public const string OrganizationId = "org_id";
 
+	/// <summary>Present while a staff user still has a temporary password; every staff policy but StaffSession refuses it.</summary>
+	public const string PasswordChangeRequired = "pwd_change";
+
 	public const string CustomerUserType = "customer";
 	public const string StaffUserType = "staff";
 }
@@ -17,6 +20,10 @@ public static class AuthPolicies
 {
 	public const string CustomerOnly = "CustomerOnly";
 	public const string StaffOnly = "StaffOnly";
+
+	/// <summary>Any staff session, also one that must change its temporary password first.</summary>
+	public const string StaffSession = "StaffSession";
+
 	public const string SuperAdmin = "SuperAdmin";
 }
 

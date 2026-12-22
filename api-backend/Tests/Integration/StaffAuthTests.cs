@@ -183,6 +183,40 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 		response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 	}
 
+	[Fact]
+	public async Task TemporaryPassword_OpensOnlyThePasswordChange_UntilItIsReplaced()
+	{
+		var superAdminToken = await CreateSuperAdminAndGetToken();
+		var (temporary, _) = await CreateStaffAndLoginAsync(superAdminToken, "tempstaff", ["super_admin"]);
+		temporary.User.MustChangePassword.Should().BeTrue();
+
+		(await SendAsync(HttpMethod.Get, "/api/pages", temporary.AccessToken)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+		(await SendAsync(HttpMethod.Get, "/api/backups", temporary.AccessToken)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+		(await SendAsync(HttpMethod.Get, $"{Base}/me", temporary.AccessToken)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+		var same = await SendAsync(HttpMethod.Post, $"{Base}/change-password", temporary.AccessToken,
+			new ChangePasswordRequest("password123", "password123"));
+		same.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+		var change = await SendAsync(HttpMethod.Post, $"{Base}/change-password", temporary.AccessToken,
+			new ChangePasswordRequest("password123", "my-own-password"));
+		change.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+		var login = await _client.PostAsJsonAsync(
+			$"{Base}/login", new LoginRequest(temporary.User.Email, "my-own-password"), Ct);
+		var own = (await login.Content.ReadFromJsonAsync<AuthResponse>(Ct))!;
+		own.User.MustChangePassword.Should().BeFalse();
+		(await SendAsync(HttpMethod.Get, "/api/pages", own.AccessToken)).StatusCode.Should().Be(HttpStatusCode.OK);
+	}
+
+	private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, string token, object? body = null)
+	{
+		using var request = new HttpRequestMessage(method, url);
+		request.Headers.Authorization = new("Bearer", token);
+		if (body is not null) request.Content = JsonContent.Create(body);
+		return await _client.SendAsync(request, Ct);
+	}
+
 	private async Task<HttpResponseMessage> RegisterStaffAsync(string bearerToken, StaffRegisterRequest request)
 	{
 		using var httpRequest = new HttpRequestMessage(HttpMethod.Post, $"{Base}/register");
