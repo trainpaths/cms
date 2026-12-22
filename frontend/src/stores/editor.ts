@@ -46,8 +46,7 @@ export const useEditorStore = defineStore('editor', () => {
 	const pageTranslations = ref<Record<string, PageTextTranslation>>({})
 	/** Language the editor edits: the default edits `attributes`/title/meta, another code its translations. */
 	const editLang = ref(DEFAULT_LANGUAGE.code)
-	// from the instance config (cms.config.json): template-rendered / fixed slug + undeletable / blocks writable
-	const pageTemplate = ref<string | null>(null)
+	// from the instance config (cms.config.json): fixed slug + undeletable / opens in the editor at all (PageEditor.vue)
 	const pageLocked = ref(false)
 	const pageEditable = ref(true)
 	const pageTags = ref<string[]>([])
@@ -371,7 +370,6 @@ export const useEditorStore = defineStore('editor', () => {
 		pageTranslations.value = page.translations
 		savedTranslations = JSON.stringify(page.translations)
 		editLang.value = DEFAULT_LANGUAGE.code
-		pageTemplate.value = page.template ?? null
 		pageLocked.value = page.locked
 		pageEditable.value = page.editable
 		pageTags.value = page.tags
@@ -435,7 +433,6 @@ export const useEditorStore = defineStore('editor', () => {
 		pageTranslations.value = {}
 		savedTranslations = '{}'
 		editLang.value = DEFAULT_LANGUAGE.code
-		pageTemplate.value = null
 		pageLocked.value = false
 		pageEditable.value = true
 		pageTags.value = []
@@ -497,9 +494,8 @@ export const useEditorStore = defineStore('editor', () => {
 						title: pageTitle.value,
 						metaTitle: pageMetaTitle.value,
 						metaDescription: pageMetaDescription.value,
-						// non-editable (template-only) pages reject block writes
 						// stale translations would still show publicly (core/translatable.ts)
-						...(pageEditable.value && { blocks: pruneTranslations(cloneBlocks(blocks.value)) }),
+						blocks: pruneTranslations(cloneBlocks(blocks.value)),
 						...(translations !== savedTranslations && { translations: JSON.parse(translations) }),
 						// "" removes it
 						...(pageKind.value === 'post' && { heroMediaId: pageHeroMediaId.value ?? '' }),
@@ -614,7 +610,6 @@ export const useEditorStore = defineStore('editor', () => {
 		pageTranslations,
 		editLang,
 		translationStatus,
-		pageTemplate,
 		pageLocked,
 		pageEditable,
 		pageKind,

@@ -106,11 +106,15 @@ public class InstanceConfigTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		detail.Template.Should().Be("contact");
 		detail.Editable.Should().BeFalse();
 		detail.Locked.Should().BeTrue();
+		var list = await Send(client, HttpMethod.Get, "/api/pages", token).ReadAs<List<PageSummary>>();
+		list.Single(p => p.Slug == "contact").Editable.Should().BeFalse();
+		list.Single(p => p.Slug == "imprint").Editable.Should().BeTrue();
 
 		var blocks = await Send(client, HttpMethod.Put, $"/api/pages/{contact.Id}", token, new JsonObject { ["blocks"] = new JsonArray() });
 		blocks.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-		(await Send(client, HttpMethod.Put, $"/api/pages/{contact.Id}", token, new JsonObject { ["title"] = "Reach us" }))
-			.StatusCode.Should().Be(HttpStatusCode.OK);
+		var rename = await Send(client, HttpMethod.Put, $"/api/pages/{contact.Id}", token, new JsonObject { ["title"] = "Reach us" })
+			.ReadAs<PageSummary>();
+		(rename.Title, rename.Editable).Should().Be(("Reach us", false));
 	}
 
 	[Fact]

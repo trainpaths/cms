@@ -63,5 +63,26 @@ test('template page in the editor: blocks stay editable, slug is fixed', async (
 	await page.getByTestId('page-row').filter({ hasText: '/imprint' }).getByRole('link').first().click()
 	await expect(page.getByTestId('page-slug')).toBeDisabled()
 	await expect(page.locator('textarea').first()).toHaveValue('Responsible for the content of this website:')
-	await expect(page.getByTestId('template-page-notice')).toHaveCount(0)
+})
+
+test('non-editable page: public, linkable in menus, but not in the pages list or the editor', async ({ staffPage: page }) => {
+	await page.goto('/changelog')
+	await expect(page.getByTestId('changelog')).toBeVisible()
+
+	await page.goto('/admin/menus')
+	await page.getByTestId('page-filter-search').fill('changelog')
+	await expect(page.getByTestId('menu-picker-page').filter({ hasText: 'Changelog' })).toBeVisible()
+
+	const list = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/pages' && r.ok())
+	await page.goto('/admin/pages')
+	const pages = (await (await list).json()) as { id: string; slug: string; editable: boolean }[]
+	const changelog = pages.find((p) => p.slug === 'changelog')!
+	expect(changelog.editable).toBe(false)
+	await page.getByTestId('page-filter-search').fill('imprint')
+	await expect(page.getByTestId('page-row').filter({ hasText: '/imprint' })).toBeVisible()
+	await page.getByTestId('page-filter-search').fill('changelog')
+	await expect(page.getByTestId('page-row')).toHaveCount(0)
+
+	await page.goto(`/admin/pages/${changelog.id}`)
+	await expect(page).toHaveURL(/\/admin\/pages$/)
 })

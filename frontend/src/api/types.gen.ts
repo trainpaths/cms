@@ -277,6 +277,7 @@ export type PageSummary = {
     publishedAt?: string | null;
     hasUnpublishedChanges: boolean;
     locked: boolean;
+    editable: boolean;
     kind: PageKind;
 };
 

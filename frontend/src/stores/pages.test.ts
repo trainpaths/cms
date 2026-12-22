@@ -40,6 +40,7 @@ const summary = (patch: Partial<PageSummary> = {}): PageSummary => ({
 	publishedAt: null,
 	hasUnpublishedChanges: false,
 	locked: false,
+	editable: true,
 	kind: 'page',
 	...patch,
 })

@@ -370,7 +370,6 @@
 			"fieldNo": "Nein"
 		},
 		"loading": "Seite wird geladen…",
-		"templateNotice": "Der Inhalt dieser Seite stammt aus der Vorlage {template} der Website. Titel und Einstellungen können Sie trotzdem ändern.",
 		"tabs": {
 			"block": "Block",
 			"page": "Seite",

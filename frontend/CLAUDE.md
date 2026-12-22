@@ -69,7 +69,7 @@ files (outranks the instance's `.site-theme` rules) + `define` `__CMS_THEME_COLO
 - Instance config (`cms.config.json`): only the API reads it at runtime (`site.lang`: `cms()` sets `<html lang>` of
   index.html + public.html + the language list at build time, `server/site-lang.js`, invalid config fails the build); the admin loads `/api/public/instance`
   (`stores/instance.ts`, in `createAdmin()`): `excludedBlocks` (`isOffered(name)`, used by `Inserter.vue` / `BlockInserterSidebar.vue`). Locked/template/editable page flags
-  come with `PageSummary`/`PageDetail` (slug + delete disabled, non-editable → notice instead of the canvas).
+  come with `PageSummary`/`PageDetail` (slug + delete disabled; non-editable → not in the Pages list, the editor route goes back to it).
 
 ## Localization (`src/i18n/`, `src/locales/`; why: ARCHITECTURE.md → Localization)
 ```

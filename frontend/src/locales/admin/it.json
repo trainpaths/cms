@@ -370,7 +370,6 @@
 			"fieldNo": "No"
 		},
 		"loading": "Caricamento della pagina…",
-		"templateNotice": "Il contenuto di questa pagina proviene dal modello {template} del sito. Puoi comunque modificarne il titolo e le impostazioni.",
 		"tabs": {
 			"block": "Blocco",
 			"page": "Pagina",

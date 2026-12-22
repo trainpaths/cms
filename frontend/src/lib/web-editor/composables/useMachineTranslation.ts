@@ -25,7 +25,7 @@ export function useMachineTranslation() {
 	const { confirm } = useConfirm()
 
 	const available = computed(
-		() => instance.config.machineTranslation && store.editLang !== DEFAULT_LANGUAGE.code && store.pageEditable,
+		() => instance.config.machineTranslation && store.editLang !== DEFAULT_LANGUAGE.code,
 	)
 
 	// still untranslated or outdated now (the owner may have typed one while the request ran)

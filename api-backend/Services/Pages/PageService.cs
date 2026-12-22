@@ -73,9 +73,10 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 				Tags = p.PageTags.Select(pt => pt.Tag.Name).OrderBy(n => n).ToList(),
 			})
 			.ToListAsync(ct);
-		// Locked after materializing: cms.Page(slug) isn't SQL
+		// Locked + Editable after materializing: cms.Page(slug) isn't SQL
 		return pages.Select(p => new PageSummary(p.Id, p.Title, p.Slug, p.Status, p.Tags, p.BlockCount, p.CreatedAt,
-			p.UpdatedAt, p.PublishedAt, p.HasUnpublishedChanges, cms.Page(p.Slug) is { IsLocked: true }, p.Kind)).ToList();
+			p.UpdatedAt, p.PublishedAt, p.HasUnpublishedChanges, cms.Page(p.Slug) is { IsLocked: true },
+			cms.Page(p.Slug) is not { Editable: false }, p.Kind)).ToList();
 	}
 
 	public async Task<PageDetail?> GetAsync(Guid id, CancellationToken ct)
@@ -795,7 +796,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 
 	private PageSummary ToSummary(Page p, List<string> tags) =>
 		new(p.Id, p.Title, p.Slug, p.Status, tags, p.BlockCount, p.CreatedAt, p.UpdatedAt, p.PublishedAt,
-			p.HasUnpublishedChanges, cms.Page(p.Slug) is { IsLocked: true }, p.Kind);
+			p.HasUnpublishedChanges, cms.Page(p.Slug) is { IsLocked: true }, cms.Page(p.Slug) is not { Editable: false }, p.Kind);
 
 	/// <param name="tags">sorted names (every caller knows them: no tags query)</param>
 	private async Task<PageDetail> ToDetailAsync(Page p, List<string> tags, CancellationToken ct)

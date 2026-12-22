@@ -91,7 +91,8 @@ lays it out: check your blocks' small-screen layout there.
 **Pages**: seeded published, all of them on a fresh install, locked/template pages again on every start when missing.
 - `template`: rendered by `src/templates/<template>.vue` (implies `locked`).
 - `locked`: slug fixed, page can't be deleted (the site's code links to it).
-- `editable: false` (template pages only): the owner edits title/settings but no blocks.
+- `editable: false` (template pages only): the template renders everything. The admin's Pages list leaves the page out
+  and the editor doesn't open it (title and fields come from this config); menus can still link to it.
 - `footer`: linked in the public footer while published, in config order.
 - `blocks`: initial content (`{ id, name, attributes, innerBlocks }`), seeded once.
 - `fields`: initial page field values (see Page fields), seeded once.

@@ -3784,6 +3784,7 @@
         "required": [
           "blockCount",
           "createdAt",
+          "editable",
           "hasUnpublishedChanges",
           "id",
           "kind",
@@ -3840,6 +3841,9 @@
             "type": "boolean"
           },
           "locked": {
+            "type": "boolean"
+          },
+          "editable": {
             "type": "boolean"
           },
           "kind": {

@@ -370,7 +370,6 @@
 			"fieldNo": "No"
 		},
 		"loading": "Loading page…",
-		"templateNotice": "The content of this page comes from the site's template {template}. You can still change its title and settings.",
 		"tabs": {
 			"block": "Block",
 			"page": "Page",
