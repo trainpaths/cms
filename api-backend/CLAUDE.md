@@ -254,6 +254,20 @@ BackupsController           /api/backups             [Authorize(SuperAdmin)], ra
 - `Models/Backup/BackupSettings.cs` → `backup_settings` singleton (no FKs: survives restores), `BackupTables.DataExcluded`.
 - `IBlobStorage.ListKeysAsync` (restore removes unreferenced blobs), `MediaService.ContentTypeOf(key)` (re-upload).
 
+## User management (`Services/Auth/UserAdminService.cs`, admin: Profile → Users; why: ARCHITECTURE.md → Auth model)
+```
+StaffUsersController        /api/staff               [Authorize(SuperAdmin)], rate limit "auth" (general)
+  GET    /                     → StaffUser[] (by email)
+  PUT    /{id}                 UpdateStaffUserRequest (partial; displayName "" clears) → StaffUser | 400 own block/role | 404 | 409 email
+  POST   /{id}/password        SetStaffPasswordRequest → StaffUser (temporary: MustChangePassword) | 400 own | 404
+  DELETE /{id}                 → 204 (their pages/media/menus stay) | 400 own | 404          create: POST /api/auth/staff/register
+CustomersController         /api/customers           [Authorize(ActiveStaff)] [PublicAuthGate], rate limit "auth" (general)
+  GET    /?search=&page=&pageSize=  → CustomerUserPage (items newest first, total; search = part of email/name, pageSize ≤100)
+  PUT    /{id}                 UpdateCustomerUserRequest(isActive) → CustomerUser | 404
+  DELETE /{id}                 [Authorize(SuperAdmin)] → 204 | 404
+```
+Role change = swap `super_admin` / `staff`, other roles stay. Block, role change and password reset revoke all refresh tokens.
+
 ## Site config
 One row (`site_config`, `Id = 1`, created on first PUT). Shaped by the instance config: `CmsConfig.SiteConfigSchema()` =
 core field `firmName` + core group `contact` (presets address/phone/email, all default, custom entries allowed; an
@@ -289,7 +303,7 @@ password, profile) live in `PrincipalAuthService<TUser>`; both entities implemen
 | table | `customers` | `staff` |
 | controller | `CustomerAuthController` | `StaffAuthController` |
 | route prefix | `/api/auth/customer` | `/api/auth/staff` |
-| register | self-service (signs in) | SuperAdmin only (returns `UserInfo`, no session) |
+| register | self-service (signs in) | SuperAdmin only (returns `UserInfo`, no session; the password is temporary) |
 | roles | none | many-to-many `staff_roles` |
 | multi-tenancy | no | `OrganizationId` (nullable) |
 
@@ -299,8 +313,8 @@ POST /register           (staff: requires [Authorize(Policy="SuperAdmin")])
 POST /login
 POST /refresh            (reads the refresh_token cookie; rotates it)
 POST /logout             (revokes the cookie's token and clears the cookie)
-GET  /me                 (customer: CustomerOnly | staff: StaffOnly)
-POST /change-password    (customer: CustomerOnly | staff: StaffOnly) — verifies current password, updates hash, revokes all refresh tokens
+GET  /me                 (customer: CustomerOnly | staff: StaffSession)
+POST /change-password    (customer: CustomerOnly | staff: StaffSession, new = current → 400) — verifies current password, updates hash, revokes all refresh tokens
 POST /profile            (customer: CustomerOnly | staff: StaffOnly) — updates display name
 ```
 
@@ -315,7 +329,8 @@ Staff has no `IsEmailConfirmed` and is admin-provisioned, so these are customer-
 gated on confirmation — confirming only flips the flag.
 
 ## JWT
-- Access token: 15 min, signed HS256, claims: `sub` `email` `jti` `user_type` `role` `org_id`
+- Access token: 15 min, signed HS256, claims: `sub` `email` `jti` `user_type` `role` `org_id`, `pwd_change`
+  (only while `Staff.MustChangePassword`)
 - Refresh token: `SecureToken` (64 random bytes → base64url, SHA-256 hash stored), 30-day expiry.
   Sent only as an HttpOnly, SameSite=Strict `refresh_token` cookie scoped to `/api/auth/{customer|staff}`
   (Secure unless Development; `Auth:SecureCookie` overrides). Never in response bodies.
@@ -329,8 +344,10 @@ gated on confirmation — confirming only flips the flag.
 ## Authorization policies (Program.cs)
 ```
 CustomerOnly  → user_type == "customer"
-StaffOnly     → user_type == "staff"
-SuperAdmin    → user_type == "staff" AND role == "super_admin"
+StaffSession  → user_type == "staff" (also with a temporary password: only /me and /change-password)
+StaffOnly     → user_type == "staff" AND no pwd_change claim (temporary password not replaced yet)
+ActiveStaff   → StaffOnly AND the account in the database is active (ActiveStaffRequirement: one query)
+SuperAdmin    → StaffOnly AND role == "super_admin", account + role checked in the database too
 ```
 
 ## Services (Program.cs DI)
@@ -340,6 +357,8 @@ JwtTokenService       Singleton   access tokens (JsonWebTokenHandler), refresh-t
 RefreshTokenService   Scoped      refresh-token issue / rotate / revoke / revoke-all
 CustomerAuthService   Scoped      customer register + shared flows (PrincipalAuthService)
 StaffAuthService      Scoped      staff register + shared flows (PrincipalAuthService)
+UserAdminService      Scoped      user management: staff (super admins) + customer logins
+ActiveStaffHandler    Scoped      authorization handler of ActiveStaffRequirement
 AccountService        Scoped      customer email-verification + password-reset flows
 CmsConfig             Singleton   instance config (CmsConfigLoader.Load), see Instance config
 PageService           Scoped      CMS pages: CRUD (one partial update incl. status + tags), duplicate, slug rules, block validation, config page rules
@@ -392,7 +411,7 @@ Models/Site/SiteConfig.cs           # site config entity + SiteConfigValues, Con
 Models/Dto/SiteConfig.cs            # SiteConfigResponse, UpdateSiteConfigRequest
 Services/Site/SiteConfigService.cs, Controllers/SiteConfigController.cs, PublicSiteConfigController.cs
 Models/Auth/Customer.cs             # entity
-Models/Auth/Staff.cs                # entity (has OrganizationId, StaffRoles nav)
+Models/Auth/Staff.cs                # entity (has OrganizationId, MustChangePassword, StaffRoles nav)
 Models/Auth/Role.cs                 # entity (seeded: "super_admin", "staff")
 Models/Auth/JWT/RefreshToken.cs     # entity (TokenHash, UserType, IsActive computed, RevokedAt)
 Models/Dto/Auth.cs                  # auth request/response DTOs
@@ -451,7 +470,8 @@ RegisterRequest         Email, Password(min8), DisplayName
 StaffRegisterRequest    : RegisterRequest + OrganizationId, Roles[]
 LoginRequest            Email, Password
 AuthResponse            AccessToken, AccessTokenExpiresAt, UserInfo   (refresh token → cookie)
-UserInfo                Id, Email, DisplayName, UserType, Roles[], OrganizationId
+UserInfo                Id, Email, DisplayName, UserType, Roles[], OrganizationId, MustChangePassword
+StaffUser / CustomerUser (Models/Dto/Users.cs)  what the Users tab lists
 ChangePasswordRequest   CurrentPassword, NewPassword(min8)
 UpdateProfileRequest    DisplayName
 RequestVerificationRequest  Email
@@ -520,7 +540,7 @@ Account lockout is intentionally out of scope (no schema change).
 
 ### Other hardening
 Security headers (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Cache-Control: no-store`
-on `/api/auth`), 64 KB request body limit (2 MB on page writes via `[RequestSizeLimit]`), Swagger UI only in Development.
+on `/api/auth`, `/api/staff`, `/api/customers`), 64 KB request body limit (2 MB on page writes via `[RequestSizeLimit]`), Swagger UI only in Development.
 
 ### Health check
 `GET /health` returns `200 Healthy` when Postgres is reachable, `503 Unhealthy` otherwise. Uses `AspNetCore.HealthChecks.NpgSql`.
@@ -540,7 +560,7 @@ Unit/Services/        JwtTokenService, PasswordHashService, Customer/StaffAuthSe
                       (EF InMemory via Unit/TestDbContextFactory.cs; ExecuteUpdate-based
                       flows such as refresh rotation are covered by integration tests)
 Integration/          ApiFactory.cs (WebApplicationFactory + Testcontainers PostgreSQL),
-                      CustomerAuthTests, StaffAuthTests, HealthCheckTests,
+                      CustomerAuthTests, StaffAuthTests, UserAdminTests, HealthCheckTests,
                       RateLimitingTests, ExceptionHandlerTests, EmailFlowTests,
                       BootstrapTests, TokenCleanupTests, PagesTests, MediaTests, SiteConfigTests, TagsTests, MenusTests (AuthCookies.cs: refresh-cookie helpers),
                       InstanceConfigTests (locked/template pages, footer links, public auth off; own CmsConfig via ConfigureTestServices),

@@ -17,7 +17,7 @@ It grew out of two projects:
 ## Who uses it
 | Role | Account | Can |
 |------|---------|-----|
-| Site owner | **Staff** (first one bootstrapped from `BOOTSTRAP_SUPERADMIN_*`; super admins create more) | log in, create/edit/delete pages, publish/unpublish (saving never publishes: visitors see the last published version) |
+| Site owner | **Staff** (first one bootstrapped from `BOOTSTRAP_SUPERADMIN_*`; super admins manage the others under Profile → Users) | log in, create/edit/delete pages, publish/unpublish (saving never publishes: visitors see the last published version) |
 | Visitor | none | read published pages at `/{slug}` |
 | Customer | Customer (self-registration, only with `publicAuth` in the instance config) | currently nothing CMS-specific — kept from the template for future member features |
 
@@ -25,6 +25,7 @@ It grew out of two projects:
 | Feature | Where |
 |---------|-------|
 | Staff login, sessions, password flows | template auth (`api-backend/Controllers/*AuthController.cs`, `frontend/src/stores/auth.ts`) |
+| User management (Profile → Users: super admins create, edit, block, delete admins and set temporary passwords, changed at the first login; with `publicAuth` every admin searches and blocks customer logins) | `frontend/src/components/users/`; API `StaffUsersController.cs`, `CustomersController.cs`, `Services/Auth/UserAdminService.cs` |
 | Page list / create / view / delete | `/admin/pages` → `frontend/src/views/admin/Pages.vue` |
 | Posts (pages of kind post: fixed layout with hero image, text blocks, tags as categories; post lists from the public state, built-in `posts` block) | `/admin/posts` (same list view), editor post mode (`editor/PostHeroEdit.vue`), public `views/PostContent.vue`, `stores/posts.ts`, `lib/posts.ts`; API `GET /api/public/posts`, `PageService.GetPublishedPostsAsync`; ARCHITECTURE.md → Posts |
 | Admin navigation (left sidebar; full-screen burger menu on phones) + admin bar above the public site for staff | `frontend/src/components/AppNav.vue`, `components/AdminBar.vue` |

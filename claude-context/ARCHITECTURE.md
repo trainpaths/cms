@@ -234,6 +234,18 @@ snapshot** (`PublishedTitle`, `PublishedMetaTitle`, `PublishedMetaDescription`, 
 - Customer accounts only with `publicAuth` in the instance config (default off): otherwise the customer auth API
   answers 404 (`PublicAuthGateAttribute`), the public site has no screens (`/login` is an unknown page) and the main
   menu seed has no Login link. Reserved slugs stay reserved either way.
+- **User management** (Profile → Users, `UserAdminService`): super admins manage admins (`/api/staff`) and customer
+  logins, normal admins see and block customer logins only (`/api/customers`, 404 without `publicAuth`), deleting one
+  takes a super admin. Nobody can demote, block, reset or delete themselves, so an active super admin always remains.
+- **Temporary passwords**: staff has no email flow (must work without SMTP), so a super admin sets the password of a new
+  or locked-out admin and passes it on; `Staff.MustChangePassword` forces a change at the next login. Enforced by the
+  API: the access token carries a `pwd_change` claim, refused by every staff policy except `StaffSession` (`/me`,
+  `/change-password`). A claim, not a query, so the editor's requests cost nothing extra. A site's own service that checks
+  CMS tokens itself must refuse the claim too (INSTANCE_GUIDE → Users).
+- **Blocked accounts**: blocking, a role change and a password reset revoke the refresh tokens, but an access token lives
+  up to 15 more minutes, long enough for a blocked super admin to create a new account. So `SuperAdmin` and `ActiveStaff`
+  (customer logins) also check the account in the database (`ActiveStaffRequirement`); `StaffOnly` (editor, autosaves)
+  accepts the delay instead of a query per request.
 - Public reads: `GET /api/public/pages/{slug}` is anonymous and only returns **published** pages (404 otherwise), as
   their published snapshot.
 
