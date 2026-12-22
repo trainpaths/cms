@@ -1,4 +1,4 @@
-import { test, expect, createPage, insertBlock, publish, uploadImage, type Page } from '../../fixtures/staff.fixture'
+import { test, expect, createPage, createPost, insertBlock, publish, uploadImage, type Page } from '../../fixtures/staff.fixture'
 
 const unique = () => crypto.randomUUID().slice(0, 8)
 
@@ -15,15 +15,8 @@ test('a post: hero, text and tags in the post layout, listed by a posts block fi
 	staffPage: page,
 	browser,
 }) => {
-	const title = `E2E Post ${unique()}`
 	const tag = `e2e${unique()}`
-
-	await page.goto('/admin/posts')
-	// the empty list has a second "+ New Post" in its empty state
-	await page.getByRole('button', { name: '+ New Post' }).first().click()
-	await page.getByPlaceholder('Post title...').fill(title)
-	await page.getByRole('button', { name: 'Create', exact: true }).click()
-	await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible()
+	const title = await createPost(page)
 
 	// post mode: only text blocks offered, hero above the text
 	await expect(page.getByTestId('inserter-block').filter({ hasText: /^Paragraph/ })).toHaveCount(1)

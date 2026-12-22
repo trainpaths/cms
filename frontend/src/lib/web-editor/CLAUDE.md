@@ -70,9 +70,13 @@ editor/EditorLayout.vue   md+: flex row, left LeftSidebar | scrolling <main> (fl
                           (`*:` child) slides from its edge; container `overflow-x-clip`; off under motion-reduce
 editor/PostHeroEdit.vue   post mode (store.pageKind 'post'): hero image above the text, store.setHeroMedia; inserters offer
                           `store.offers(name)` = instance choice + POST_BLOCKS only in a post
+editor/PostRichTextEdit.vue  post mode: the rich text field between hero and blocks in store.editLang (async chunk; amber when
+                          the translation is outdated; `data-own-keys`)
 editor/richText/          everything that imports Tiptap (3, core only: no `@tiptap/vue-3`), **load it lazily only**:
                           extensions.ts (the schema = the API's node/mark list; cleanPastedHtml: pasted h1 → heading 1 = h2,
-                          Google Docs wrapper), html.ts (toHtmlParts / fromHtmlParts: one HTML string per paragraph for DeepL)
+                          Google Docs wrapper), html.ts (toHtmlParts / fromHtmlParts: one HTML string per paragraph for DeepL),
+                          RichTextEditor.vue (field + sticky toolbar: style, bold/italic/underline, link row, align, divider;
+                          emits cleaned documents)
 editor/BlockList.vue      recursive list + HTML5 drag/drop (move + create from sidebar, validity via
                           useBlockDrag; handlers stopPropagation so the innermost list decides); Inserter for nested lists.
                           Drop index from pointer vs block midpoints (upper half = before). Indicator slots (h-10) always
@@ -119,7 +123,7 @@ composables/        usePublishState (publish rules shared by header + Page tab: 
                     unsaved/saving, and draft or unpublished changes), publishLabel, publishHint ("Save first" / "No changes
                     to publish"), statusText, publish/unpublish = nb-ui useConfirm, then the store action), useIsMobile (shared matchMedia ref, < 768px; store + BlockWrapper), useSelection (select/clear/prev/next/parent/child), useKeyboardNav (arrows, Esc, Delete;
                     undo Ctrl/Cmd+Z, redo Ctrl/Cmd+Shift+Z or Ctrl+Y, save Ctrl/Cmd+S (also in inputs); ignores keys
-                    from inside `[role=dialog|alertdialog]`), useToolbarPosition,
+                    from inside `[role=dialog|alertdialog]`, and all but save inside `[data-own-keys]` / contenteditable), useToolbarPosition,
                     useBlockAttribute (writable computed over one attribute; translatable ones in store.editLang) +
                     useBlockText(block, key) → {value, original} (text inputs: value + the default's text while
                     translating, for placeholders), usePageText (title/meta in store.editLang + original), usePageRichText (the same for the rich text), useMachineTranslation
@@ -189,7 +193,8 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
   `media-upload`, `media-upload-input`, `media-choose`, `media-replace`, `media-picker`, `media-item`, `media-alt`, `media-name`, `media-details`, `media-save`, `media-delete`,
   `sidebar-tab-blocks`, `sidebar-tab-outline`, `outline-item`, `toggle-left-sidebar`, `toggle-right-sidebar`, `toggle-mobile-view`, `editor-canvas-column`,
   `sidebar-close-left`, `sidebar-close-right`, `sidebar-tab-page`, `sidebar-tab-block`, `mobile-block-toolbar`, `page-title-mobile`,
-  `color-swatch`.
+  `color-swatch`, `rich-text-edit`, `rich-text-content`, `rich-text-toolbar`, `rich-text-{style,bold,italic,underline,link,align,divider}`,
+  `rich-text-link-{input,apply,remove}`; public `rich-text`.
 - Blocks use container-query variants (`@md:`), never viewport `md:` (see BLOCK_SYSTEM.md). A `@container`
   element loses its content-based width: give it an explicit width (`w-full`) inside flex/shrink-to-fit parents.
 - Mobile sidebar rules live in the editor store: closed by default on mobile, opening one closes the other,

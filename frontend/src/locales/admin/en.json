@@ -490,6 +490,22 @@
 			"addHero": "Add a hero image",
 			"removeHero": "Remove"
 		},
+		"richText": {
+			"label": "Text",
+			"toolbar": "Text formatting",
+			"style": "Text style",
+			"paragraph": "Paragraph",
+			"placeholder": "Write the text…",
+			"bold": "Bold",
+			"italic": "Italic",
+			"underline": "Underline",
+			"link": "Link",
+			"linkTarget": "Link target",
+			"linkApply": "Apply",
+			"linkRemove": "Remove link",
+			"linkInvalid": "Enter a web address, an email address or a page path like /about.",
+			"divider": "Divider"
+		},
 		"posts": {
 			"tags": "Tags",
 			"tagsPlaceholder": "news, events",

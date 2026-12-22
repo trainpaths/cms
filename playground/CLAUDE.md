@@ -45,6 +45,7 @@ e2e/fixtures/test-utils.ts     uniqueEmail, testPassword, registerCustomer / log
                                screens: register + login land on `/` or the redirect, logout via `/user/profile`)
 e2e/fixtures/staff.fixture.ts  staffPage (logs in as bootstrap super admin) + createPage/insertBlock/uploadImage helpers,
                                publish(page) (saves if dirty, then header Publish) / unpublish(page),
+                               createPost(page) (admin → Posts),
                                editLanguage(page, 'Deutsch') (editor header language menu),
                                rowAction(row, 'page-edit'|'page-duplicate'|'page-export'|'page-delete') (opens the row's "…" menu)
 e2e/tests/smoke.spec.ts, e2e/tests/nav.spec.ts, e2e/tests/auth/*.spec.ts, e2e/tests/site/{public-site,server-render}.spec.ts
@@ -59,6 +60,8 @@ e2e/tests/users/users.spec.ts         create an admin → forced password change
 e2e/tests/site/meta.spec.ts           meta title/description + firm name → rendered <head> (clears the firm name again)
 e2e/tests/editor/translations.spec.ts  German paragraph + title in the editor → /de/<slug>, /fr falls back, undo, unpublished changes
 e2e/tests/editor/deepl.spec.ts        "Translate missing fields" with /api/public/instance + /api/translate stubbed (page.route), undo
+e2e/tests/editor/rich-text.spec.ts    a post's text: every format → public page (no ProseMirror in its scripts), own keys + undo, paste
+                                      cleaning, translation + DeepL stub as HTML
 e2e/tests/site/languages.spec.ts      footer language switch → /de/… without a reload (+ back/forward), cms_lang redirect, German screens, per-language HTML
                                       (the only spec that sets cms_lang; its own browser context)
 ```

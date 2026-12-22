@@ -490,6 +490,22 @@
 			"addHero": "Ajouter une image principale",
 			"removeHero": "Retirer"
 		},
+		"richText": {
+			"label": "Texte",
+			"toolbar": "Mise en forme du texte",
+			"style": "Style de texte",
+			"paragraph": "Paragraphe",
+			"placeholder": "Écrivez le texte…",
+			"bold": "Gras",
+			"italic": "Italique",
+			"underline": "Souligné",
+			"link": "Lien",
+			"linkTarget": "Cible du lien",
+			"linkApply": "Appliquer",
+			"linkRemove": "Retirer le lien",
+			"linkInvalid": "Saisissez une adresse web, une adresse e-mail ou un chemin de page comme /about.",
+			"divider": "Séparateur"
+		},
 		"posts": {
 			"tags": "Tags",
 			"tagsPlaceholder": "news, events",

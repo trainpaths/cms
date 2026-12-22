@@ -41,6 +41,17 @@ export async function createPage(page: Page, title = `E2E ${crypto.randomUUID().
 	return title
 }
 
+/** Creates a post through the UI and waits for the editor. Returns the title used. */
+export async function createPost(page: Page, title = `E2E Post ${crypto.randomUUID().slice(0, 8)}`) {
+	await page.goto('/admin/posts')
+	// the empty list has a second "+ New Post" in its empty state
+	await page.getByRole('button', { name: '+ New Post' }).first().click()
+	await page.getByPlaceholder('Post title...').fill(title)
+	await page.getByRole('button', { name: 'Create', exact: true }).click()
+	await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible()
+	return title
+}
+
 /** Opens a pages-list row's "…" menu and returns one of its items. */
 export async function rowAction(row: Locator, item: 'page-edit' | 'page-duplicate' | 'page-export' | 'page-delete') {
 	await row.getByTestId('page-actions').click()
