@@ -200,6 +200,9 @@ PublicHtmlController   /api/public/html      [AllowAnonymous], rate limit "pages
   localized: `Vary: Cookie` on every response. Single-language site: no prefixes, no redirect, no Vary
   screens: public auth off or unknown → 404 not-found page; RenderStatus.Screens of the current renderer version →
            200 (no-cache, data-refresh marker after a quiet change); else → /public.html shell
+SitemapController      /api/public           same access, rate limit, not in OpenAPI either
+  GET|HEAD /robots.txt, /sitemap.xml (nginx serves them at the site root): published pages + posts, lastmod = PublishedAt,
+                                 localized: one entry per language with hreflang alternates
 ```
 - `Services/Rendering/`: `RenderQueue` (`IRenderQueue`, called by controllers after a successful write: `Page(id)` =
   that page's content (stale → shell until re-rendered), `Refresh()` = main menu, site config, media alt/delete, page

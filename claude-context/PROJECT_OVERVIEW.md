@@ -37,6 +37,7 @@ It grew out of two projects:
 | Draft preview (the saved working copy) | `/admin/pages/:id/preview` |
 | Save vs publish (draft/live snapshot, header Save / Publish / Publish changes / Unpublish) | ARCHITECTURE.md → Draft vs live; `stores/editor.ts`, `composables/usePublishState.ts` |
 | Page settings (slug, meta title/description, tags, publish) | right sidebar when no block is selected (`editor/PageSettings.vue`) |
+| Sitemap + robots.txt | API `SitemapController`, served at the site root by nginx (see ARCHITECTURE.md → Public pages) |
 | Public page rendering | Server-rendered on content change, hydrated: `frontend/src/public/` (Vue SSR) via the `renderer` service; API `RenderWorker` + `PublicHtmlController` (see ARCHITECTURE.md → Public pages) |
 | Pages API | `api-backend/Controllers/PagesController.cs` (staff), `PublicPagesController.cs` (anonymous) |
 | Media library (upload, rename, alt text, delete) | `/admin/media` → `views/admin/Media.vue`; in the editor: Upload / Choose existing on image + card blocks |
