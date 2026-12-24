@@ -121,6 +121,17 @@ describe('render', () => {
 		expect(head).toContain('<meta property="og:image" content="https://site.test/api/public/media/s.png">')
 	})
 
+	it('has one h1: the title without the firm name', async () => {
+		const h1 = async (page: Partial<NonNullable<PublicState['page']>>) => {
+			const { html } = await render(state({ page: { ...state().page!, ...page } }))
+			return [...html.matchAll(/<h1[^>]*>(.*?)<\/h1>/gs)].map((match) => match[1]!.trim())
+		}
+		expect(await h1({ title: 'About', metaTitle: 'Our team | ACME' })).toEqual(['Our team'])
+		expect(await h1({ title: 'About' })).toEqual(['About'])
+		expect(await h1({ title: 'Home', slug: 'home' })).toEqual(['ACME'])
+		expect(await h1({ title: 'A post', kind: 'post', metaTitle: 'Meta' })).toEqual(['A post'])
+	})
+
 	it('embeds state that cannot close its script tag', async () => {
 		const { state: json } = await render(state())
 		expect(json).not.toContain('</script>')
