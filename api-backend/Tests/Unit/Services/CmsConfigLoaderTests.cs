@@ -31,7 +31,7 @@ public class CmsConfigLoaderTests
 				"$schema": "./node_modules/@trainpaths/cms/cms.config.schema.json",
 				// developer comment
 				"publicAuth": true,
-				"site": { "lang": "de-AT" },
+				"site": { "lang": "de-AT", "titleSeparator": "·" },
 				"blocks": { "exclude": ["list", "list-item"] },
 				"theme": { "colors": { "primary": "#0f766e", "light-gray": "oklch(0.97 0 0 / 80%)" } },
 				"pages": [
@@ -45,6 +45,7 @@ public class CmsConfigLoaderTests
 		cms.PublicAuth.Should().BeTrue();
 		cms.Site.Lang.Default.Should().Be("de-AT");
 		cms.Site.Lang.Localization.Should().BeEmpty();
+		cms.Site.TitleSeparator.Should().Be("·");
 		cms.Blocks.Exclude.Should().Equal("list", "list-item");
 		cms.Theme.Colors.Should().Equal(new Dictionary<string, string> { ["primary"] = "#0f766e", ["light-gray"] = "oklch(0.97 0 0 / 80%)" });
 		var imprint = cms.Page("imprint")!;
@@ -132,6 +133,8 @@ public class CmsConfigLoaderTests
 	[InlineData("""{ "site": { "lang": { "default": "en-US", "localization": ["en-GB"] } } }""", "*same language code 'en'*")]
 	[InlineData("""{ "site": { "lang": { "default": "en", "localization": ["fr"] } }, "pages": [{ "slug": "fr", "title": "F" }] }""", "*language code 'fr'*")]
 	[InlineData("""{ "site": { "lang": 5 } }""", "*site.lang*")]
+	[InlineData("""{ "site": { "titleSeparator": " - " } }""", "*site.titleSeparator*")]
+	[InlineData("""{ "site": { "titleSeparator": "" } }""", "*site.titleSeparator*")]
 	[InlineData("""{ "theme": { "colors": { "Brand": "#000" } } }""", "*kebab-case*")]
 	[InlineData("""{ "theme": { "colors": { "brand": "red" } } }""", "*theme.colors.brand*")]
 	[InlineData("""{ "theme": { "colors": { "brand": "#000;} body{x:y" } } }""", "*not a colour*")]

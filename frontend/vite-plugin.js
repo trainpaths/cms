@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { loadEnv } from 'vite'
 import { nbUi } from '@trainpaths/nb-ui/vite'
 import { devSsr } from './server/dev-ssr.js'
-import { readSiteLanguages, setHtmlLang } from './server/site-lang.js'
+import { readSiteLanguages, readTitleSeparator, setHtmlLang } from './server/site-lang.js'
 import { injectThemeStyle, readThemeColors, themeStyle } from './server/theme.js'
 
 const PKG = '@trainpaths/cms'
@@ -33,6 +33,7 @@ const pkgPublic = join(pkgDir, 'public')
  * - the package's `public/` files (CMS favicon) are served/emitted unless the app's publicDir has the same file
  * - `site.lang` of the app's `cms.config.json`: `<html lang>` of both HTML files = the default language (read per
  *   transform), all languages as `__CMS_LANGUAGES__` (src/i18n/languages.ts; dev server restarts when they change)
+ * - `site.titleSeparator`: `__CMS_TITLE_SEPARATOR__` (src/lib/titles.ts; dev server restarts when it changes)
  * - `theme.colors` of `cms.config.json`: a `<style>` with `--color-<key>` on `.site-theme` in both HTML files, the palette
  *   as `__CMS_THEME_COLORS__` for the editor's colour picker (dev server restarts when it changes)
  * Plain JS on purpose: Node won't strip types in node_modules and Vite's config loader externalizes deps.
@@ -50,6 +51,7 @@ export function cms({ apiTarget } = {}) {
 	let colors = {}
 	/** @type {string[]} */
 	let languages = []
+	let separator = ''
 	const pkgPublicFiles = existsSync(pkgPublic) ? readdirSync(pkgPublic) : []
 	/** @param {string} name */
 	const appHasPublic = (name) => !!publicDir && existsSync(join(publicDir, name))
@@ -63,10 +65,12 @@ export function cms({ apiTarget } = {}) {
 			target ??= loadEnv(mode, config.envDir ? resolve(root, config.envDir) : root).VITE_API_BASE_URL
 			colors = readThemeColors(root)
 			languages = readSiteLanguages(root)
+			separator = readTitleSeparator(root)
 			return {
 				define: {
 					__CMS_THEME_COLORS__: JSON.stringify(colors),
 					__CMS_LANGUAGES__: JSON.stringify(languages),
+					__CMS_TITLE_SEPARATOR__: JSON.stringify(separator),
 					// vue-i18n esm-bundler flags: Composition API only
 					__VUE_I18N_FULL_INSTALL__: true,
 					__VUE_I18N_LEGACY_API__: false,
@@ -111,7 +115,7 @@ export function cms({ apiTarget } = {}) {
 			if (existsSync(local)) return local
 		},
 		configureServer(server) {
-			// palette + languages are defines: a change needs a restart (<html lang> + style are read per transform anyway)
+			// palette, languages + title separator are defines: a change needs a restart (<html lang> + style are read per transform anyway)
 			const configFile = join(root, 'cms.config.json')
 			server.watcher.add(configFile)
 			server.watcher.on('change', (file) => {
@@ -119,7 +123,8 @@ export function cms({ apiTarget } = {}) {
 				try {
 					if (
 						JSON.stringify(readThemeColors(root)) !== JSON.stringify(colors) ||
-						JSON.stringify(readSiteLanguages(root)) !== JSON.stringify(languages)
+						JSON.stringify(readSiteLanguages(root)) !== JSON.stringify(languages) ||
+						readTitleSeparator(root) !== separator
 					)
 						server.restart()
 				} catch (e) {

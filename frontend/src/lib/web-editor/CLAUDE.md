@@ -103,7 +103,7 @@ editor/BlockSettingsPanel.vue    right sidebar: "Block" | "Page" tabs (store.rig
                           (ColorPicker gets `paletteFor(supports.…)`),
                           "No block selected" when empty. No deselect button: X only closes the sidebar
 editor/PageSettings.vue   sections in this order: "Search & sharing": meta title (≤70) + description (≤200) with counters
-                          and the resulting tab title (public/head documentTitle + site config firm name), saved on blur
+                          and the resulting tab title (lib/titles documentTitle + site config firm name), saved on blur
                           with the page (store.pageMetaTitle/-Description); Translations (localized: a row per language
                           with its untranslated/outdated counts, click = edit it); Page: title (< sm only), status
                           "Draft" / "Published" / "Published · unpublished changes" + Publish / Publish changes +

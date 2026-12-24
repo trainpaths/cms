@@ -27,6 +27,9 @@ public static partial class CmsConfigLoader
 	[GeneratedRegex("^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$")]
 	private static partial Regex LangPattern();
 
+	[GeneratedRegex(@"^\S{1,3}\z")]
+	private static partial Regex SeparatorPattern();
+
 	// hex or a plain CSS colour function (rgb, oklch...): ends up in a <style> tag, so no ; } < etc.
 	// keep in sync with frontend/server/theme.js
 	[GeneratedRegex(@"^(?:#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|[a-z]+\([0-9a-zA-Z.,%/ +-]*\))$")]
@@ -91,6 +94,8 @@ public static partial class CmsConfigLoader
 				errors.Add($"{at}: {blockError}");
 		}
 		ValidateLang(cms, errors);
+		if (cms.Site.TitleSeparator is null || !SeparatorPattern().IsMatch(cms.Site.TitleSeparator))
+			errors.Add("site.titleSeparator: must be 1-3 characters without spaces (e.g. |, -, ·).");
 		foreach (var name in cms.Blocks.Exclude.Where(n => !NamePattern().IsMatch(n)))
 			errors.Add($"blocks.exclude: '{name}' is not a block name.");
 		foreach (var (key, value) in cms.Theme.Colors)

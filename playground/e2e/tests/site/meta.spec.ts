@@ -22,9 +22,9 @@ test('meta title + description set in the editor end up in the server-rendered h
 		await page.getByTestId('page-slug').fill(slug)
 		await page.getByTestId('page-slug').press('Enter')
 
-		await expect(page.getByTestId('page-tab-title')).toHaveText('Tab: ACME Meta')
+		await expect(page.getByTestId('page-tab-title')).toHaveText('Tab: Team page | ACME Meta')
 		await page.getByTestId('page-meta-title').fill('Our team')
-		await expect(page.getByTestId('page-tab-title')).toHaveText('Tab: Our team - ACME Meta')
+		await expect(page.getByTestId('page-tab-title')).toHaveText('Tab: Our team | ACME Meta')
 		await page.getByTestId('page-meta-description').fill('Who builds ACME.')
 		await page.getByTestId('page-meta-description').blur()
 		await publish(page)
@@ -33,7 +33,7 @@ test('meta title + description set in the editor end up in the server-rendered h
 		await expect
 			.poll(
 				async () =>
-					(await (await request.get(`/${slug}`)).text()).includes('<title>Our team - ACME Meta</title>'),
+					(await (await request.get(`/${slug}`)).text()).includes('<title>Our team | ACME Meta</title>'),
 				{
 					timeout: 15_000,
 				},
@@ -53,8 +53,9 @@ test('meta title + description set in the editor end up in the server-rendered h
 		// other specs expect page titles without a firm name. Stored HTML keeps the old <head> until the quiet
 		// re-render (debounce + render) has run: wait for it, no-JS specs read the head as served
 		await setFirmName(page, '')
-		await expect
-			.poll(async () => (await request.get('/privacy-policy')).text(), { timeout: 15_000 })
-			.not.toContain('ACME Meta')
+		for (const path of ['/', '/privacy-policy'])
+			await expect
+				.poll(async () => (await request.get(path)).text(), { timeout: 15_000 })
+				.not.toContain('ACME Meta')
 	}
 })

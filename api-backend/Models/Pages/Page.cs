@@ -37,7 +37,7 @@ public class Page
 	public PageStatus Status { get; set; } = PageStatus.Draft;
 	public PageKind Kind { get; set; } = PageKind.Page;
 
-	/// <summary>Browser-tab / search title, shown as "{MetaTitle} - {firm name}"; empty = the firm name alone.</summary>
+	/// <summary>Browser-tab / search title, shown as "{MetaTitle} | {firm name}"; empty = the page title is used (home: the firm name alone).</summary>
 	public string MetaTitle { get; set; } = "";
 	/// <summary>Search / link-preview description; empty = the first paragraph.</summary>
 	public string MetaDescription { get; set; } = "";

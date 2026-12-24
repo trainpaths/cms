@@ -7,7 +7,7 @@ namespace api_backend.Services.Cms;
 /// <summary>
 /// Instance config: <c>cms.config.json</c>, written by the developer of a client site (the instance repo) and baked
 /// into its API image. The API is its only runtime reader; the admin gets what it needs from <c>/api/public/instance</c>
-/// (<see cref="CmsSiteMeta.Lang"/> is applied at frontend build time).
+/// (<see cref="CmsSiteMeta"/> is applied at frontend build time).
 /// Page flags (template, locked, editable, footer) are looked up by slug at read time: nothing is stored per page,
 /// so removing a page from the config simply unlocks it. Keep in sync with <c>frontend/cms.config.schema.json</c>.
 /// </summary>
@@ -62,6 +62,12 @@ public sealed record CmsSiteMeta
 	/// UI languages); the API only validates it, so a bad tag fails here too.
 	/// </summary>
 	public CmsSiteLang Lang { get; init; } = new();
+
+	/// <summary>
+	/// Between page title and firm name in document titles ("Contact | Firm"; spaces are added). Applied at build time
+	/// like <see cref="Lang"/>, only validated here.
+	/// </summary>
+	public string TitleSeparator { get; init; } = "|";
 }
 
 /// <summary>
