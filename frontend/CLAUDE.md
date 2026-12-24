@@ -250,7 +250,7 @@ to `dashboard`; a temporary password (`user.mustChangePassword`) → `change-pas
 **New top-level route?** Also add its first path segment to `ReservedSlugs` in
 `api-backend/Services/Pages/PageService.cs` so no page can claim it.
 
-`PageContent.vue` renders title + `ViewBlockList` and seeds the media store from `page.media`; shared by
+`PageContent.vue` renders `title` as invisible h1 (`PageView` passes `mainHeading`: the document title without the firm name; '' = none) + `ViewBlockList` and seeds the media store from `page.media`; shared by
 the public site (`src/public/PublicApp.vue`) and `PagePreview.vue`. Both also render `components/SiteHeader.vue` (nav partial: logo → home + the
 `main` menu from `usePublicMenusStore`, seeded on a fresh install with Home `/` + Login `/login` (`MenuService.EnsureMainAsync`; `site/SiteNavLink.vue` shows the `/login` item as "Account" → `/user/profile` for a signed-in customer, client-only); md+ row with hover/focus dropdowns, deeper levels indented inside; burger panel
 below md; pieces in `components/site/`) and `components/SiteFooter.vue` (logo + `config.fields.firmName` + filled

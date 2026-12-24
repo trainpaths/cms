@@ -43,6 +43,7 @@ test('meta title + description set in the editor end up in the server-rendered h
 		expect(html).toContain('<meta name="description" content="Who builds ACME.">')
 		expect(html).toContain('<meta property="og:title" content="Our team">')
 		expect(html).toContain('<meta property="og:site_name" content="ACME Meta">')
+		expect(html).toMatch(/<h1[^>]*>\s*Our team\s*<\/h1>/)
 		expect(html).toMatch(/<html[^>]* lang="en-US"/)
 
 		// reload: meta persisted
@@ -50,7 +51,7 @@ test('meta title + description set in the editor end up in the server-rendered h
 		await expect(page.getByTestId('page-meta-title')).toHaveValue('Our team')
 		await expect(page.getByTestId('page-meta-description')).toHaveValue('Who builds ACME.')
 	} finally {
-		// other specs expect page titles without a firm name. Stored HTML keeps the old <head> until the quiet
+		// other specs expect page titles and headings without a firm name. Stored HTML keeps the old <head> until the quiet
 		// re-render (debounce + render) has run: wait for it, no-JS specs read the head as served
 		await setFirmName(page, '')
 		for (const path of ['/', '/privacy-policy'])

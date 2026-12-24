@@ -9,6 +9,7 @@ import type { MediaRef, PublicPage, SiteConfig } from '../lib/web-editor'
  */
 export type TemplatePage = Pick<PublicPage, 'title' | 'slug' | 'blocks' | 'template'> & {
 	media: MediaRef[]
+	metaTitle?: string
 	kind?: PublicPage['kind']
 	heroMediaId?: string | null
 	richText?: PublicPage['richText']

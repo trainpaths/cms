@@ -143,11 +143,11 @@ src/blocks/callout/
 blocks, media, ...) and `config` (the site config, see below). Typical: wrap the default layout and add data:
 ```vue
 <script setup lang="ts">
-import { PageContent, SiteConfigEntry, filledEntries, firmName, type TemplateProps } from '@trainpaths/cms/site'
+import { PageContent, SiteConfigEntry, filledEntries, firmName, mainHeading, type TemplateProps } from '@trainpaths/cms/site'
 const props = defineProps<TemplateProps>()
 </script>
 <template>
-	<PageContent :title="page.title" :blocks="page.blocks" :media="page.media">
+	<PageContent :title="mainHeading(page, config)" :blocks="page.blocks" :media="page.media">
 		<template #after>
 			<p>{{ firmName(config) }}</p>
 			<p v-for="e in filledEntries(config, 'contact')" :key="e.id">{{ e.label }}: <SiteConfigEntry :entry="e" /></p>
@@ -156,7 +156,8 @@ const props = defineProps<TemplateProps>()
 </template>
 ```
 `PageContent` has `before` / `after` slots around the owner's blocks; a template may also render everything itself
-(then set `"editable": false`). A missing template file falls back to the default layout (console warning).
+(then set `"editable": false`). `title` is the page's invisible h1; `title=""` leaves it out when the template shows an
+h1 itself (one h1 per page). A missing template file falls back to the default layout (console warning).
 
 ## Posts
 
@@ -336,8 +337,8 @@ filled socials (icon + title, new tab); show other groups by overriding `SiteFoo
 
 Owners set a meta title and description per page (editor → Page → Search & sharing). Document title:
 "{meta title} | {firm name}", without a meta title "{page title} | {firm name}" (home: just the firm name). `site.titleSeparator`
-changes the `|`; a firm name typed into the meta title isn't doubled. The link-preview title is
-the same without the firm name. Description: meta description, else the first
+changes the `|`; a firm name typed into the meta title isn't doubled. The page's invisible h1 and the link-preview title are
+the same without the firm name (`mainHeading(page, config)`; posts show their title as h1). Description: meta description, else the first
 paragraph. Link-preview image: the page's first image, else the share image from Configuration.
 
 ## Sitemap and robots.txt

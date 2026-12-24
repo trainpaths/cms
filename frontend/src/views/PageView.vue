@@ -4,6 +4,7 @@ import PageContent from './PageContent.vue'
 import PostContent from './PostContent.vue'
 import { getTemplate, type TemplatePage } from '../public/templates'
 import { useMediaStore } from '../stores/media'
+import { mainHeading } from '../lib/titles'
 import type { SiteConfig } from '../lib/web-editor'
 
 /**
@@ -37,7 +38,7 @@ watch(
 	/>
 	<PageContent
 		v-else
-		:title="page.title"
+		:title="mainHeading(page, config)"
 		:blocks="page.blocks"
 		:media="page.media"
 	/>

@@ -5,6 +5,7 @@ import {
 	SiteConfigEntry,
 	filledEntries,
 	firmName as firmNameOf,
+	mainHeading,
 	type TemplateProps,
 } from '@trainpaths/cms/site'
 
@@ -24,7 +25,7 @@ const empty = computed(() => !firmName.value && !vatId.value && !contact.value.l
 
 <template>
 	<PageContent
-		:title="page.title"
+		:title="mainHeading(page, config)"
 		:blocks="page.blocks"
 		:media="page.media"
 	>
