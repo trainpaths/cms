@@ -82,6 +82,33 @@ export function parseConfig(json, source) {
 	}
 }
 
+/**
+ * Between page title and firm name in document titles (`site.titleSeparator`, spaces around it are added). Reaches the
+ * app as `__CMS_TITLE_SEPARATOR__` (src/lib/titles.ts). Same rule as the API's `CmsConfigLoader`.
+ */
+export const DEFAULT_TITLE_SEPARATOR = '|'
+
+/**
+ * @param {string} json cms.config.json content (comments + trailing commas allowed, like the API)
+ * @param {string} [source] for error messages
+ * @returns {string}
+ */
+export function titleSeparator(json, source = 'cms.config.json') {
+	const separator = parseConfig(json, source)?.site?.titleSeparator ?? DEFAULT_TITLE_SEPARATOR
+	if (typeof separator !== 'string' || !/^\S{1,3}$/.test(separator))
+		throw new Error(`${source}: site.titleSeparator must be 1-3 characters without spaces (e.g. |, -, ·).`)
+	return separator
+}
+
+/**
+ * @param {string} root app root (where cms.config.json lives)
+ * @returns {string}
+ */
+export function readTitleSeparator(root) {
+	const path = join(root, 'cms.config.json')
+	return existsSync(path) ? titleSeparator(readFileSync(path, 'utf8'), path) : DEFAULT_TITLE_SEPARATOR
+}
+
 export { setHtmlLang } from './template.js'
 
 /**

@@ -15,9 +15,17 @@ export declare function siteLanguages(json: string, source?: string): string[]
 /** The default language's tag from cms.config.json content; throws when invalid. */
 export declare function siteLang(json: string, source?: string): string
 
+export declare const DEFAULT_TITLE_SEPARATOR: string
+
+/** `site.titleSeparator` from cms.config.json content (default `|`); throws when invalid. */
+export declare function titleSeparator(json: string, source?: string): string
+
+/** `site.titleSeparator` of the app's `cms.config.json` (default `|`); throws when invalid. */
+export declare function readTitleSeparator(root: string): string
+
 /** The parts of cms.config.json the build reads (the API validates the rest). */
 export interface CmsConfigJson {
-	site?: { lang?: unknown }
+	site?: { lang?: unknown; titleSeparator?: unknown }
 	theme?: { colors?: unknown }
 }
 

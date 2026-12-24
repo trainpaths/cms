@@ -133,9 +133,9 @@ session.ts          useGuestScreen (target() after login, carry(path) keeps redi
 redirect.ts         safeRedirect: same-site paths only, no guest screen, no /admin (+ redirect.test.ts)
 store.ts            usePublicPageStore: current slug + page + lang, load(slug) (`?lang=`)
 head.ts             <head> tags (canonical in the page's language; localized: hreflang per language + x-default,
-                    og:locale + alternates): title via documentTitle ("{metaTitle} - {firmName}", firm name alone without a meta title;
-                    no firm name → meta title, then page title), description (metaDescription, else the first
-                    paragraph), canonical, OG/Twitter (og:title = meta or page title, og:site_name = firm, og:image =
+                    og:locale + alternates): title via lib/titles.ts documentTitle ("{metaTitle || title} | {firmName}", home without a meta
+                    title: firm name alone; separator = `site.titleSeparator`, define `__CMS_TITLE_SEPARATOR__`), description (metaDescription, else the first
+                    paragraph), canonical, OG/Twitter (og:title = titles.ts mainHeading, og:site_name = firm, og:image =
                     first image, else config.shareImage), icon; serializeState
 entry-server.ts     render(state) → {head, html, state, tag}: page, screen (screenOf) or not-found, memory history with the
                     language base (`vite build --ssr` → dist-ssr/); `tag` → `<html lang>` (splice)

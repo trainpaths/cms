@@ -51,7 +51,7 @@ src/components/LanguageDropdown.vue  nb-ui Dropdown over useLanguageSwitch(); no
 src/main.ts                admin: language = cms_lang cookie else default; switch = swap strings in place + cookie
 src/public/createPublicApp.ts  public app in state.lang; switch = cookie + client remount under the new prefix (entry-client.ts)
 src/public/locale.ts       localeBase / localePath / stripLocale (Phase 2); router history base = language prefix
-src/public/head.ts         headTags(state, t) (canonical per language, hreflang, og:locale), documentTitle(...)
+src/public/head.ts         headTags(state, t) (canonical per language, hreflang, og:locale)
 ```
 Phase 2 (API): `rendered_pages` keyed `(PageId, Lang)`, `RenderState.Lang`, `RenderWorker` renders every language,
 `PublicHtmlController` prefixed routes + `cms_lang` redirect + `Vary: Cookie`, `?lang=` on `/api/public/pages/{slug}` and

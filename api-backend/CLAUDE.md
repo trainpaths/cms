@@ -9,11 +9,11 @@ Design decisions behind pages: `claude-context/ARCHITECTURE.md` (repo root).
 ## Instance config (`Services/Cms/`)
 The client site's developer config, baked into its API image (`/app/cms.config.json`; the playground mounts it in
 compose.yaml). The API is its **only runtime reader**: the admin gets what it needs from `/api/public/instance`. Exception:
-`site.lang` and `theme.colors` are applied at frontend build time by the `cms()` Vite plugin (the API still validates them).
+`site.lang`, `site.titleSeparator` and `theme.colors` are applied at frontend build time by the `cms()` Vite plugin (the API still validates them).
 ```
 CmsConfig.cs        records CmsConfig { publicAuth, site.lang (CmsSiteLang { default, localization }: a tag string or the
                     object, CmsSiteLangConverter; CodeOf(tag) = primary subtag, Codes (default first), DefaultCode,
-                    IsPrefix(code) = configured non-default code, Resolve(code?) = configured else default), blocks.exclude, theme.colors {key: colour}, pages[], siteConfig } + CmsPageConfig { slug, title, template?,
+                    IsPrefix(code) = configured non-default code, Resolve(code?) = configured else default), site.titleSeparator, blocks.exclude, theme.colors {key: colour}, pages[], siteConfig } + CmsPageConfig { slug, title, template?,
                     locked, editable, footer, blocks }; IsLocked = locked || template; SiteConfigSchema() (core + instance)
 CmsConfigLoader.cs  Load (path = Cms:ConfigPath relative to the content root, default cms.config.json; missing →
                     CmsConfig.Default = DefaultPages + public auth off), Parse (strict JSON: unknown keys fail,
@@ -121,7 +121,7 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   so taken/reserved/invalid slugs get a free variant instead of 409. Shares `CreateDraftAsync` with `DuplicateAsync`. `missingMediaIds` = `mediaId`s
   (`MediaService.CollectIds`) not in `media_assets`: kept in the blocks, image renders empty.
 - Page meta: `MetaTitle` (≤70) / `MetaDescription` (≤200), columns (default ''), edited in the editor (partial PUT; empty
-  clears), served in `PageDetail` + `PublicPage`; the public `<head>` builds the title "{meta} - {firm name}" from them.
+  clears), served in `PageDetail` + `PublicPage`; the public `<head>` builds the title "{meta} | {firm name}" from them.
 - Config pages (`CmsConfig`): **locked** (`locked` or `template`) → slug change / delete = 400; `editable: false` → block
   writes = 400 (title, status, tags still allowed). `PageSummary.Locked/Editable` (the admin hides non-editable pages), `PageDetail.Template/Locked/Editable`,
   `PublicPage.Template` (the instance template the public app renders it with).

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import templateSource from '../../server/template.js?raw'
 import { render } from './entry-server'
-import { description, documentTitle } from './head'
+import { description } from './head'
 import type { PublicState } from './state'
 import { splice } from '../../server/template'
-import { setHtmlLang, siteLang, siteLanguages } from '../../server/site-lang'
+import { setHtmlLang, siteLang, siteLanguages, titleSeparator } from '../../server/site-lang'
 import { injectThemeStyle, themeColors, themeStyle } from '../../server/theme'
 import { SCREEN_SLUGS } from '../../server/screens'
 import { SCREENS } from './screens'
@@ -104,7 +104,7 @@ describe('render', () => {
 	it('builds head tags with escaped values and absolute URLs', async () => {
 		const page = { ...state().page!, metaTitle: 'About <us> $&' }
 		const { head } = await render(state({ page }))
-		expect(head).toContain('<title>About &lt;us&gt; $&amp; - ACME</title>')
+		expect(head).toContain('<title>About &lt;us&gt; $&amp; | ACME</title>')
 		expect(head).toContain('<meta property="og:title" content="About &lt;us&gt; $&amp;">')
 		expect(head).toContain('<meta property="og:site_name" content="ACME">')
 		expect(head).toContain('<link rel="canonical" href="https://site.test/about">')
@@ -154,7 +154,7 @@ describe('customer screens', () => {
 		expect(html).toContain('placeholder="Password"')
 		expect(html).toContain('href="/contact"') // header
 		expect(html).toContain('ACME') // footer
-		expect(head).toContain('<title>Log in - ACME</title>')
+		expect(head).toContain('<title>Log in | ACME</title>')
 		expect(head).toContain('noindex')
 	})
 
@@ -162,7 +162,7 @@ describe('customer screens', () => {
 		const { html, head } = await render(state({ slug: 'user/profile', page: null }))
 		expect(html).toContain('Profile')
 		expect(html).not.toContain('Logout')
-		expect(head).toContain('<title>Profile - ACME</title>')
+		expect(head).toContain('<title>Profile | ACME</title>')
 	})
 
 	it('render links without the redirect query (added after hydration)', async () => {
@@ -189,26 +189,6 @@ describe('customer screens', () => {
 
 	it('match the slugs dev SSR serves (and the API mirrors)', () => {
 		expect(SCREENS.map((screen) => screen.slug)).toEqual(SCREEN_SLUGS)
-	})
-})
-
-describe('documentTitle', () => {
-	const config = (firmName: string) => ({ ...state().config!, fields: { firmName } })
-	const page = (title: string, metaTitle: string) => ({ title, metaTitle })
-
-	it('is "meta title - firm name", or the firm name alone without a meta title', () => {
-		expect(documentTitle(page('About', 'Our team'), config('ACME'))).toBe('Our team - ACME')
-		expect(documentTitle(page('About', '  '), config('ACME'))).toBe('ACME')
-	})
-
-	it('without a firm name: the meta title, then the page title', () => {
-		expect(documentTitle(page('About', 'Our team'), config(''))).toBe('Our team')
-		expect(documentTitle(page('About', ''), null)).toBe('About')
-	})
-
-	it('names the missing page', () => {
-		expect(documentTitle(null, config('ACME'))).toBe('Page not found - ACME')
-		expect(documentTitle(null, null)).toBe('Page not found')
 	})
 })
 
@@ -262,6 +242,13 @@ describe('site lang (build time)', () => {
 		expect(() => siteLanguages(lang('{ "default": "en", "localization": ["Deutsch"] }'))).toThrow(/'Deutsch'/)
 		expect(() => siteLanguages(lang('{ "default": "en", "localization": "de" }'))).toThrow(/list/)
 		expect(() => siteLanguages(lang('5'))).toThrow(/language tag or/)
+	})
+
+	it('reads the title separator, | by default', () => {
+		expect(titleSeparator('{}')).toBe('|')
+		expect(titleSeparator('{ "site": { "titleSeparator": "-" } }')).toBe('-')
+		for (const bad of ['" - "', '""', '"----"', '5'])
+			expect(() => titleSeparator(`{ "site": { "titleSeparator": ${bad} } }`)).toThrow(/titleSeparator/)
 	})
 
 	it('replaces the template lang in any quoting, keeps other attributes', () => {

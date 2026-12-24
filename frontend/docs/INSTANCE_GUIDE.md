@@ -52,7 +52,10 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 {
 	"$schema": "./node_modules/@trainpaths/cms/cms.config.schema.json",
 	"publicAuth": false,                 // customer accounts (/login, /register, /user/*...); off: screens + API gone
-	"site": { "lang": "de-CH" },         // language(s), see Languages (set by cms() at build time: rebuild the frontend)
+	"site": {                            // set by cms() at build time: rebuild the frontend
+		"lang": "de-CH",                   // language(s), see Languages
+		"titleSeparator": "|"              // "Contact | Firm" (the default), see Page meta
+	},
 	"blocks": { "exclude": ["list"] },   // built-in blocks hidden from the inserters
 	"theme": {                           // site palette (see Theme; set by cms() at build time: rebuild the frontend)
 		"colors": { "primary": "#0f766e", "accent": "#f59e0b", "light": "#f3f4f6" }
@@ -332,7 +335,9 @@ filled socials (icon + title, new tab); show other groups by overriding `SiteFoo
 ## Page meta
 
 Owners set a meta title and description per page (editor → Page → Search & sharing). Document title:
-"{meta title} - {firm name}", just the firm name without a meta title. Description: meta description, else the first
+"{meta title} | {firm name}", without a meta title "{page title} | {firm name}" (home: just the firm name). `site.titleSeparator`
+changes the `|`; a firm name typed into the meta title isn't doubled. The link-preview title is
+the same without the firm name. Description: meta description, else the first
 paragraph. Link-preview image: the page's first image, else the share image from Configuration.
 
 ## Sitemap and robots.txt

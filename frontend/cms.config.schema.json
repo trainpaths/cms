@@ -46,6 +46,12 @@
 							}
 						}
 					]
+				},
+				"titleSeparator": {
+					"description": "Between page title and firm name in the browser tab and search results: \"Contact | Firm\". Spaces around it are added. Applied at frontend build time by the cms() Vite plugin: rebuild after changing it.",
+					"type": "string",
+					"pattern": "^\\S{1,3}$",
+					"default": "|"
 				}
 			}
 		},

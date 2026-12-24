@@ -5,7 +5,7 @@ import SettingsSection from './SettingsSection.vue'
 import PageFieldsSettings from './PageFieldsSettings.vue'
 import { Badge, Button, TagInput } from '@trainpaths/nb-ui'
 import { META_DESCRIPTION_MAX, META_TITLE_MAX, TAG_MAX_LENGTH, TAGS_PER_PAGE, normalizeTag } from '../limits'
-import { documentTitle } from '../../../public/head'
+import { documentTitle } from '../../titles'
 import { useEditorStore } from '../../../stores/editor'
 import { useSiteConfigStore } from '../../../stores/siteConfig'
 import { useTagsStore } from '../../../stores/tags'
@@ -54,6 +54,7 @@ function rowStatus(row: { missing: number; outdated: number }): string {
 const tabTitle = computed(() =>
 	documentTitle(
 		{
+			slug: store.pageSlug,
 			title: title.value.value || title.original.value,
 			metaTitle: metaTitle.value.value || metaTitle.original.value,
 		},

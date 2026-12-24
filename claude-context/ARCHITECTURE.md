@@ -366,8 +366,9 @@ staff save ─► API IRenderQueue ─► RenderWorker ─POST /render─► ren
 - A page the renderer can't render (500, e.g. an instance block view throws on its data) is skipped and logged: the
   other pages still render, that one is served as the shell, and it's retried on its next change or a new renderer
   build (not by the periodic check, which would otherwise re-render everything every interval).
-- **Site meta** (`src/public/head.ts`): document title "{page meta title} - {firm name}", the firm name alone without
-  a meta title (no firm name: meta title, then page title); description = page meta description, else the first
+- **Site meta** (`src/public/head.ts`): document title "{page meta title, else page title} | {firm name}", on home
+  without a meta title the firm name alone (rules + h1/og:title: `src/lib/titles.ts`; separator: `site.titleSeparator`,
+  a build-time define); description = page meta description, else the first
   paragraph; og:site_name = firm name; og:image = first image, else the site's share image; `<html lang>` = the
   render's language tag (the template carries the default's from `cms()`; `splice` replaces it per render); on a
   localized site canonical = the language's URL, `hreflang` alternates for every language + `x-default` (unprefixed),
