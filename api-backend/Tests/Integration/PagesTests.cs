@@ -63,7 +63,9 @@ public class PagesTests : IClassFixture<ApiFactory>
 		var created = await create.Content.ReadFromJsonAsync<JsonObject>(Ct);
 		var id = created!["id"]!.GetValue<string>();
 
-		var fetched = await (await SendAsync(HttpMethod.Get, $"{Base}/{id}", token)).Content.ReadFromJsonAsync<JsonObject>(Ct);
+		var draft = await SendAsync(HttpMethod.Get, $"{Base}/{id}", token);
+		var fetched = await draft.Content.ReadFromJsonAsync<JsonObject>(Ct);
+		draft.Headers.CacheControl!.NoStore.Should().BeTrue("drafts must not stay in caches");
 		fetched!["status"]!.GetValue<string>().Should().Be("draft");
 		JsonNode.DeepEquals(fetched["blocks"], blocks).Should().BeTrue();
 
