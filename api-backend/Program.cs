@@ -314,10 +314,9 @@ app.Use(async (context, next) =>
 		headers["X-Content-Type-Options"] = "nosniff";
 		headers["X-Frame-Options"] = "DENY";
 		headers["Referrer-Policy"] = "no-referrer";
-		// tokens and personal data
+		// tokens, personal data, drafts, backups; public responses set their own
 		var path = context.Request.Path;
-		if (path.StartsWithSegments("/api/auth") || path.StartsWithSegments("/api/staff")
-			|| path.StartsWithSegments("/api/customers"))
+		if (path.StartsWithSegments("/api") && !path.StartsWithSegments("/api/public"))
 			headers.CacheControl = "no-store";
 		return Task.CompletedTask;
 	});
