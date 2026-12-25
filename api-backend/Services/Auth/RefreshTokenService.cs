@@ -33,7 +33,8 @@ public class RefreshTokenService(AppDbContext db, JwtTokenService tokens, ILogge
 
 	/// <summary>
 	/// Revokes the token and reserves its successor's id; null if invalid or a concurrent rotation won.
-	/// Reuse of an already rotated token revokes all of the user's sessions.
+	/// Reuse of an already rotated token revokes all of the user's sessions. Needs a transaction that also saves the
+	/// successor: it locks the user's row (see <see cref="SaveAndRevokeAllAsync"/>).
 	/// </summary>
 	public async Task<RefreshTokenRotation?> RotateAsync(string rawToken, UserType type, CancellationToken ct = default)
 	{
@@ -59,6 +60,7 @@ public class RefreshTokenService(AppDbContext db, JwtTokenService tokens, ILogge
 
 		if (existing.ExpiresAt <= now) return null;
 
+		await LockUserAsync(type, userId, ct);
 		// Atomic claim: only one concurrent rotation updates the row.
 		var replacementId = Guid.NewGuid();
 		var claimed = await db.RefreshTokens
@@ -81,6 +83,23 @@ public class RefreshTokenService(AppDbContext db, JwtTokenService tokens, ILogge
 		await db.SaveChangesAsync(ct);
 		return true;
 	}
+
+	/// <summary>
+	/// Saves the tracked change of the user (new password) and ends every session, in one transaction. The save locks the
+	/// user's row: a refresh under way has either stored its new token by then (revoked here) or finds its old one revoked.
+	/// </summary>
+	public async Task SaveAndRevokeAllAsync(UserType type, Guid userId, CancellationToken ct = default)
+	{
+		await using var tx = await db.Database.BeginTransactionAsync(ct);
+		await db.SaveChangesAsync(ct);
+		await RevokeAllAsync(type, userId, ct);
+		await tx.CommitAsync(ct);
+	}
+
+	// same lock as an UPDATE of the row; released with the transaction
+	private Task LockUserAsync(UserType type, Guid userId, CancellationToken ct) => type == UserType.Customer
+		? db.Database.ExecuteSqlAsync($"""SELECT 1 FROM customers WHERE "Id" = {userId} FOR NO KEY UPDATE""", ct)
+		: db.Database.ExecuteSqlAsync($"""SELECT 1 FROM staff WHERE "Id" = {userId} FOR NO KEY UPDATE""", ct);
 
 	public Task<int> RevokeAllAsync(UserType type, Guid userId, CancellationToken ct = default)
 	{

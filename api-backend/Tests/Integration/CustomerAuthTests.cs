@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using api_backend.Models.Auth.JWT;
 using api_backend.Models.Dto;
+using api_backend.Services.Auth;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -219,6 +221,32 @@ public class CustomerAuthTests : IClassFixture<ApiFactory>
 			.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 		(await _client.PostAsJsonAsync($"{Base}/login", new LoginRequest(auth.User.Email, "new-password1"), Ct))
 			.StatusCode.Should().Be(HttpStatusCode.OK);
+	}
+
+	[Fact]
+	public async Task ChangePassword_AlsoEndsASessionBeingRefreshed()
+	{
+		var (auth, refreshToken) = await RegisterAsync("refreshrace", "old-password1");
+
+		// a refresh that has rotated the token, but not finished
+		using var scope = _factory.Services.CreateScope();
+		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+		var service = scope.ServiceProvider.GetRequiredService<RefreshTokenService>();
+		await using var tx = await db.Database.BeginTransactionAsync(Ct);
+		var rotation = await service.RotateAsync(refreshToken, UserType.Customer, Ct);
+		var successor = service.Add(UserType.Customer, rotation!.UserId, null, rotation.ReplacementId);
+		await db.SaveChangesAsync(Ct);
+
+		using var request = new HttpRequestMessage(HttpMethod.Post, $"{Base}/change-password");
+		request.Headers.Authorization = new("Bearer", auth.AccessToken);
+		request.Content = JsonContent.Create(new ChangePasswordRequest("old-password1", "new-password1"));
+		var change = _client.SendAsync(request, Ct);
+		(await Task.WhenAny(change, Task.Delay(1000, Ct))).Should().NotBe(change, "it waits for the refresh");
+		await tx.CommitAsync(Ct);
+
+		(await change).StatusCode.Should().Be(HttpStatusCode.NoContent);
+		(await _client.PostWithRefreshCookieAsync($"{Base}/refresh", successor.RawToken, Ct))
+			.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 	}
 
 	[Fact]

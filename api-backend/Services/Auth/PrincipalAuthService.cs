@@ -58,6 +58,16 @@ public abstract class PrincipalAuthService<TUser>(
 	{
 		if (string.IsNullOrEmpty(rawRefreshToken)) return null;
 
+		// one transaction: RotateAsync locks the user's row, so a password change waits and then ends the new session too
+		await using var tx = await Db.Database.BeginTransactionAsync(ct);
+		var result = await RotateAndIssueAsync(rawRefreshToken, ip, ct);
+		// also without a result: a detected reuse has revoked the sessions
+		await tx.CommitAsync(ct);
+		return result;
+	}
+
+	private async Task<AuthResult?> RotateAndIssueAsync(string rawRefreshToken, string? ip, CancellationToken ct)
+	{
 		var rotation = await RefreshTokens.RotateAsync(rawRefreshToken, Type, ct);
 		if (rotation is null) return null;
 
@@ -83,8 +93,7 @@ public abstract class PrincipalAuthService<TUser>(
 		user.UpdatedAt = DateTimeOffset.UtcNow;
 		OnPasswordChanged(user);
 
-		await RefreshTokens.RevokeAllAsync(Type, userId, ct);
-		await Db.SaveChangesAsync(ct);
+		await RefreshTokens.SaveAndRevokeAllAsync(Type, userId, ct);
 		return true;
 	}
 
