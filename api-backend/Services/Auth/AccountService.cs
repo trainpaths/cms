@@ -83,8 +83,7 @@ public class AccountService(
 		token.Customer.IsEmailConfirmed = true;
 		token.Customer.UpdatedAt = now;
 
-		await refreshTokens.RevokeAllAsync(UserType.Customer, token.Customer.Id, ct);
-		await db.SaveChangesAsync(ct);
+		await refreshTokens.SaveAndRevokeAllAsync(UserType.Customer, token.Customer.Id, ct);
 		return true;
 	}
 

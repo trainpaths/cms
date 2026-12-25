@@ -73,8 +73,7 @@ public class UserAdminService(AppDbContext db, PasswordHashService hasher, Refre
 		staff.PasswordHash = hasher.Hash(password);
 		staff.MustChangePassword = true;
 		staff.UpdatedAt = DateTimeOffset.UtcNow;
-		await db.SaveChangesAsync(ct);
-		await refreshTokens.RevokeAllAsync(UserType.Staff, id, ct);
+		await refreshTokens.SaveAndRevokeAllAsync(UserType.Staff, id, ct);
 		return ServiceResult<StaffUser>.Ok(ToStaffUser(staff));
 	}
 
