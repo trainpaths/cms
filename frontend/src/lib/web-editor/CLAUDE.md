@@ -35,6 +35,7 @@ core/translatable.ts  isTranslatable(blockName, key) (`translatable: true` in th
                     (missing | outdated | ok), blockOutdated (BlockWrapper amber ring), translationCounts ({missing,
                     outdated} per language in one walk: store.translationStatus), pruneTranslations (drops
                     non-translatable keys + sources without a translation; what a save sends)
+core/links.ts       safeHref: link attributes rendered as `href` (only http(s), mailto, tel, paths, anchors)
 core/richText.ts    a post's rich text (typed Tiptap JSON, rules = the API's Services/Pages/RichText.cs): cleanRichText
                     (canonical form, null when empty: compare only cleaned ones), richTextSource (its JSON = translation
                     source), firstParagraph, isRichTextLink / toRichTextLink. No Tiptap import: used by the public site

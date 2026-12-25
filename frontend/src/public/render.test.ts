@@ -46,6 +46,7 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 			block('heading', { text: 'Hello', level: 2 }),
 			block('paragraph', { text: 'We build things. </script><script>alert(1)</script>' }),
 			block('card', { title: 'Card', mediaId: 'm1' }, [block('link', { label: 'Go', url: 'https://x.test' })]),
+			block('link', { label: 'Bad', url: 'javascript:alert(1)' }),
 		],
 	},
 	menu: { handle: 'main', items: [{ label: 'Contact', slug: 'contact', url: null, children: [] }] },
@@ -84,6 +85,8 @@ describe('render', () => {
 		const { html } = await render(state())
 		expect(html).toContain('Hello')
 		expect(html).toContain('We build things.')
+		expect(html).toContain('Bad')
+		expect(html).not.toContain('href="javascript:')
 		expect(html).toContain('href="/contact"')
 		expect(html).toContain('href="/legal"')
 		// footer: firm name + filled contact entries (empty email left out)
@@ -400,6 +403,8 @@ describe('posts', () => {
 		expect(html).toContain('March 1, 2026')
 		expect(html).toContain('>news</li>')
 		expect(html).toContain('We build things.')
+		expect(html).toContain('Bad')
+		expect(html).not.toContain('href="javascript:')
 	})
 
 	const richText: RichTextNode = {
