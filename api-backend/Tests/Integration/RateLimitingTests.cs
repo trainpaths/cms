@@ -120,6 +120,18 @@ public class RateLimitingTests : IAsyncLifetime
 		(await LoginFromAsync("10.0.0.2", request)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 	}
 
+	[Fact]
+	public async Task Login_LimitIsPerIpv6Network()
+	{
+		var request = new LoginRequest("nonexistent@test.com", "password123");
+
+		for (var i = 1; i <= 4; i++)
+			await LoginFromAsync($"2001:db8:0:1::{i}", request);
+
+		(await LoginFromAsync("2001:db8:0:1::99", request)).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+		(await LoginFromAsync("2001:db8:0:2::1", request)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+	}
+
 	private async Task<HttpResponseMessage> LoginFromAsync(string ip, LoginRequest body)
 	{
 		using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/customer/login");
