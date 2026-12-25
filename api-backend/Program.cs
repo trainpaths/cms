@@ -377,7 +377,7 @@ static void AddPerIpFixedWindow(
 	var queueLimit = section.GetValue("QueueLimit", 0);
 
 	options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
-		context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+		ClientPartition.Of(context.Connection.RemoteIpAddress),
 		_ => new FixedWindowRateLimiterOptions
 		{
 			PermitLimit = permitLimit,

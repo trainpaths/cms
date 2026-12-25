@@ -540,7 +540,7 @@ Constraints: email unique per table; refresh_token + verification_token owner ch
 `GlobalExceptionHandler.cs` implements `IExceptionHandler`. All unhandled exceptions return RFC 7807 `application/problem+json` with `status`, `title`, `traceId`. Exception details are included only in Development.
 
 ### Rate limiting (`RateLimitPolicies`)
-Fixed-window limiters partitioned by client IP (real IP via `UseForwardedHeaders`). Returns `429`
+Fixed-window limiters partitioned by client IP (real IP via `UseForwardedHeaders`; IPv6 by /64, `ClientPartition`). Returns `429`
 with `Retry-After`.
 - `auth-credentials` — login, register, email flows, change-password: `RateLimiting:*` (default 10/60 s)
 - `auth` — controller default (refresh, logout, me, profile): `RateLimiting:General:*` (default 120/60 s)
