@@ -14,7 +14,7 @@ namespace api_backend.Tests.Integration;
 
 /// <summary>
 /// DB round trips of the hot paths (<see cref="QueryCounter"/>), the public menu/site config cache and the stored
-/// block count.
+/// block count. Every staff request has one query more: the account check (<c>ActiveStaffRequirement</c>).
 /// </summary>
 public class QueryBudgetTests : IClassFixture<ApiFactory>
 {
@@ -44,14 +44,15 @@ public class QueryBudgetTests : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
-	public async Task PageList_IsOneQuery()
+	public async Task PageList_IsTwoQueries()
 	{
 		var token = await CreateStaffTokenAsync();
 		var (id, _) = await CreatePublishedAsync(token, "Budget list");
 		(await SendAsync(HttpMethod.Put, $"/api/pages/{id}", token, new JsonObject { ["tags"] = new JsonArray("a", "b") }))
 			.StatusCode.Should().Be(HttpStatusCode.OK);
 
-		(await CountAsync(HttpMethod.Get, "/api/pages", token)).Should().Be(1, Counter.Log);
+		// account, list
+		(await CountAsync(HttpMethod.Get, "/api/pages", token)).Should().Be(2, Counter.Log);
 	}
 
 	[Fact]
@@ -62,21 +63,21 @@ public class QueryBudgetTests : IClassFixture<ApiFactory>
 		(await SendAsync(HttpMethod.Put, $"/api/pages/{id}", token, new JsonObject { ["tags"] = new JsonArray("zeta", "alpha") }))
 			.StatusCode.Should().Be(HttpStatusCode.OK);
 
-		// page + tags, media refs (none here: no query)
-		(await CountAsync(HttpMethod.Get, $"/api/pages/{id}", token)).Should().Be(1, Counter.Log);
+		// account, page + tags, media refs (none here: no query)
+		(await CountAsync(HttpMethod.Get, $"/api/pages/{id}", token)).Should().Be(2, Counter.Log);
 		var detail = await (await SendAsync(HttpMethod.Get, $"/api/pages/{id}", token)).Content.ReadFromJsonAsync<PageDetail>(Ct);
 		detail!.Tags.Should().Equal("alpha", "zeta");
 	}
 
 	[Fact]
-	public async Task Autosave_IsThreeQueries()
+	public async Task Autosave_IsFourQueries()
 	{
 		var token = await CreateStaffTokenAsync();
 		var (id, _) = await CreatePublishedAsync(token, "Budget autosave");
 
-		// page, its tags, the update
+		// account, page, its tags, the update
 		(await CountAsync(HttpMethod.Put, $"/api/pages/{id}", token, new JsonObject { ["blocks"] = Nested() }))
-			.Should().Be(3, Counter.Log);
+			.Should().Be(4, Counter.Log);
 	}
 
 	[Fact]

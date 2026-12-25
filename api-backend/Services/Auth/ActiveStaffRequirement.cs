@@ -6,8 +6,8 @@ namespace api_backend.Services.Auth;
 
 /// <summary>
 /// The staff account behind the token is still usable right now: not deleted, blocked or reset, and still holds
-/// <paramref name="Role"/> if one is given. Access tokens outlive such a change by up to 15 minutes, long enough for a
-/// blocked super admin to create a new account. Costs a query per request, so only the sensitive policies use it.
+/// <paramref name="Role"/> if one is given. Access tokens outlive such a change by up to 15 minutes, long enough to
+/// deface the site or create a new account. Costs a primary key lookup per request.
 /// </summary>
 public sealed record ActiveStaffRequirement(string? Role = null) : IAuthorizationRequirement;
 

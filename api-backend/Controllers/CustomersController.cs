@@ -15,7 +15,7 @@ namespace api_backend.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/customers")]
-[Authorize(Policy = AuthPolicies.ActiveStaff)]
+[Authorize(Policy = AuthPolicies.StaffOnly)]
 [EnableRateLimiting(RateLimitPolicies.General)]
 [PublicAuthGate]
 public class CustomersController(UserAdminService users) : ControllerBase

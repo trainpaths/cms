@@ -269,7 +269,7 @@ StaffUsersController        /api/staff               [Authorize(SuperAdmin)], ra
   PUT    /{id}                 UpdateStaffUserRequest (partial; displayName "" clears) → StaffUser | 400 own block/role | 404 | 409 email
   POST   /{id}/password        SetStaffPasswordRequest → StaffUser (temporary: MustChangePassword) | 400 own | 404
   DELETE /{id}                 → 204 (their pages/media/menus stay) | 400 own | 404          create: POST /api/auth/staff/register
-CustomersController         /api/customers           [Authorize(ActiveStaff)] [PublicAuthGate], rate limit "auth" (general)
+CustomersController         /api/customers           [Authorize(StaffOnly)] [PublicAuthGate], rate limit "auth" (general)
   GET    /?search=&page=&pageSize=  → CustomerUserPage (items newest first, total; search = part of email/name, pageSize ≤100)
   PUT    /{id}                 UpdateCustomerUserRequest(isActive) → CustomerUser | 404
   DELETE /{id}                 [Authorize(SuperAdmin)] → 204 | 404
@@ -356,9 +356,9 @@ gated on confirmation — confirming only flips the flag.
 ```
 CustomerOnly  → user_type == "customer"
 StaffSession  → user_type == "staff" (also with a temporary password: only /me and /change-password)
-StaffOnly     → user_type == "staff" AND no pwd_change claim (temporary password not replaced yet)
-ActiveStaff   → StaffOnly AND the account in the database is active (ActiveStaffRequirement: one query)
-SuperAdmin    → StaffOnly AND role == "super_admin", account + role checked in the database too
+StaffOnly     → user_type == "staff" AND no pwd_change claim (temporary password not replaced yet) AND the account in the
+                database is active (ActiveStaffRequirement: one query; blocked / deleted / reset → 403 at once)
+SuperAdmin    → StaffOnly AND role == "super_admin", role checked in the same query
 ```
 
 ## Services (Program.cs DI)
