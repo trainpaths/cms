@@ -22,7 +22,7 @@ public record UpdateStaffUserRequest(
 	bool? IsActive);
 
 public record SetStaffPasswordRequest(
-	[Required, MinLength(8), MaxLength(128)] string Password);
+	[Required, MinLength(PasswordMinLength.Staff), MaxLength(128)] string Password);
 
 /// <summary>A customer login of the public site.</summary>
 public record CustomerUser(

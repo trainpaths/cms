@@ -64,7 +64,7 @@ public class StaffAuthController(StaffAuthService auth) : AuthControllerBase
 	[Authorize(Policy = AuthPolicies.StaffSession)]
 	[HttpPost("change-password")]
 	[EnableRateLimiting(RateLimitPolicies.Credentials)]
-	public async Task<IActionResult> ChangePassword(ChangePasswordRequest req, CancellationToken ct)
+	public async Task<IActionResult> ChangePassword(StaffChangePasswordRequest req, CancellationToken ct)
 	{
 		// keeping a temporary password would defeat the forced change
 		if (req.NewPassword == req.CurrentPassword)

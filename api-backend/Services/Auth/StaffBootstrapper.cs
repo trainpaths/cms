@@ -1,4 +1,5 @@
 using api_backend.Models.Auth;
+using api_backend.Models.Dto;
 using api_backend.Services.Auth.JWT;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,7 +9,6 @@ namespace api_backend.Services.Auth;
 public static class StaffBootstrapper
 {
 	public const string SuperAdminRole = "super_admin";
-	private const int MinPasswordLength = 12;
 
 	public static async Task EnsureSuperAdminAsync(IServiceProvider services, CancellationToken ct = default)
 	{
@@ -21,11 +21,11 @@ public static class StaffBootstrapper
 		if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password)) return;
 
 		var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(StaffBootstrapper));
-		if (password.Length < MinPasswordLength)
+		if (password.Length < PasswordMinLength.Staff)
 		{
 			logger.LogError(
 				"Bootstrap:SuperAdminPassword must be at least {MinLength} characters; no super admin created.",
-				MinPasswordLength);
+				PasswordMinLength.Staff);
 			return;
 		}
 

@@ -4,14 +4,21 @@ namespace api_backend.Models.Dto;
 
 // Max lengths match the DB columns and cap PBKDF2 input.
 
+/// <summary>Shortest new passwords. Staff can change the whole site, and nothing locks an account after failed logins.</summary>
+public static class PasswordMinLength
+{
+	public const int Customer = 8;
+	public const int Staff = 12;
+}
+
 public record RegisterRequest(
 	[Required, EmailAddress, MaxLength(256)] string Email,
-	[Required, MinLength(8), MaxLength(128)] string Password,
+	[Required, MinLength(PasswordMinLength.Customer), MaxLength(128)] string Password,
 	[MaxLength(128)] string? DisplayName);
 
 public record StaffRegisterRequest(
 	[Required, EmailAddress, MaxLength(256)] string Email,
-	[Required, MinLength(8), MaxLength(128)] string Password,
+	[Required, MinLength(PasswordMinLength.Staff), MaxLength(128)] string Password,
 	[MaxLength(128)] string? DisplayName,
 	[MaxLength(128)] string? OrganizationId,
 	[MaxLength(16)] string[]? Roles);
@@ -37,7 +44,11 @@ public record UserInfo(
 
 public record ChangePasswordRequest(
 	[Required, MaxLength(128)] string CurrentPassword,
-	[Required, MinLength(8), MaxLength(128)] string NewPassword);
+	[Required, MinLength(PasswordMinLength.Customer), MaxLength(128)] string NewPassword);
+
+public record StaffChangePasswordRequest(
+	[Required, MaxLength(128)] string CurrentPassword,
+	[Required, MinLength(PasswordMinLength.Staff), MaxLength(128)] string NewPassword);
 
 public record UpdateProfileRequest(
 	[MaxLength(128)] string? DisplayName);
@@ -53,4 +64,4 @@ public record ForgotPasswordRequest(
 
 public record ResetPasswordRequest(
 	[Required, MaxLength(512)] string Token,
-	[Required, MinLength(8), MaxLength(128)] string NewPassword);
+	[Required, MinLength(PasswordMinLength.Customer), MaxLength(128)] string NewPassword);

@@ -17,7 +17,7 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
 	private const string StaffBase = "/api/staff";
 	private const string CustomerBase = "/api/customers";
-	private const string Password = "password123";
+	private const string Password = "password1234";
 
 	private readonly HttpClient _client = factory.CreateCookielessClient();
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -35,7 +35,7 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 				 {
 					 (HttpMethod.Get, StaffBase, null),
 					 (HttpMethod.Put, $"{StaffBase}/{other.Id}", new { isActive = false }),
-					 (HttpMethod.Post, $"{StaffBase}/{other.Id}/password", new { password = "temporary-1" }),
+					 (HttpMethod.Post, $"{StaffBase}/{other.Id}/password", new { password = "temporary-password" }),
 					 (HttpMethod.Delete, $"{StaffBase}/{other.Id}", null),
 				 })
 		{
@@ -107,7 +107,7 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
 		(await SendAsync(HttpMethod.Put, url, super.Token, new { isActive = false })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 		(await SendAsync(HttpMethod.Put, url, super.Token, new { isSuperAdmin = false })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-		(await SendAsync(HttpMethod.Post, $"{url}/password", super.Token, new { password = "temporary-1" }))
+		(await SendAsync(HttpMethod.Post, $"{url}/password", super.Token, new { password = "temporary-password" }))
 			.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 		(await SendAsync(HttpMethod.Delete, url, super.Token)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -151,13 +151,13 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		var refresh = await LoginAsync(admin.Email);
 
 		var response = await SendAsync(
-			HttpMethod.Post, $"{StaffBase}/{admin.Id}/password", super.Token, new { password = "temporary-1" });
+			HttpMethod.Post, $"{StaffBase}/{admin.Id}/password", super.Token, new { password = "temporary-password" });
 
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
 		(await response.Content.ReadFromJsonAsync<StaffUser>(Ct))!.MustChangePassword.Should().BeTrue();
 		(await _client.PostWithRefreshCookieAsync("/api/auth/staff/refresh", refresh, Ct))
 			.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-		var login = await _client.PostAsJsonAsync("/api/auth/staff/login", new LoginRequest(admin.Email, "temporary-1"), Ct);
+		var login = await _client.PostAsJsonAsync("/api/auth/staff/login", new LoginRequest(admin.Email, "temporary-password"), Ct);
 		(await login.Content.ReadFromJsonAsync<AuthResponse>(Ct))!.User.MustChangePassword.Should().BeTrue();
 	}
 

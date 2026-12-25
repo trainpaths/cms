@@ -27,7 +27,7 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 	public async Task Register_WithoutAuth_ReturnsUnauthorized()
 	{
 		var response = await _client.PostAsJsonAsync($"{Base}/register",
-			new StaffRegisterRequest($"staff-{Guid.NewGuid()}@test.com", "password123", "Test Staff", null, ["staff"]), Ct);
+			new StaffRegisterRequest($"staff-{Guid.NewGuid()}@test.com", "password1234", "Test Staff", null, ["staff"]), Ct);
 
 		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 	}
@@ -37,7 +37,7 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 	{
 		var superAdminToken = await CreateSuperAdminAndGetToken();
 		var request = new StaffRegisterRequest(
-			$"newstaff-{Guid.NewGuid()}@test.com", "password123", "New Staff", "org-123", ["staff"]);
+			$"newstaff-{Guid.NewGuid()}@test.com", "password1234", "New Staff", "org-123", ["staff"]);
 
 		var response = await RegisterStaffAsync(superAdminToken, request);
 
@@ -57,7 +57,7 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 		var (staffAuth, _) = await CreateStaffAndLoginAsync(superAdminToken, "regularstaff", ["staff"]);
 
 		var response = await RegisterStaffAsync(staffAuth.AccessToken,
-			new StaffRegisterRequest($"another-{Guid.NewGuid()}@test.com", "password123", "Another", null, null));
+			new StaffRegisterRequest($"another-{Guid.NewGuid()}@test.com", "password1234", "Another", null, null));
 
 		response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 	}
@@ -66,7 +66,7 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 	public async Task Register_DuplicateEmail_ReturnsConflict()
 	{
 		var superAdminToken = await CreateSuperAdminAndGetToken();
-		var request = new StaffRegisterRequest($"dupstaff-{Guid.NewGuid()}@test.com", "password123", "First", null, null);
+		var request = new StaffRegisterRequest($"dupstaff-{Guid.NewGuid()}@test.com", "password1234", "First", null, null);
 
 		await RegisterStaffAsync(superAdminToken, request);
 		var response = await RegisterStaffAsync(superAdminToken, request);
@@ -91,7 +91,7 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 	{
 		var superAdminToken = await CreateSuperAdminAndGetToken();
 		var email = $"wrongpwstaff-{Guid.NewGuid()}@test.com";
-		await RegisterStaffAsync(superAdminToken, new StaffRegisterRequest(email, "password123", "Test", null, null));
+		await RegisterStaffAsync(superAdminToken, new StaffRegisterRequest(email, "password1234", "Test", null, null));
 
 		var response = await _client.PostAsJsonAsync($"{Base}/login", new LoginRequest(email, "wrong-password"), Ct);
 
@@ -114,7 +114,7 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 	public async Task Refresh_CustomerToken_ReturnsUnauthorized()
 	{
 		var register = await _client.PostAsJsonAsync("/api/auth/customer/register",
-			new RegisterRequest($"cross-{Guid.NewGuid()}@test.com", "password123", "Customer"), Ct);
+			new RegisterRequest($"cross-{Guid.NewGuid()}@test.com", "password1234", "Customer"), Ct);
 
 		var response = await _client.PostWithRefreshCookieAsync(
 			$"{Base}/refresh", AuthCookies.RefreshTokenFrom(register), Ct);
@@ -152,7 +152,7 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 	public async Task Me_WithCustomerToken_ReturnsForbidden()
 	{
 		var registerResponse = await _client.PostAsJsonAsync("/api/auth/customer/register",
-			new RegisterRequest($"customer-{Guid.NewGuid()}@test.com", "password123", "Customer"), Ct);
+			new RegisterRequest($"customer-{Guid.NewGuid()}@test.com", "password1234", "Customer"), Ct);
 		var auth = await registerResponse.Content.ReadFromJsonAsync<AuthResponse>(Ct);
 
 		using var meRequest = new HttpRequestMessage(HttpMethod.Get, $"{Base}/me");
@@ -195,11 +195,11 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 		(await SendAsync(HttpMethod.Get, $"{Base}/me", temporary.AccessToken)).StatusCode.Should().Be(HttpStatusCode.OK);
 
 		var same = await SendAsync(HttpMethod.Post, $"{Base}/change-password", temporary.AccessToken,
-			new ChangePasswordRequest("password123", "password123"));
+			new StaffChangePasswordRequest("password1234", "password1234"));
 		same.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
 		var change = await SendAsync(HttpMethod.Post, $"{Base}/change-password", temporary.AccessToken,
-			new ChangePasswordRequest("password123", "my-own-password"));
+			new StaffChangePasswordRequest("password1234", "my-own-password"));
 		change.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
 		var login = await _client.PostAsJsonAsync(
@@ -210,9 +210,23 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
+	public async Task NewStaffPasswords_NeedTwelveCharacters()
+	{
+		var token = await CreateSuperAdminAndGetToken();
+		var register = await RegisterStaffAsync(token,
+			new StaffRegisterRequest($"short-{Guid.NewGuid()}@test.com", "elevenchars", "Short", null, null));
+		register.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+		var change = await SendAsync(HttpMethod.Post, $"{Base}/change-password", token,
+			new StaffChangePasswordRequest("password1234", "elevenchars"));
+		change.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+		var reset = await SendAsync(HttpMethod.Post, $"/api/staff/{Guid.NewGuid()}/password", token, new { password = "elevenchars" });
+		reset.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+	}
+
+	[Fact]
 	public async Task NulCharacter_IsABadRequest()
 	{
-		(await _client.PostAsJsonAsync($"{Base}/login", new LoginRequest("a\0b@test.com", "password123"), Ct))
+		(await _client.PostAsJsonAsync($"{Base}/login", new LoginRequest("a\0b@test.com", "password1234"), Ct))
 			.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
 		var token = await CreateSuperAdminAndGetToken();
@@ -246,10 +260,10 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 	{
 		var email = $"{prefix}-{Guid.NewGuid()}@test.com";
 		var register = await RegisterStaffAsync(superAdminToken,
-			new StaffRegisterRequest(email, "password123", "Test", organizationId, roles));
+			new StaffRegisterRequest(email, "password1234", "Test", organizationId, roles));
 		register.StatusCode.Should().Be(HttpStatusCode.OK);
 
-		var login = await _client.PostAsJsonAsync($"{Base}/login", new LoginRequest(email, "password123"), Ct);
+		var login = await _client.PostAsJsonAsync($"{Base}/login", new LoginRequest(email, "password1234"), Ct);
 		login.StatusCode.Should().Be(HttpStatusCode.OK);
 		var auth = await login.Content.ReadFromJsonAsync<AuthResponse>(Ct);
 		return (auth!, AuthCookies.RefreshTokenFrom(login)!);
@@ -266,7 +280,7 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 		var staff = new Staff
 		{
 			Email = $"superadmin-{Guid.NewGuid()}@test.com",
-			PasswordHash = hasher.Hash("password123"),
+			PasswordHash = hasher.Hash("password1234"),
 			DisplayName = "Super Admin",
 		};
 		staff.StaffRoles.Add(new StaffRole { Staff = staff, Role = superAdminRole });

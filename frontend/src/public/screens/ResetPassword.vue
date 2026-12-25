@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { I18nT, useI18n } from 'vue-i18n'
+import { CUSTOMER_PASSWORD_MIN } from '../../lib/password'
 import { useAuthStore } from '../../stores/auth'
 import { storeToRefs } from 'pinia'
 import { Button, Input, Card, Alert, Link, Form } from '@trainpaths/nb-ui'
@@ -44,8 +45,8 @@ async function handleSubmit() {
 		localError.value = t('account.mismatch')
 		return
 	}
-	if (newPassword.value.length < 8) {
-		localError.value = t('account.tooShort')
+	if (newPassword.value.length < CUSTOMER_PASSWORD_MIN) {
+		localError.value = t('account.tooShort', { min: CUSTOMER_PASSWORD_MIN })
 		return
 	}
 
@@ -93,9 +94,9 @@ async function handleSubmit() {
 				<Input
 					v-model="newPassword"
 					type="password"
-					:placeholder="$t('account.newPassword')"
+					:placeholder="$t('account.newPassword', { min: CUSTOMER_PASSWORD_MIN })"
 					required
-					minlength="8"
+					:minlength="CUSTOMER_PASSWORD_MIN"
 				/>
 				<Input
 					v-model="confirmPassword"

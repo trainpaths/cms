@@ -2,6 +2,7 @@
 import { useRouter } from 'vue-router'
 import { Loading } from '@trainpaths/nb-ui'
 import ChangePasswordForm from '../../components/ChangePasswordForm.vue'
+import { CUSTOMER_PASSWORD_MIN } from '../../lib/password'
 import { useCustomerSession } from '../session'
 
 /** Customer password change. The server signs out every session: log in again afterwards. */
@@ -14,6 +15,7 @@ const ready = useCustomerSession()
 		<ChangePasswordForm
 			v-if="ready"
 			back-to="/user/profile"
+			:min-length="CUSTOMER_PASSWORD_MIN"
 			@changed="router.push({ name: 'login' })"
 		/>
 		<Loading

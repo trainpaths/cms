@@ -117,7 +117,7 @@
 			"blocked": "Bloccato",
 			"unconfirmed": "E-mail non confermata",
 			"temporaryPassword": "Password temporanea",
-			"passwordHint": "Min. 8 caratteri. Comunicala ora, non verrà più mostrata. L’admin dovrà cambiarla al prossimo accesso.",
+			"passwordHint": "Min. {min} caratteri. Comunicala ora, non verrà più mostrata. L’admin dovrà cambiarla al prossimo accesso.",
 			"generate": "Genera",
 			"copy": "Copia",
 			"copied": "Password copiata",

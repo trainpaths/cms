@@ -117,7 +117,7 @@
 			"blocked": "Bloqué",
 			"unconfirmed": "E-mail non confirmé",
 			"temporaryPassword": "Mot de passe temporaire",
-			"passwordHint": "8 caractères min. Transmettez-le maintenant, il ne sera plus affiché. L’admin devra le changer à la prochaine connexion.",
+			"passwordHint": "{min} caractères min. Transmettez-le maintenant, il ne sera plus affiché. L’admin devra le changer à la prochaine connexion.",
 			"generate": "Générer",
 			"copy": "Copier",
 			"copied": "Mot de passe copié",
