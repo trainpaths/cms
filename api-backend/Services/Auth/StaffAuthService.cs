@@ -33,11 +33,20 @@ public class StaffAuthService(
 	private static string[] RoleNames(Staff staff) => staff.StaffRoles.Select(sr => sr.Role.Name).ToArray();
 
 	// Called by an admin: the new account is not signed in and must replace the password at its first login.
-	public async Task<UserInfo?> RegisterAsync(StaffRegisterRequest req, CancellationToken ct = default)
+	public async Task<ServiceResult<UserInfo>> RegisterAsync(StaffRegisterRequest req, CancellationToken ct = default)
 	{
 		var email = NormalizeEmail(req.Email);
 		if (await Db.Staff.AnyAsync(s => s.Email == email, ct))
-			return null;
+			return ServiceResult<UserInfo>.Fail(ServiceError.Conflict);
+
+		var requested = (req.Roles is { Length: > 0 } ? req.Roles : [DefaultRole])
+			.Select(r => r.Trim().ToLowerInvariant())
+			.Distinct()
+			.ToArray();
+		var roles = await Db.Roles.Where(r => requested.Contains(r.Name)).ToListAsync(ct);
+		// silently dropped, a typo would create an account with other rights than asked for
+		if (requested.Except(roles.Select(r => r.Name)).FirstOrDefault() is { } unknown)
+			return ServiceResult<UserInfo>.Fail(ServiceError.Invalid, $"Unknown role \"{unknown}\".");
 
 		var staff = new Staff
 		{
@@ -48,12 +57,6 @@ public class StaffAuthService(
 			MustChangePassword = true,
 		};
 
-		var requested = (req.Roles is { Length: > 0 } ? req.Roles : [DefaultRole])
-			.Select(r => r.Trim().ToLowerInvariant())
-			.Distinct()
-			.ToArray();
-
-		var roles = await Db.Roles.Where(r => requested.Contains(r.Name)).ToListAsync(ct);
 		foreach (var role in roles)
 			staff.StaffRoles.Add(new StaffRole { Role = role, Staff = staff });
 
@@ -64,9 +67,9 @@ public class StaffAuthService(
 		}
 		catch (DbUpdateException ex) when (IsUniqueViolation(ex))
 		{
-			return null;
+			return ServiceResult<UserInfo>.Fail(ServiceError.Conflict);
 		}
 
-		return ToUserInfo(staff);
+		return ServiceResult<UserInfo>.Ok(ToUserInfo(staff));
 	}
 }

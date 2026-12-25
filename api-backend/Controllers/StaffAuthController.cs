@@ -14,15 +14,16 @@ public class StaffAuthController(StaffAuthService auth) : AuthControllerBase
 {
 	protected override string CookiePath => "/api/auth/staff";
 
+	private static readonly ProblemTitles RegisterTitles =
+		new(NotFound: "Not found.", Invalid: "Invalid account.", Conflict: "Email already in use.");
+
 	// No open staff signup; drop attribute to allow self-service.
 	[Authorize(Policy = AuthPolicies.SuperAdmin)]
 	[HttpPost("register")]
 	public async Task<ActionResult<UserInfo>> Register(StaffRegisterRequest req, CancellationToken ct)
 	{
 		var result = await auth.RegisterAsync(req, ct);
-		return result is null
-			? Problem(statusCode: StatusCodes.Status409Conflict, title: "Email already in use.")
-			: Ok(result);
+		return result.Error is null ? Ok(result.Value) : this.ToProblem(result, RegisterTitles);
 	}
 
 	[HttpPost("login")]
