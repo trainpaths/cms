@@ -143,6 +143,48 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 			.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 	}
 
+	[Theory]
+	[InlineData("blocked")]
+	[InlineData("deleted")]
+	[InlineData("reset")]
+	public async Task RevokedAdmin_LosesTheEditorAtOnce_DespiteALiveToken(string how)
+	{
+		var super = await CreateStaffAsync("super_admin");
+		var admin = await CreateStaffAsync();
+		var create = await SendAsync(HttpMethod.Post, "/api/pages", admin.Token, new { title = "Before" });
+		create.StatusCode.Should().Be(HttpStatusCode.Created);
+		var page = (await create.Content.ReadFromJsonAsync<PageDetail>(Ct))!;
+
+		var revoke = how switch
+		{
+			"blocked" => await SendAsync(HttpMethod.Put, $"{StaffBase}/{admin.Id}", super.Token, new { isActive = false }),
+			"deleted" => await SendAsync(HttpMethod.Delete, $"{StaffBase}/{admin.Id}", super.Token),
+			_ => await SendAsync(
+				HttpMethod.Post, $"{StaffBase}/{admin.Id}/password", super.Token, new { password = "temporary-password" }),
+		};
+		revoke.IsSuccessStatusCode.Should().BeTrue();
+
+		foreach (var (method, url, body) in new (HttpMethod, string, object?)[]
+				 {
+					 (HttpMethod.Get, "/api/pages", null),
+					 (HttpMethod.Post, "/api/pages", new { title = "After" }),
+					 (HttpMethod.Put, $"/api/pages/{page.Id}", new { title = "After" }),
+					 (HttpMethod.Delete, $"/api/pages/{page.Id}", null),
+					 (HttpMethod.Get, "/api/media", null),
+					 (HttpMethod.Delete, $"/api/media/{Guid.NewGuid()}", null),
+					 (HttpMethod.Post, "/api/menus", new { handle = "after" }),
+					 (HttpMethod.Get, "/api/tags", null),
+					 (HttpMethod.Put, "/api/site-config", new { fields = new { firmName = "After" }, groups = new { } }),
+					 (HttpMethod.Post, "/api/auth/staff/profile", new { displayName = "After" }),
+				 })
+			(await SendAsync(method, url, admin.Token, body)).StatusCode
+				.Should().Be(HttpStatusCode.Forbidden, $"{method} {url}");
+
+		// other admins keep working, the page is untouched
+		var kept = await SendAsync(HttpMethod.Get, $"/api/pages/{page.Id}", super.Token);
+		(await kept.Content.ReadFromJsonAsync<PageDetail>(Ct))!.Title.Should().Be("Before");
+	}
+
 	[Fact]
 	public async Task SetPassword_IsTemporary_AndEndsSessions()
 	{

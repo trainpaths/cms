@@ -130,11 +130,10 @@ builder.Services.AddAuthorization(options =>
 		p.RequireClaim(AuthClaims.UserType, AuthClaims.CustomerUserType));
 	options.AddPolicy(AuthPolicies.StaffSession, p =>
 		p.RequireClaim(AuthClaims.UserType, AuthClaims.StaffUserType));
-	options.AddPolicy(AuthPolicies.StaffOnly, p => RequireStaff(p));
+	options.AddPolicy(AuthPolicies.StaffOnly, p => RequireStaff(p).AddRequirements(new ActiveStaffRequirement()));
 	options.AddPolicy(AuthPolicies.SuperAdmin, p =>
 		RequireStaff(p).RequireRole(StaffBootstrapper.SuperAdminRole)
 			.AddRequirements(new ActiveStaffRequirement(StaffBootstrapper.SuperAdminRole)));
-	options.AddPolicy(AuthPolicies.ActiveStaff, p => RequireStaff(p).AddRequirements(new ActiveStaffRequirement()));
 
 	// a temporary password opens nothing but the password change
 	static AuthorizationPolicyBuilder RequireStaff(AuthorizationPolicyBuilder p) =>

@@ -259,9 +259,9 @@ snapshot** (`PublishedTitle`, `PublishedMetaTitle`, `PublishedMetaDescription`, 
   `/change-password`). A claim, not a query, so the editor's requests cost nothing extra. A site's own service that checks
   CMS tokens itself must refuse the claim too (INSTANCE_GUIDE → Users).
 - **Blocked accounts**: blocking, a role change and a password reset revoke the refresh tokens, but an access token lives
-  up to 15 more minutes, long enough for a blocked super admin to create a new account. So `SuperAdmin` and `ActiveStaff`
-  (customer logins) also check the account in the database (`ActiveStaffRequirement`); `StaffOnly` (editor, autosaves)
-  accepts the delay instead of a query per request.
+  up to 15 more minutes, long enough to deface the site or, as a super admin, to create a new account. So `StaffOnly` and
+  `SuperAdmin` also check the account in the database (`ActiveStaffRequirement`), reads included (drafts aren't public):
+  one primary key lookup per staff request, no version stamp in the token and no cache that would bring the delay back.
 - Public reads: `GET /api/public/pages/{slug}` is anonymous and only returns **published** pages (404 otherwise), as
   their published snapshot.
 

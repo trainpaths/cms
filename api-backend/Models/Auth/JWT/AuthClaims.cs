@@ -19,15 +19,14 @@ public static class AuthClaims
 public static class AuthPolicies
 {
 	public const string CustomerOnly = "CustomerOnly";
+
+	/// <summary>Staff, with the account checked in the database (not blocked, deleted or reset since the token was issued).</summary>
 	public const string StaffOnly = "StaffOnly";
 
 	/// <summary>Any staff session, also one that must change its temporary password first.</summary>
 	public const string StaffSession = "StaffSession";
 
-	/// <summary>StaffOnly, with the account checked in the database (not blocked or deleted since the token was issued).</summary>
-	public const string ActiveStaff = "ActiveStaff";
-
-	/// <summary>Super admins; account and role checked in the database like <see cref="ActiveStaff"/>.</summary>
+	/// <summary>Super admins; account and role checked in the database like <see cref="StaffOnly"/>.</summary>
 	public const string SuperAdmin = "SuperAdmin";
 }
 
