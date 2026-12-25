@@ -87,6 +87,9 @@ docker run --rm --network host -v "$PWD":"$PWD" -w "$PWD" \
   mcr.microsoft.com/dotnet/sdk:11.0 dotnet test --project api-backend/Tests/Tests.csproj
 ```
 (`dotnet ef` needs `dotnet tool install --global dotnet-ef --version 11.0.1` inside the container first.)
+In the container `dotnet test` can hang after the last test (build servers keep it open). Then build with
+`-e MSBUILDDISABLENODEREUSE=1 … dotnet build api-backend/Tests/Tests.csproj -p:UseSharedCompilation=false` and run
+`api-backend/Tests/bin/Debug/net11.0/api-backend.Tests` in the same image (whole suite: ~40 s).
 `BackupRoundTripTests` need `pg_dump`/`pg_restore`/`psql` 19 and are skipped without them (the plain SDK image has
 none; CI installs them): build an SDK image with `postgresql-client-19` (same apt lines as the Dockerfile's `api`
 stage) and run the command above with it.
