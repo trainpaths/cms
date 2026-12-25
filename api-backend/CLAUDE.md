@@ -267,7 +267,7 @@ BackupsController           /api/backups             [Authorize(SuperAdmin)], ra
 StaffUsersController        /api/staff               [Authorize(SuperAdmin)], rate limit "auth" (general)
   GET    /                     → StaffUser[] (by email)
   PUT    /{id}                 UpdateStaffUserRequest (partial; displayName "" clears) → StaffUser | 400 own block/role | 404 | 409 email
-  POST   /{id}/password        SetStaffPasswordRequest → StaffUser (temporary: MustChangePassword) | 400 own | 404
+  POST   /{id}/password        SetStaffPasswordRequest(min12) → StaffUser (temporary: MustChangePassword) | 400 own | 404
   DELETE /{id}                 → 204 (their pages/media/menus stay) | 400 own | 404          create: POST /api/auth/staff/register
 CustomersController         /api/customers           [Authorize(StaffOnly)] [PublicAuthGate], rate limit "auth" (general)
   GET    /?search=&page=&pageSize=  → CustomerUserPage (items newest first, total; search = part of email/name, pageSize ≤100)
@@ -478,12 +478,12 @@ Cms:ConfigPath                      # instance config file, relative to the cont
 ```
 All strings have MaxLength (email 256, password/name 128, token 512).
 RegisterRequest         Email, Password(min8), DisplayName
-StaffRegisterRequest    : RegisterRequest + OrganizationId, Roles[]
+StaffRegisterRequest    : RegisterRequest (Password min12) + OrganizationId, Roles[]
 LoginRequest            Email, Password
 AuthResponse            AccessToken, AccessTokenExpiresAt, UserInfo   (refresh token → cookie)
 UserInfo                Id, Email, DisplayName, UserType, Roles[], OrganizationId, MustChangePassword
 StaffUser / CustomerUser (Models/Dto/Users.cs)  what the Users tab lists
-ChangePasswordRequest   CurrentPassword, NewPassword(min8)
+ChangePasswordRequest   CurrentPassword, NewPassword(min8); staff: StaffChangePasswordRequest (min12)
 UpdateProfileRequest    DisplayName
 RequestVerificationRequest  Email
 ConfirmEmailRequest         Token

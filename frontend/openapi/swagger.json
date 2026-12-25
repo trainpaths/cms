@@ -2356,7 +2356,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/ChangePasswordRequest"
+                    "$ref": "#/components/schemas/StaffChangePasswordRequest"
                   }
                 ]
               }
@@ -2365,7 +2365,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/ChangePasswordRequest"
+                    "$ref": "#/components/schemas/StaffChangePasswordRequest"
                   }
                 ]
               }
@@ -2374,7 +2374,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/ChangePasswordRequest"
+                    "$ref": "#/components/schemas/StaffChangePasswordRequest"
                   }
                 ]
               }
@@ -4450,6 +4450,22 @@
             "items": {
               "$ref": "#/components/schemas/ConfigGroupDef"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "StaffChangePasswordRequest": {
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
           }
         },
         "additionalProperties": false

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button, FormField, Input, useToast } from '@trainpaths/nb-ui'
 import { useI18n } from 'vue-i18n'
-import { generatePassword } from '../../lib/password'
+import { generatePassword, STAFF_PASSWORD_MIN } from '../../lib/password'
 
 /** Temporary password of an admin account. Readable on purpose: the super admin has to pass it on. */
 const password = defineModel<string>({ required: true })
@@ -25,14 +25,14 @@ async function copy() {
 <template>
 	<FormField
 		:label="$t('admin.users.temporaryPassword')"
-		:hint="$t('admin.users.passwordHint')"
+		:hint="$t('admin.users.passwordHint', { min: STAFF_PASSWORD_MIN })"
 	>
 		<div class="flex flex-wrap gap-8">
 			<Input
 				v-model="password"
 				class="min-w-160 flex-1 font-mono"
 				required
-				minlength="8"
+				:minlength="STAFF_PASSWORD_MIN"
 				maxlength="128"
 				autocomplete="off"
 				spellcheck="false"

@@ -2,7 +2,7 @@ import type { Browser, Locator, Page } from '@playwright/test'
 import { test, expect, staffCredentials } from '../../fixtures/staff.fixture'
 import { registerCustomer, uniqueEmail } from '../../fixtures/test-utils'
 
-const TEMPORARY = 'temporary-1'
+const TEMPORARY = 'temporary-password'
 const OWN = 'my-own-password'
 
 async function openUsers(page: Page) {
@@ -60,7 +60,7 @@ test('a new admin replaces the temporary password, then sees and blocks customer
 	await admin.goto('/admin/pages')
 	await expect(admin).toHaveURL(/\/admin\/change-password/)
 	await admin.getByPlaceholder('Current password').fill(TEMPORARY)
-	await admin.getByPlaceholder('New password (min 8 characters)').fill(OWN)
+	await admin.getByPlaceholder('New password (min 12 characters)').fill(OWN)
 	await admin.getByPlaceholder('Confirm new password').fill(OWN)
 	await admin.getByRole('button', { name: 'Change Password' }).click()
 	await expect(admin).toHaveURL(/\/admin\/login/)

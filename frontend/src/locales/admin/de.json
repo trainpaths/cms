@@ -117,7 +117,7 @@
 			"blocked": "Gesperrt",
 			"unconfirmed": "E-Mail nicht bestätigt",
 			"temporaryPassword": "Temporäres Passwort",
-			"passwordHint": "Mind. 8 Zeichen. Geben Sie es jetzt weiter, es wird nicht mehr angezeigt. Der Admin muss es bei der nächsten Anmeldung ändern.",
+			"passwordHint": "Mind. {min} Zeichen. Geben Sie es jetzt weiter, es wird nicht mehr angezeigt. Der Admin muss es bei der nächsten Anmeldung ändern.",
 			"generate": "Generieren",
 			"copy": "Kopieren",
 			"copied": "Passwort kopiert",

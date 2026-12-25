@@ -1,3 +1,7 @@
+/** Shortest new passwords, as in the API (`PasswordMinLength`). */
+export const STAFF_PASSWORD_MIN = 12
+export const CUSTOMER_PASSWORD_MIN = 8
+
 // 32 characters (no l/o/0/1): 5 random bits each, no modulo bias
 const ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789'
 

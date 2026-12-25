@@ -10,7 +10,7 @@ import { Button, Input, Card, Alert, Link, Form } from '@trainpaths/nb-ui'
  * revokes every session: `changed` fires a moment after the success message, the parent goes to its login.
  * `required`: a temporary password must be replaced first: explains it and offers log out instead of the way back.
  */
-const props = defineProps<{ backTo: string; required?: boolean }>()
+const props = defineProps<{ backTo: string; minLength: number; required?: boolean }>()
 const emit = defineEmits<{ changed: []; logout: [] }>()
 
 const authStore = useAuthStore()
@@ -32,7 +32,7 @@ const canSubmit = computed(
 		newPassword.value &&
 		confirmPassword.value &&
 		passwordsMatch.value &&
-		newPassword.value.length >= 8,
+		newPassword.value.length >= props.minLength,
 )
 
 async function handleSubmit() {
@@ -44,8 +44,8 @@ async function handleSubmit() {
 		return
 	}
 
-	if (newPassword.value.length < 8) {
-		localError.value = t('account.tooShort')
+	if (newPassword.value.length < props.minLength) {
+		localError.value = t('account.tooShort', { min: props.minLength })
 		return
 	}
 
@@ -106,9 +106,9 @@ async function handleSubmit() {
 			<Input
 				v-model="newPassword"
 				type="password"
-				:placeholder="$t('account.newPassword')"
+				:placeholder="$t('account.newPassword', { min: minLength })"
 				required
-				minlength="8"
+				:minlength="minLength"
 			/>
 			<Input
 				v-model="confirmPassword"

@@ -117,7 +117,7 @@
 			"blocked": "Blocked",
 			"unconfirmed": "Email not confirmed",
 			"temporaryPassword": "Temporary password",
-			"passwordHint": "Min. 8 characters. Pass it on now, it isn't shown again. The admin must change it at the next login.",
+			"passwordHint": "Min. {min} characters. Pass it on now, it isn't shown again. The admin must change it at the next login.",
 			"generate": "Generate",
 			"copy": "Copy",
 			"copied": "Password copied",

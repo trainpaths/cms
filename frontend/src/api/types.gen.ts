@@ -425,6 +425,11 @@ export type SiteConfigSchema = {
     groups: Array<ConfigGroupDef>;
 };
 
+export type StaffChangePasswordRequest = {
+    currentPassword: string;
+    newPassword: string;
+};
+
 export type StaffRegisterRequest = {
     email: string;
     password: string;
@@ -1445,7 +1450,7 @@ export type GetApiAuthStaffMeResponses = {
 export type GetApiAuthStaffMeResponse = GetApiAuthStaffMeResponses[keyof GetApiAuthStaffMeResponses];
 
 export type PostApiAuthStaffChangePasswordData = {
-    body?: ChangePasswordRequest;
+    body?: StaffChangePasswordRequest;
     path?: never;
     query?: never;
     url: '/api/auth/staff/change-password';
