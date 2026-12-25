@@ -1,4 +1,5 @@
 using api_backend.Models.Dto;
+using api_backend.Services;
 using api_backend.Services.Auth;
 using AwesomeAssertions;
 
@@ -18,11 +19,11 @@ public class StaffAuthServiceTests : AuthServiceTestBase
 
 		var result = await CreateSut(db).RegisterAsync(Request("  TEST@EXAMPLE.COM  "), Ct);
 
-		result!.Email.Should().Be("test@example.com");
+		result.Value!.Email.Should().Be("test@example.com");
 	}
 
 	[Fact]
-	public async Task RegisterAsync_DuplicateEmail_ReturnsNull()
+	public async Task RegisterAsync_DuplicateEmail_IsAConflict()
 	{
 		using var db = TestDbContextFactory.Create();
 		var sut = CreateSut(db);
@@ -30,7 +31,7 @@ public class StaffAuthServiceTests : AuthServiceTestBase
 		await sut.RegisterAsync(Request("dupe@test.com"), Ct);
 		var result = await sut.RegisterAsync(Request("dupe@test.com"), Ct);
 
-		result.Should().BeNull();
+		result.Error.Should().Be(ServiceError.Conflict);
 	}
 
 	[Fact]
@@ -50,7 +51,7 @@ public class StaffAuthServiceTests : AuthServiceTestBase
 
 		var result = await CreateSut(db).RegisterAsync(Request("roles@test.com", ["super_admin", "staff"]), Ct);
 
-		result!.Roles.Should().BeEquivalentTo("super_admin", "staff");
+		result.Value!.Roles.Should().BeEquivalentTo("super_admin", "staff");
 	}
 
 	[Fact]
@@ -60,17 +61,18 @@ public class StaffAuthServiceTests : AuthServiceTestBase
 
 		var result = await CreateSut(db).RegisterAsync(Request("default@test.com"), Ct);
 
-		result!.Roles.Should().BeEquivalentTo("staff");
+		result.Value!.Roles.Should().BeEquivalentTo("staff");
 	}
 
 	[Fact]
-	public async Task RegisterAsync_IgnoresNonExistentRoles()
+	public async Task RegisterAsync_UnknownRole_CreatesNothing()
 	{
 		using var db = TestDbContextFactory.Create();
 
 		var result = await CreateSut(db).RegisterAsync(Request("ignore@test.com", ["staff", "does_not_exist"]), Ct);
 
-		result!.Roles.Should().BeEquivalentTo("staff");
+		result.Error.Should().Be(ServiceError.Invalid);
+		db.Staff.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -80,7 +82,7 @@ public class StaffAuthServiceTests : AuthServiceTestBase
 
 		var result = await CreateSut(db).RegisterAsync(Request("org@test.com", org: "org-123"), Ct);
 
-		result!.OrganizationId.Should().Be("org-123");
+		result.Value!.OrganizationId.Should().Be("org-123");
 	}
 
 	[Fact]
