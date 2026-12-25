@@ -5,8 +5,16 @@
 # Every service: no-new-privileges + all capabilities dropped; processes run as non-root users (api 1654, renderer
 # node, frontend nginx 101, postgres 70, seaweedfs 1000), cap_add only for the root steps that need it.
 
+# Docker keeps logs without any limit by default: they would fill the disk
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
 services:
   postgres:
+    logging: *logging
     image: postgres:19-alpine
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
@@ -29,6 +37,7 @@ services:
   # -ip.bind=0.0.0.0 = all interfaces of this container, i.e. the backend network only (127.0.0.1 would cut off the api).
   # Entrypoint drops to the unprivileged `seaweed` user after fixing /data ownership.
   seaweedfs:
+    logging: *logging
     image: chrislusf/seaweedfs:4.57
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
@@ -50,6 +59,7 @@ services:
       retries: 10
       start_period: 10s
   api:
+    logging: *logging
     build:
       target: api
     restart: unless-stopped
@@ -119,6 +129,7 @@ services:
       start_period: 30s
   # Docker creates a missing bind folder as root; the api runs as uid 1654 (.NET image `app` user).
   backups-init:
+    logging: *logging
     image: busybox:1.38
     command: chown 1654:1654 /backups
     security_opt: [no-new-privileges:true]
@@ -129,6 +140,7 @@ services:
     network_mode: none
   # Renders public pages to HTML for the api (POST /render). Not published: only the api talks to it.
   renderer:
+    logging: *logging
     build:
       target: renderer
     security_opt: [no-new-privileges:true]
@@ -141,6 +153,7 @@ services:
       retries: 5
   # API is compiled in build stage, swagger.json is emitted there, frontend build consumes it.
   frontend:
+    logging: *logging
     build:
       target: frontend
     security_opt: [no-new-privileges:true]
