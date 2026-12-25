@@ -131,6 +131,8 @@ src/blocks/callout/
 - Attribute values: string, number or boolean (the API rejects anything else). Repeating content = inner blocks
   (`allowedBlocks` + `<BlockList>` / `<ViewBlockList>`). Images: the `mediaId` attribute (one per block), rendered with
   `useMediaImage`.
+- Links from an attribute: `:href="safeHref(url)"` (from `@trainpaths/cms/site`), the API stores any text;
+  `javascript:` and the like become `#`.
 - Edit and View look the same: same root padding class (`p-16`), container-query variants only (`@md:`, never `md:`).
 - Views: no `window`/`document` in setup (server-rendered; check the browser console for hydration warnings).
 - A folder whose `block.json` uses a built-in's `name` **replaces** that block (only `block.json` + `*View.vue` =
@@ -363,6 +365,10 @@ own `robots.txt` or `sitemap.xml` into the app's `public/`. The Vite dev server 
   loads automatically; servers skip it with `COMPOSE_FILE=compose.yaml` in `.env`. Serve the site through a reverse proxy on the host
   (TLS) → `127.0.0.1:FRONTEND_PORT`, which must set X-Forwarded-For (Caddy does by default): the CMS `nginx.conf`
   trusts it from the Docker gateway (`172.16.0.0/12`) so rate limits see each visitor's IP.
+- **API address**: `nginx.conf` looks `api` up through Docker's DNS while running, so the api container can be recreated
+  alone. It has to be named `api` on the frontend's network. Own locations: `proxy_pass http://cms_api;`.
+- **Logs**: cap them in the compose file (`logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }`
+  per service), Docker's default grows without limit.
 - **Hardening**: every service `security_opt: [no-new-privileges:true]` + `cap_drop: [ALL]`; postgres and seaweedfs
   add back `CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID` (their entrypoints fix data-dir ownership as root, then drop
   to their user), `backups-init` adds `CHOWN`. A service you add: same baseline, add back only what it needs.
