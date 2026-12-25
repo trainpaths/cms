@@ -209,6 +209,22 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 		(await SendAsync(HttpMethod.Get, "/api/pages", own.AccessToken)).StatusCode.Should().Be(HttpStatusCode.OK);
 	}
 
+	[Fact]
+	public async Task NulCharacter_IsABadRequest()
+	{
+		(await _client.PostAsJsonAsync($"{Base}/login", new LoginRequest("a\0b@test.com", "password123"), Ct))
+			.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+		var token = await CreateSuperAdminAndGetToken();
+		var blocks = new[] { new { id = "b", name = "paragraph", attributes = new { text = "a\0b" }, innerBlocks = Array.Empty<object>() } };
+		foreach (var body in new object[] { new { title = "a\0b", slug = "nul" }, new { title = "Nul", blocks } })
+		{
+			var response = await SendAsync(HttpMethod.Post, "/api/pages", token, body);
+			response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+			response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+		}
+	}
+
 	private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, string token, object? body = null)
 	{
 		using var request = new HttpRequestMessage(method, url);
