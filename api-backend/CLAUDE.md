@@ -538,7 +538,7 @@ Constraints: email unique per table; refresh_token + verification_token owner ch
 ## Hardening
 
 ### Global exception handler
-`GlobalExceptionHandler.cs` implements `IExceptionHandler`. All unhandled exceptions return RFC 7807 `application/problem+json` with `status`, `title`, `traceId`. Exception details are included only in Development.
+`GlobalExceptionHandler.cs` implements `IExceptionHandler`. All unhandled exceptions return RFC 7807 `application/problem+json` with `status`, `title`, `traceId`. Exception details are included only in Development. Exception: a NUL character in a string or in jsonb (Postgres refuses it, model validation doesn't) → 400.
 
 ### Rate limiting (`RateLimitPolicies`)
 Fixed-window limiters partitioned by client IP (real IP via `UseForwardedHeaders`; IPv6 by /64, `ClientPartition`). Returns `429`
