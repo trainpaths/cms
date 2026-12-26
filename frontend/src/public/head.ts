@@ -1,6 +1,7 @@
-import type { BlockInstance, RichTextNode } from '../lib/web-editor'
+import type { BlockInstance, MediaRef, RichTextNode } from '../lib/web-editor'
 import { firstParagraph } from '../lib/web-editor/core/richText'
 import { firmName } from '../lib/siteConfig'
+import { shareImage } from '../lib/images'
 import { documentTitle, mainHeading, screenTitle } from '../lib/titles'
 import { pathOf, type PublicState } from './state'
 import { screenOf } from './screens'
@@ -49,23 +50,23 @@ export function description(blocks: BlockInstance[], richText?: RichTextNode | n
 	return ''
 }
 
-/** URL of the first image (image or card block) on the page, else the site's share image. */
-function previewImage(state: PublicState): string | null {
+/** The first image (image or card block) on the page, else the site's share image. */
+function previewImage(state: PublicState): MediaRef | null {
 	const page = state.page
 	if (!page) return null
 	for (const block of walk(page.blocks)) {
 		const id = block.attributes.mediaId
 		if (!id) continue
 		const media = page.media.find((m) => m.id === id)
-		if (media) return media.url
+		if (media) return media
 	}
-	return state.config?.shareImage?.url ?? null
+	return state.config?.shareImage ?? null
 }
 
 /**
  * `<head>` tags for a server-rendered public page: title, description (meta description, else the first paragraph),
  * canonical, Open Graph / Twitter card (og:title = the title without the firm name, og:site_name = firm name, og:image =
- * first image or the site's share image), favicon. Link-preview scrapers (Slack, WhatsApp, LinkedIn...) run no JS,
+ * first image or the site's share image, resized), favicon. Link-preview scrapers (Slack, WhatsApp, LinkedIn...) run no JS,
  * so this is all they see.
  */
 export function headTags(state: PublicState, t: Translate): string {
@@ -112,7 +113,12 @@ export function headTags(state: PublicState, t: Translate): string {
 		}
 		tags.push(`<link rel="alternate" hreflang="x-default" href="${escapeAttr(state.baseUrl + path)}">`)
 	}
-	if (image) tags.push(meta('property', 'og:image', state.baseUrl + image))
+	if (image) {
+		const { url: src, width, height } = shareImage(image)
+		tags.push(meta('property', 'og:image', state.baseUrl + src))
+		if (width && height)
+			tags.push(meta('property', 'og:image:width', String(width)), meta('property', 'og:image:height', String(height)))
+	}
 	tags.push(meta('name', 'twitter:card', image ? 'summary_large_image' : 'summary'))
 	return tags.join('\n')
 }

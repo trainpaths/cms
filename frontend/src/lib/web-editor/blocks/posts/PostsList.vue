@@ -4,6 +4,8 @@ import type { BlockInstance } from '../../core/types'
 import { usePublicPostsStore } from '../../../../stores/posts'
 import { filterPosts, parseTags, postDate } from '../../../posts'
 import { DEFAULT_LANGUAGE, useLanguageSwitch } from '../../../../i18n'
+import MediaImage from '../../../../components/MediaImage.vue'
+import { columnSizes, usePageImages } from '../../../images'
 
 /**
  * Cards of the published posts the block's settings select (tags: any of; limit), shared by view and edit.
@@ -16,6 +18,9 @@ const posts = computed(() =>
 	filterPosts(store.posts, { tags: parseTags(props.block.attributes.tags), limit: Number(props.block.attributes.limit) || 0 }),
 )
 const languageSwitch = useLanguageSwitch()
+// two columns from @md on, three from @3xl (768px)
+const { contentWidth } = usePageImages()
+const sizes = columnSizes(contentWidth, contentWidth && contentWidth > 768 ? 1 / 3 : 1 / 2, 496)
 const tag = computed(() => languageSwitch?.current.value.tag ?? DEFAULT_LANGUAGE.tag)
 </script>
 
@@ -33,10 +38,10 @@ const tag = computed(() => languageSwitch?.current.value.tag ?? DEFAULT_LANGUAGE
 			class="flex flex-col overflow-hidden rounded-lg bg-white text-inherit no-underline shadow-xs hover:shadow-md"
 			data-testid="posts-card"
 		>
-			<img
+			<MediaImage
 				v-if="post.hero"
-				:src="post.hero.url"
-				:alt="post.hero.alt"
+				:media="post.hero"
+				:sizes="sizes"
 				class="aspect-video w-full object-cover"
 			/>
 			<div class="flex flex-1 flex-col gap-6 p-16">

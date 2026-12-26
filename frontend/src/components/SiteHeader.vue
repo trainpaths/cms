@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { Icon } from '@trainpaths/nb-ui'
 import type { PublicMenu, SiteConfig } from '../lib/web-editor'
 import type { TemplatePage } from '../public/templates'
+import MediaImage from './MediaImage.vue'
 import SiteNavLink from './site/SiteNavLink.vue'
 import SiteNavTree from './site/SiteNavTree.vue'
 
@@ -44,10 +45,12 @@ function onKeydown(e: KeyboardEvent) {
 				class="flex shrink-0 items-center py-8"
 				:aria-label="$t('site.home')"
 			>
-				<img
+				<MediaImage
 					v-if="logo"
-					:src="logo.url"
+					:media="logo"
 					:alt="logo.alt || $t('site.logo')"
+					:fit="[160, 40]"
+					eager
 					class="max-h-40 max-w-160 object-contain"
 					data-testid="site-header-logo"
 				/>

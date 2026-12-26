@@ -3,12 +3,16 @@ import { computed } from 'vue'
 import ViewBlockList from '../../view/ViewBlockList.vue'
 import type { BlockInstance } from '../../core/types'
 import { useMediaImage } from '../../media/useMediaImage'
+import MediaImage from '../../../../components/MediaImage.vue'
+import { columnSizes, usePageImages } from '../../../images'
 
 const props = defineProps<{ block: BlockInstance }>()
 
 const title = computed(() => (props.block.attributes.title as string) || '')
 const description = computed(() => (props.block.attributes.description as string) || '')
-const { src: imageSrc, alt: imageAlt } = useMediaImage(() => props.block)
+const { asset, alt: imageAlt, priority } = useMediaImage(() => props.block)
+// @md (448px column + the page's padding): 2/5 of the column
+const sizes = columnSizes(usePageImages().contentWidth, 0.4, 496)
 const bgClass = computed(() => (props.block.attributes.backgroundColor ? '' : 'bg-white'))
 const hasTextColor = computed(() => !!props.block.attributes.textColor)
 </script>
@@ -18,10 +22,12 @@ const hasTextColor = computed(() => !!props.block.attributes.textColor)
 		class="overflow-hidden rounded-lg shadow-xs @md:flex"
 		:class="bgClass"
 	>
-		<img
-			v-if="imageSrc"
-			:src="imageSrc"
+		<MediaImage
+			v-if="asset"
+			:media="asset"
 			:alt="imageAlt"
+			:sizes="sizes"
+			:priority="priority"
 			class="w-full object-cover @md:w-2/5 @md:shrink-0"
 		/>
 		<div class="min-w-0 flex-1 p-16">

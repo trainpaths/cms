@@ -8,6 +8,7 @@ import { useBlockText } from '../../composables/useBlockAttribute'
 import { useAutoResize } from '../../composables/useAutoResize'
 import { useMediaImage } from '../../media/useMediaImage'
 import { assignMedia } from '../../media/assignMedia'
+import MediaImage from '../../../../components/MediaImage.vue'
 
 const props = defineProps<{ block: BlockInstance }>()
 const { isSelected } = useSelection()
@@ -16,7 +17,7 @@ const selected = computed(() => isSelected(props.block.id))
 
 const { value: title, original: originalTitle } = useBlockText(() => props.block, 'title')
 const { value: description, original: originalDescription } = useBlockText(() => props.block, 'description')
-const { src: imageSrc, alt: imageAlt, missing } = useMediaImage(() => props.block)
+const { asset, alt: imageAlt, missing } = useMediaImage(() => props.block)
 
 function choose(mediaId: string) {
 	assignMedia(props.block.id, mediaId)
@@ -38,10 +39,12 @@ useAutoResize(descriptionEl, description)
 	>
 		<!-- @md: image left, text right (container query: canvas width in editor, page width in view) -->
 		<div class="relative @md:w-2/5 @md:shrink-0">
-			<img
-				v-if="imageSrc"
-				:src="imageSrc"
+			<MediaImage
+				v-if="asset"
+				:media="asset"
 				:alt="imageAlt"
+				sizes="(min-width: 768px) 400px, 100vw"
+				eager
 				class="w-full rounded-t-lg object-cover @md:h-full @md:rounded-l-lg @md:rounded-tr-none"
 			/>
 			<div
@@ -55,7 +58,7 @@ useAutoResize(descriptionEl, description)
 				<MediaActions @select="choose($event.id)" />
 			</div>
 			<div
-				v-if="selected && imageSrc"
+				v-if="selected && asset"
 				class="absolute left-8 top-8"
 			>
 				<div class="rounded-md bg-gray-900 px-8 py-6 shadow-lg">

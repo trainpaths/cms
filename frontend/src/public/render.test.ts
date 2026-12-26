@@ -161,6 +161,63 @@ describe('render', () => {
 	})
 })
 
+describe('images', () => {
+	const photo = { id: 'm1', url: '/api/public/media/m1.png', alt: 'Team', width: 2400, height: 1200, variantWidths: [320, 640, 960, 1280, 1920] }
+	const logo = { id: 'l', url: '/api/public/media/l.png', alt: 'Logo', width: 463, height: 173, variantWidths: [320, 640] }
+	const withImages = (blocks: BlockInstance[], media = [photo]) => state({ page: { ...state().page!, blocks, media } })
+	const imgs = (html: string) => html.match(/<img[^>]*>/g) ?? []
+
+	it('image block: srcset, sizes by its width, pixel size, first one loads first', async () => {
+		const { html } = await render(
+			withImages([block('image', { mediaId: 'm1', width: 50 }), block('image', { mediaId: 'm1' })]),
+		)
+		const [first, second] = imgs(html)
+		expect(first).toContain('/api/public/media/m1-320.webp 320w, /api/public/media/m1-640.webp 640w')
+		expect(first).toContain('sizes="(min-width: 768px) 384px, 50vw"')
+		expect(first).toContain('width="2400" height="1200"')
+		expect(first).toContain('src="/api/public/media/m1.png"')
+		expect(first).toContain('loading="eager" fetchpriority="high"')
+		expect(second).toContain('loading="lazy"')
+		expect(second).not.toContain('fetchpriority')
+	})
+
+	it('a first image further down the page waits like the others', async () => {
+		const text = () => block('paragraph', { text: 'Text' })
+		const { html } = await render(withImages([text(), text(), text(), block('image', { mediaId: 'm1' })]))
+		expect(imgs(html)[0]).toContain('loading="lazy"')
+	})
+
+	it('card, post hero, post list and logos', async () => {
+		const page = { ...state().page!, kind: 'post' as const, heroMediaId: 'm1', media: [photo] }
+		const post = { title: 'P', slug: 'p', hero: photo, description: '', tags: [], publishedAt: null }
+		page.blocks = [block('card', { mediaId: 'm1' }), block('posts', {})]
+		const { html } = await render(state({ page, posts: [post], config: { ...state().config!, logo } }))
+		const all = imgs(html)
+		expect(all).toHaveLength(5) // header, hero, card, post list, footer
+		for (const img of all)
+			for (const attr of [/ srcset="[^"]+-320\.webp 320w/, / sizes="[^"]+"/, / width="\d+"/, / height="\d+"/])
+				expect(img).toMatch(attr)
+		expect(all[0]).toContain('width="107" height="40" sizes="107px"')
+		expect(all[1]).toContain('fetchpriority="high"')
+		expect(all.filter((img) => img.includes('fetchpriority'))).toHaveLength(1)
+	})
+
+	it('without resized versions: the original, as before', async () => {
+		const { html, head } = await render(state())
+		expect(imgs(html)[0]).toContain('src="/api/public/media/m1.png"')
+		expect(imgs(html)[0]).not.toContain('srcset')
+		expect(head).toContain('<meta property="og:image" content="https://site.test/api/public/media/m1.png">')
+		expect(head).not.toContain('og:image:width')
+	})
+
+	it('og:image: a resized version with its size', async () => {
+		const { head } = await render(withImages([block('image', { mediaId: 'm1' })]))
+		expect(head).toContain('<meta property="og:image" content="https://site.test/api/public/media/m1-1280.webp">')
+		expect(head).toContain('<meta property="og:image:width" content="1280">')
+		expect(head).toContain('<meta property="og:image:height" content="640">')
+	})
+})
+
 describe('customer screens', () => {
 	it('render inside the site layout, titled and noindex', async () => {
 		const { html, head } = await render(state({ slug: 'login', page: null }))

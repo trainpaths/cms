@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import type { MediaItem, MediaRef } from '../lib/web-editor/core/types'
 import { deleteApiMediaById, getApiMedia, postApiMedia, putApiMediaById } from '../api/sdk.gen'
 import { ApiError } from '../api-error'
+import { toMediaRef } from '../lib/images'
 import { MEDIA_MAX_BYTES } from '../lib/web-editor/limits'
 
 /**
@@ -16,7 +17,7 @@ export const useMediaStore = defineStore('media', () => {
 	const loading = ref(false)
 
 	function remember(media: MediaRef): void {
-		byId.value[media.id] = { id: media.id, url: media.url, alt: media.alt }
+		byId.value[media.id] = toMediaRef(media)
 	}
 
 	function seed(refs: MediaRef[]): void {

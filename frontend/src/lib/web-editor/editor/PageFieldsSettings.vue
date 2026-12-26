@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { FormField, Input, Select } from '@trainpaths/nb-ui'
 import SettingsSection from './SettingsSection.vue'
 import MediaActions from '../media/MediaActions.vue'
+import MediaImage from '../../../components/MediaImage.vue'
 import { CONFIG_VALUE_MAX } from '../limits'
 import type { PageFieldDef } from '../core/types'
 import { useConfigLabels } from '../../../i18n/siteConfigLabels'
@@ -64,10 +65,10 @@ const checkboxOptions = computed(() => [
 					<div
 						class="flex size-64 shrink-0 items-center justify-center overflow-hidden rounded border border-dashed border-gray-300 bg-gray-50"
 					>
-						<img
-							v-if="value(field.key) && media.get(value(field.key))"
-							:src="media.get(value(field.key))!.url"
-							:alt="media.get(value(field.key))!.alt"
+						<MediaImage
+							v-if="value(field.key)"
+							:media="media.get(value(field.key))"
+							:fit="[64, 64]"
 							class="max-h-full max-w-full object-contain"
 						/>
 					</div>

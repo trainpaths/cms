@@ -3,6 +3,7 @@ import { watch } from 'vue'
 // direct imports, not the barrel: this is in the public bundle, the barrel drags in the editor
 import ViewBlockList from '../lib/web-editor/view/ViewBlockList.vue'
 import { useMediaStore } from '../stores/media'
+import { providePageImages } from '../lib/images'
 import type { BlockInstance, MediaRef } from '../lib/web-editor'
 
 /** Default layout of a page. `title` = the invisible h1 (`mainHeading`); '' = none, the template around it shows its own. */
@@ -15,6 +16,7 @@ watch(
 	(media) => mediaStore.seed(media),
 	{ immediate: true },
 )
+providePageImages({ contentWidth: 768, blocks: () => props.blocks }) // max-w-3xl
 </script>
 
 <template>

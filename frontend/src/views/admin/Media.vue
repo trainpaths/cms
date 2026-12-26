@@ -12,6 +12,7 @@ import {
 	useMediaStore,
 	type MediaItem,
 } from '../../lib/web-editor'
+import MediaImage from '../../components/MediaImage.vue'
 
 const media = useMediaStore()
 const { t } = useI18n()
@@ -164,9 +165,9 @@ function formatSize(bytes: number) {
 					&#10005;
 				</button>
 			</div>
-			<img
-				:src="selected.url"
-				:alt="selected.alt"
+			<MediaImage
+				:media="selected"
+				:fit="[368, 200]"
 				class="max-h-200 w-full rounded border border-gray-200 bg-white object-contain"
 			/>
 			<dl class="m-0 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-xs text-gray-600">
