@@ -76,11 +76,11 @@ const TEST_PNG = Buffer.from(
  * Uploads a PNG through the first media upload input inside `scope` (hidden file input next to an
  * "Upload" button). Returns the unique file name, which the media library shows.
  */
-export async function uploadImage(scope: Locator, name = `e2e-${crypto.randomUUID().slice(0, 8)}.png`) {
+export async function uploadImage(scope: Locator, name = `e2e-${crypto.randomUUID().slice(0, 8)}.png`, buffer = TEST_PNG) {
 	await scope.getByTestId('media-upload-input').first().setInputFiles({
 		name,
 		mimeType: 'image/png',
-		buffer: TEST_PNG,
+		buffer,
 	})
 	return name
 }
