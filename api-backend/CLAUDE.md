@@ -132,20 +132,28 @@ Bytes in blob storage (SeaweedFS in the compose stack), metadata + alt text in `
 MediaController        /api/media            [Authorize(StaffOnly)], rate limit "pages"
   GET    /                     → MediaItem[] (newest first)
   GET    /{id}                 → MediaItem | 404
-  POST   /                     multipart file (+ alt) → 201 MediaItem | 400 (empty/too big/not an image)
+  POST   /                     multipart file (+ alt) → 201 MediaItem | 400 (empty/too big/not an image/> 64 megapixels)
   PUT    /{id}                 UpdateMediaRequest(alt, fileName?) → MediaItem | 400 | 404 (fileName = display name only, null keeps it)
-  DELETE /{id}                 → 204 | 404 (deletes blob, then row)
+  DELETE /{id}                 → 204 | 404 (deletes variants + blob, then row)
   POST carries [RequestSizeLimit] + [RequestFormLimits] = 10 MB + 64 KB
 PublicMediaController  /api/public/media     [AllowAnonymous], rate limit "pages"
-  GET    /{key}                → file stream (immutable cache, CSP sandbox) | 404 (unknown or malformed key)
+  GET    /{key}                → file stream (immutable cache, CSP sandbox) | 404 (unknown or malformed key);
+                                 key = {id:N}.{ext} (original) or {id:N}-{320|640|960|1280|1920}.webp (variant)
 ```
 - `Services/Media/IBlobStorage.cs` (Put/Get/Delete, `BlobObject`) → `S3BlobStorage` (AWSSDK.S3, path-style,
   SDK v4 checksums set to WHEN_REQUIRED, bucket auto-created on first put). Singleton.
 - Renders: alt change (`MediaService.UpdateAsync` → `MediaUpdate(Item, AltChanged)`) and delete → `Refresh()`;
   a display-name rename, the same alt or an upload render nothing.
+- **Variants** (resized WebP; why + rules: ARCHITECTURE.md → Resized images): `ImageVariants` (pure SkiaSharp code: `ReadSize`
+  (header only), `Create`, `Widths`, `Version`, `MaxPixels`), `MediaVariantService` (`CreateAsync` = resize + store + set the row's
+  `Width`/`Height`/`VariantWidths`/`VariantsVersion`; `CreateOrQueueAsync` = the same for uploads, never throws; `DeleteFilesAsync`),
+  `MediaVariantQueue` (singleton: `Gate` = one image at a time, `Wake()`), `MediaVariantWorker` (hosted: rows with
+  `VariantsVersion < ImageVariants.Version`, at start / on `Wake()`; then `Refresh()`; storage errors retry after 1 min).
+  Two key patterns on purpose: `StorageKeyPattern` (originals: backup archives) and `VariantKeyPattern`; public reads and
+  the restore's orphan clean-up check both. Changing `Widths` → also `VariantKeyPattern`, `lib/images.ts` and `Version`.
 - `MediaService`: sniffs magic bytes (JPEG/PNG/GIF/WebP/AVIF, **no SVG**), key `{id:N}.{ext}`, buffers
   uploads (≤10 MB); a failed DB insert deletes the orphaned blob. `ResolveRefsAsync(db, blocks)` collects
-  `mediaId` attributes → `MediaRef[]`; `PageService` puts it in `PageDetail.Media` /
+  `mediaId` attributes → `MediaRef[]` (with pixel size + variant widths); `PageService` puts it in `PageDetail.Media` /
   `PublicPage.Media`.
 - `S3StorageOptions` (`Storage:S3`) is validated with `ValidateOnStart` (not eagerly in Program.cs, so
   WebApplicationFactory config overrides apply). Skipped during OpenAPI generation.
@@ -260,7 +268,8 @@ BackupsController           /api/backups             [Authorize(SuperAdmin)], ra
 - `IDatabaseDumper` → `PgDumper`: `pg_dump --snapshot`, `pg_restore -f - | psql -1` (credentials via `PG*` env from
   `ConnectionStrings:Postgres`; ends psql's input only after pg_restore exited 0, else kills it = rollback).
 - `Models/Backup/BackupSettings.cs` → `backup_settings` singleton (no FKs: survives restores), `BackupTables.DataExcluded`.
-- `IBlobStorage.ListKeysAsync` (restore removes unreferenced blobs), `MediaService.ContentTypeOf(key)` (re-upload).
+- Restore resets every media row's variants (`VariantsVersion` 0) and wakes `MediaVariantWorker`: archives hold originals only.
+- `IBlobStorage.ListKeysAsync` (restore removes unreferenced blobs + variants of unreferenced ids), `MediaService.ContentTypeOf(key)` (re-upload).
 
 ## User management (`Services/Auth/UserAdminService.cs`, admin: Profile → Users; why: ARCHITECTURE.md → Auth model)
 ```
@@ -374,6 +383,9 @@ AccountService        Scoped      customer email-verification + password-reset f
 CmsConfig             Singleton   instance config (CmsConfigLoader.Load), see Instance config
 PageService           Scoped      CMS pages: CRUD (one partial update incl. status + tags), duplicate, slug rules, block validation, config page rules
 MediaService          Scoped      media library: upload validation, alt, delete, resolve block media refs
+MediaVariantService   Scoped      resized WebP versions: create + store, delete
+MediaVariantQueue     Singleton   one image at a time, wakes the worker
+MediaVariantWorker    Hosted      makes missing variants (upgrade, restore, failed uploads)
 SiteConfigService       Scoped      site config: get / replace, field + media validation
 RenderQueue/IRenderQueue, RenderStatus  Singleton  public-page render jobs + freshness state
 PublicCache           Singleton   public menus + site config (invalidated by Refresh()/All() + menu writes)
@@ -414,9 +426,9 @@ Models/Dto/Pages.cs                 # page DTOs
 Services/Pages/PageService.cs       # page logic
 Controllers/PagesController.cs      # staff page API
 Controllers/PublicPagesController.cs  # anonymous published-page reads
-Models/Media/MediaAsset.cs          # media entity (StorageKey, FileName, ContentType, Size, Alt)
+Models/Media/MediaAsset.cs          # media entity (StorageKey, FileName, ContentType, Size, Alt, Width/Height, VariantWidths, VariantsVersion)
 Models/Dto/Media.cs                 # MediaItem, MediaRef, UpdateMediaRequest
-Services/Media/                     # IBlobStorage, S3BlobStorage (+ S3StorageOptions), MediaService
+Services/Media/                     # IBlobStorage, S3BlobStorage (+ S3StorageOptions), MediaService, ImageVariants, MediaVariantService (+ Queue), MediaVariantWorker
 Controllers/MediaController.cs, PublicMediaController.cs
 Models/Site/SiteConfig.cs           # site config entity + SiteConfigValues, ConfigEntryValue, ConfigAddress, ConfigFieldType, ConfigLimits
 Models/Dto/SiteConfig.cs            # SiteConfigResponse, UpdateSiteConfigRequest
@@ -503,8 +515,8 @@ TagUsage                    Name, PageCount
 MenuDetail                  Id, Handle, Items, CreatedAt, UpdatedAt
 CreateMenuRequest           Handle(≤50)   UpdateMenuRequest  Items
 PublicMenu / PublicMenuItem Handle, Items | Label, Slug?, Url?, Children
-MediaItem                   Id, Url, FileName, ContentType, Size, Alt(≤100), CreatedAt
-MediaRef                    Id, Url, Alt   (page responses)
+MediaItem                   Id, Url, FileName, ContentType, Size, Alt(≤100), CreatedAt, Width?, Height?, VariantWidths
+MediaRef                    Id, Url, Alt, Width?, Height?, VariantWidths   (page responses)
 UpdateMediaRequest          Alt?
 BackupSettingsResponse    Interval, TimeOfDay, Weekday, DayOfMonth, Retention, LastRunAt?, LastError?, NextRunAt?, Directory, HostPath?, FreeBytes?, MaxUploadBytes, MaxAgeYears
 UpdateBackupSettingsRequest  Interval, TimeOfDay("HH:mm"), Weekday(0-6), DayOfMonth(1-28), Retention(1-100)
@@ -566,7 +578,7 @@ The "Authorize" button in `/swagger` accepts a JWT. Paste an access token to cal
 ## Testing (`Tests/`)
 xUnit v3 + AwesomeAssertions + Testcontainers.PostgreSql (`Tests/Tests.csproj`, net11.0).
 ```
-Unit/Services/        JwtTokenService, PasswordHashService, Customer/StaffAuthService, PageService, CmsConfigLoader, BackupSchedule,
+Unit/Services/        ImageVariants (files from TestImages.cs), JwtTokenService, PasswordHashService, Customer/StaffAuthService, PageService, CmsConfigLoader, BackupSchedule,
                       DeepLTranslator (fake HttpMessageHandler)
                       (EF InMemory via Unit/TestDbContextFactory.cs; ExecuteUpdate-based
                       flows such as refresh rotation are covered by integration tests)

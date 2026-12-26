@@ -216,6 +216,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			e.Property(x => x.FileName).HasMaxLength(255).IsRequired();
 			e.Property(x => x.ContentType).HasMaxLength(64).IsRequired();
 			e.Property(x => x.Alt).HasMaxLength(MediaLimits.MaxAltLength).IsRequired();
+			// rows from before the columns existed: no variants, version 0 = still to do
+			e.PrimitiveCollection(x => x.VariantWidths).HasDefaultValueSql("'{}'").IsRequired();
+			e.Property(x => x.VariantsVersion).HasDefaultValue(0);
 			e.HasIndex(x => x.CreatedAt);
 			e.HasOne(x => x.CreatedBy)
 				.WithMany()

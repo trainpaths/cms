@@ -13,7 +13,7 @@ public record MediaUpdate(MediaItem Item, bool AltChanged);
 /// Media library: uploads (validated by magic bytes, never by the client's Content-Type), alt text,
 /// deletion, and resolving the <c>mediaId</c> attributes of a block tree for page responses.
 /// </summary>
-public partial class MediaService(AppDbContext db, IBlobStorage blobs, ILogger<MediaService> logger)
+public partial class MediaService(AppDbContext db, IBlobStorage blobs, MediaVariantService variants, ILogger<MediaService> logger)
 {
 	public const long MaxUploadBytes = 10 * 1024 * 1024;
 	public const string PublicUrlPrefix = "/api/public/media/";
@@ -37,6 +37,13 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, ILogger<M
 	[GeneratedRegex("^[0-9a-f]{32}\\.(jpg|png|gif|webp|avif)$")]
 	public static partial Regex StorageKeyPattern();
 
+	/// <summary>
+	/// Resized files (<see cref="MediaVariantService"/>): the original's id + one of <see cref="ImageVariants.Widths"/>.
+	/// Separate from <see cref="StorageKeyPattern"/>: backups contain originals only.
+	/// </summary>
+	[GeneratedRegex("^(?<id>[0-9a-f]{32})-(320|640|960|1280|1920)\\.webp$")]
+	public static partial Regex VariantKeyPattern();
+
 	public static string PublicUrl(string storageKey) => PublicUrlPrefix + storageKey;
 
 	/// <summary>Content type of a valid storage key, from its extension (a backup restore re-uploads bare blobs).</summary>
@@ -44,7 +51,8 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, ILogger<M
 		Formats.First(f => storageKey.EndsWith("." + f.Ext, StringComparison.Ordinal)).ContentType;
 
 	/// <summary>The asset as blocks and the site config reference it (public URL + alt).</summary>
-	public static MediaRef ToRef(MediaAsset asset) => new(asset.Id, PublicUrl(asset.StorageKey), asset.Alt);
+	public static MediaRef ToRef(MediaAsset asset) =>
+		new(asset.Id, PublicUrl(asset.StorageKey), asset.Alt, asset.Width, asset.Height, asset.VariantWidths);
 
 	public async Task<List<MediaItem>> ListAsync(CancellationToken ct)
 	{
@@ -58,6 +66,10 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, ILogger<M
 		return asset is null ? null : ToItem(asset);
 	}
 
+	/// <summary>
+	/// Stores the original, then its variants. Failing variants don't fail the upload: the row stays marked as to do and
+	/// the background job (<see cref="MediaVariantWorker"/>) makes them.
+	/// </summary>
 	public async Task<ServiceResult<MediaItem>> UploadAsync(IFormFile file, string? alt, Guid staffId, CancellationToken ct)
 	{
 		if (file.Length == 0)
@@ -76,6 +88,12 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, ILogger<M
 		if (format.ContentType is null)
 			return ServiceResult<MediaItem>.Fail(ServiceError.Invalid,
 				"Unsupported file type. Allowed: JPEG, PNG, GIF, WebP, AVIF.");
+
+		// header only, before anything decodes it: a small file can hold a huge image
+		var data = buffer.ToArray();
+		if (ImageVariants.ReadSize(data) is { Pixels: > ImageVariants.MaxPixels } size)
+			return ServiceResult<MediaItem>.Fail(ServiceError.Invalid,
+				$"Image is too large ({size.Width} x {size.Height} pixels). Allowed: {ImageVariants.MaxPixels / 1_000_000} megapixels.");
 
 		var asset = new MediaAsset
 		{
@@ -101,6 +119,9 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, ILogger<M
 			await TryDeleteBlobAsync(asset.StorageKey);
 			throw;
 		}
+
+		await variants.CreateOrQueueAsync(asset.Id, data, ct);
+		await db.Entry(asset).ReloadAsync(ct);
 		return ServiceResult<MediaItem>.Ok(ToItem(asset));
 	}
 
@@ -125,12 +146,13 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, ILogger<M
 		return ServiceResult<MediaUpdate>.Ok(new MediaUpdate(ToItem(asset), altChanged));
 	}
 
-	/// <summary>Deletes the blob, then the row: a failed blob delete leaves the entry for a retry.</summary>
+	/// <summary>Deletes the blobs, then the row: a failed blob delete leaves the entry for a retry.</summary>
 	public async Task<bool> DeleteAsync(Guid id, CancellationToken ct)
 	{
 		var asset = await db.MediaAssets.FirstOrDefaultAsync(m => m.Id == id, ct);
 		if (asset is null)
 			return false;
+		await variants.DeleteFilesAsync(asset.Id, ct);
 		await blobs.DeleteAsync(asset.StorageKey, ct);
 		db.MediaAssets.Remove(asset);
 		await db.SaveChangesAsync(ct);
@@ -139,7 +161,9 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, ILogger<M
 
 	/// <summary>Null for malformed keys, so arbitrary bucket paths are never requested.</summary>
 	public async Task<BlobObject?> OpenPublicAsync(string storageKey, CancellationToken ct) =>
-		StorageKeyPattern().IsMatch(storageKey) ? await blobs.GetAsync(storageKey, ct) : null;
+		StorageKeyPattern().IsMatch(storageKey) || VariantKeyPattern().IsMatch(storageKey)
+			? await blobs.GetAsync(storageKey, ct)
+			: null;
 
 	/// <summary>
 	/// Resolves every <c>mediaId</c> attribute in the tree to a <see cref="MediaRef"/>.
@@ -202,5 +226,6 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, ILogger<M
 	}
 
 	private static MediaItem ToItem(MediaAsset a) =>
-		new(a.Id, PublicUrl(a.StorageKey), a.FileName, a.ContentType, a.Size, a.Alt, a.CreatedAt);
+		new(a.Id, PublicUrl(a.StorageKey), a.FileName, a.ContentType, a.Size, a.Alt, a.CreatedAt,
+			a.Width, a.Height, a.VariantWidths);
 }

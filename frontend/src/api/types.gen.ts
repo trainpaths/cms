@@ -198,12 +198,18 @@ export type MediaItem = {
     size: number;
     alt: string;
     createdAt: string;
+    width?: number | null;
+    height?: number | null;
+    variantWidths?: Array<number> | null;
 };
 
 export type MediaRef = {
     id: string;
     url: string;
     alt: string;
+    width?: number | null;
+    height?: number | null;
+    variantWidths?: Array<number> | null;
 };
 
 export type MenuDetail = {

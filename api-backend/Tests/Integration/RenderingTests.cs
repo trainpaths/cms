@@ -7,8 +7,10 @@ using System.Text.Json.Nodes;
 using api_backend.Controllers;
 using api_backend.Models.Auth;
 using api_backend.Models.Dto;
+using api_backend.Models.Media;
 using api_backend.Services.Auth.JWT;
 using api_backend.Services.Cms;
+using api_backend.Services.Media;
 using api_backend.Services.Rendering;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -195,6 +197,32 @@ public partial class RenderingTests(ApiFactory factory) : IClassFixture<ApiFacto
 		var slug = (await publish.Content.ReadFromJsonAsync<PageSummary>(Ct))!.Slug;
 		await WaitForAsync(site, $"/api/public/html/{slug}", (_, body) => body.Contains($"alt:{alt}|"));
 		return slug;
+	}
+
+	[Fact]
+	public async Task VariantsOfExistingMedia_ReRenderThePagesOnceReady()
+	{
+		await using var site = await StartAsync();
+		var asset = new MediaAsset { StorageKey = "", FileName = "old.png", ContentType = "image/png", Alt = "Old photo" };
+		asset.StorageKey = $"{asset.Id:N}.png";
+		factory.BlobStorage.Blobs[asset.StorageKey] = (TestImages.Photo(700, 100), "image/png");
+		using (var scope = site.App.Services.CreateScope())
+		{
+			var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+			db.MediaAssets.Add(asset);
+			await db.SaveChangesAsync(Ct);
+		}
+		var slug = await CreateImagePageAsync(site, asset.Id, "Old photo");
+		LastRef().VariantWidths.Should().BeEmpty("the original is shown until the variants exist");
+
+		site.App.Services.GetRequiredService<MediaVariantQueue>().Wake();
+
+		var deadline = DateTime.UtcNow.AddSeconds(20);
+		while (LastRef().VariantWidths!.Length == 0 && DateTime.UtcNow < deadline)
+			await Task.Delay(50, Ct);
+		LastRef().Should().BeEquivalentTo(new { Width = 700, Height = 100, VariantWidths = new[] { 320, 640, 960 } });
+
+		MediaRef LastRef() => site.Renderer.States.Last(s => s.Slug == slug).Page!.Media.Single();
 	}
 
 	/// <summary>Holds every render until the returned source is completed.</summary>
