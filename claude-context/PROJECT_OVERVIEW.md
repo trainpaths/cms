@@ -40,7 +40,7 @@ It grew out of two projects:
 | Sitemap + robots.txt | API `SitemapController`, served at the site root by nginx (see ARCHITECTURE.md → Public pages) |
 | Public page rendering | Server-rendered on content change, hydrated: `frontend/src/public/` (Vue SSR) via the `renderer` service; API `RenderWorker` + `PublicHtmlController` (see ARCHITECTURE.md → Public pages) |
 | Pages API | `api-backend/Controllers/PagesController.cs` (staff), `PublicPagesController.cs` (anonymous) |
-| Media library (upload, rename, alt text, delete) | `/admin/media` → `views/admin/Media.vue`; in the editor: Upload / Choose existing on image + card blocks |
+| Media library (upload, rename, alt text, delete; resized WebP versions made by the API) | `/admin/media` → `views/admin/Media.vue`; in the editor: Upload / Choose existing on image + card blocks |
 | Site config ("Configuration": fixed fields + groups shaped by the instance config, e.g. firm name, contact, socials; logo, icon) | `/admin/configuration` → `views/admin/Configuration.vue` (+ `components/config/`); public footer `components/SiteFooter.vue` (firm + contact + footer pages + socials), public favicon |
 | Site config API | `SiteConfigController.cs` (staff GET/PUT), `PublicSiteConfigController.cs` (anonymous GET) |
 | Full backups (super admins; Profile → Backups tab, summary card on the dashboard): DB + media archives, daily/weekly/biweekly/monthly schedule + retention, everything deleted after 2 years, back up now, download, upload, restore (pre-restore backup first, signs everyone out) | `api-backend/Services/Backup/`, `/api/backups`, `components/backups/BackupsPanel.vue` + `BackupsSummary.vue`; design ARCHITECTURE.md → Backups |
@@ -53,8 +53,8 @@ Block types today: **card** (container, accepts link), **heading**, **paragraph*
 **list** (accepts list-item), **list-item**, **link**, **posts** (cards of the published posts, by tags).
 
 ## Roadmap / open items
-- **Media follow-ups** — usage tracking ("used on N pages", block delete when in use), image resizing /
-  thumbnails, non-image files. External image URLs are not supported (CSP `img-src 'self'`).
+- **Media follow-ups** — usage tracking ("used on N pages", block delete when in use), focal point / cropping,
+  non-image files. External image URLs are not supported (CSP `img-src 'self'`).
 - **Customers** — no CMS role yet; decide if they become members/commenters or get removed.
 - **Page hierarchy** — not started. SEO: per-page meta title/description exist (PageSettings); no per-page OG image
   (first image, else the site's share image) or noindex yet. Menus + public main nav exist; a footer menu would render another

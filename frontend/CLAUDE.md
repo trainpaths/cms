@@ -136,7 +136,7 @@ head.ts             <head> tags (canonical in the page's language; localized: hr
                     og:locale + alternates): title via lib/titles.ts documentTitle ("{metaTitle || title} | {firmName}", home without a meta
                     title: firm name alone; separator = `site.titleSeparator`, define `__CMS_TITLE_SEPARATOR__`), description (metaDescription, else the first
                     paragraph), canonical, OG/Twitter (og:title = titles.ts mainHeading, og:site_name = firm, og:image =
-                    first image, else config.shareImage), icon; serializeState
+                    first image, else config.shareImage; lib/images.ts shareImage), icon; serializeState
 entry-server.ts     render(state) → {head, html, state, tag}: page, screen (screenOf) or not-found, memory history with the
                     language base (`vite build --ssr` → dist-ssr/); `tag` → `<html lang>` (splice)
 entry-client.ts     hydrates from #__STATE__ (web history base = its language prefix); without it (shell) strips the
@@ -298,6 +298,10 @@ their server-rendered `<head>` (`headTags()` in `src/public/head.ts`, falls back
 - `src/stores/media.ts` — `useMediaStore`: library `items` (`load` once per session (the picker), `load(true)` = the
   Media view's explicit refresh, `upload`, `update` (alt + optional fileName), `remove`) and a
   `byId` cache that image blocks render from (seeded from page responses via `seed`).
+- `src/components/MediaImage.vue` + `src/lib/images.ts` — every uploaded image, public and admin: `srcset` of the API's
+  resized WebP files + `sizes`, `width`/`height`, lazy (`eager`, `priority`), `fit` for logos (an image's own size comes from
+  `sizes` once there is a `srcset`, so it's calculated). `providePageImages` (PageContent/PostContent: column width, first
+  image) → `usePageImages` + `columnSizes` in block views; `shareImage` = og:image. Never a bare `<img :src="media.url">`.
 
 ## Token refresh (`src/interceptors.ts`)
 `setupInterceptors(onUnauthenticated)`, installed by both apps. On 401 (except login/register/refresh/logout):

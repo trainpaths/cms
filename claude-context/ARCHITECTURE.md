@@ -62,13 +62,38 @@ and Garage (AGPL, no bucket policies/versioning): SeaweedFS is Apache 2.0, matur
   `CSP: default-src 'none'; sandbox`), so images are **same-origin**: no CSP change, no presigned URLs,
   and the store is never reachable from outside.
 - Table `media_assets`: `Id`, `StorageKey` (`{id:N}.{ext}`, unique), `FileName`, `ContentType`, `Size`,
-  **`Alt`**, `CreatedAt`, `CreatedById` (FK → staff, SET NULL). Alt text belongs to the media object, not
+  **`Alt`**, `CreatedAt`, `CreatedById` (FK → staff, SET NULL), `Width`/`Height`, `VariantWidths`, `VariantsVersion`
+  (Resized images below). Alt text belongs to the media object, not
   the block: edit once, every block showing the image updates.
 - Uploads: staff only, ≤ 10 MB, type sniffed from **magic bytes** (JPEG/PNG/GIF/WebP/AVIF); the client's
-  Content-Type and extension are ignored. **No SVG** (script risk on the app origin).
-- Blocks reference media via their `mediaId` attribute (image and card; one image per block). `PageDetail`/`PublicPage` include `media[]` (id, url, alt) for every referenced id, so
-  a page renders without extra requests. Deleting media removes blob + row; blocks still pointing at it
+  Content-Type and extension are ignored. **No SVG** (script risk on the app origin). At most 64 megapixels, read from
+  the header before anything decodes the file (a few KB can hold an image that takes GBs of memory).
+- Blocks reference media via their `mediaId` attribute (image and card; one image per block). `PageDetail`/`PublicPage` include `media[]` (`MediaRef`: id, url, alt, pixel size, variant widths) for every referenced id, so
+  a page renders without extra requests. Deleting media removes blob, variants + row; blocks still pointing at it
   render nothing (editor shows "deleted" placeholder). No usage tracking yet.
+
+### Resized images (issue #109)
+Visitors get a WebP about as large as the image is shown; owners upload what they have, the original stays stored.
+- **Variants**: WebP (quality 80) at 320/640/960/1280/1920 px (`ImageVariants.Widths`), key `{id:N}-{width}.webp`, same
+  public route and year-long cache. Fixed widths only, so nobody can make the server render others. **Never
+  upscaled**: the first width above the original's holds the image at its own size (a 1306 px PNG has a `-1920.webp` of
+  1306 px), else big screens would fall back to the multi-MB original. A file that wouldn't be smaller than the original
+  is left out; then `srcset` ends with the original.
+- **Served as uploaded**: GIF, animated WebP and PNG (a resized copy would stand still), AVIF (Skia can't decode it; its
+  size is unknown too), damaged files.
+- **Made at upload** rather than on first request (that needs a lock, a cache and public requests that cost CPU), one image
+  at a time (`MediaVariantQueue.Gate`: a 64 MP image takes 256 MB while decoding). Failing variants don't fail the upload.
+- **`MediaVariantWorker`** makes them for every row with `VariantsVersion` below `ImageVariants.Version`: media from before
+  the feature (0), after a restore (reset to 0), uploads that couldn't, and all media when the version is raised (other widths
+  or quality). Pages use the originals until then and are re-rendered once at the end (`Refresh()`).
+- **The row says what exists** (`VariantWidths`, set after the files are stored), so no page links to a missing file. A row
+  deleted meanwhile: the files are removed again.
+- **Library: SkiaSharp** (Dec 2026; MIT, native code BSD, one 12 MB library, few decoders). NetVips was ~30% faster and
+  rotates by EXIF itself, but its native library is LGPL-3.0 and brings SVG, TIFF, HEIF... decoders; Magick.NET had 165
+  published advisories. SkiaSharp ships native files for every platform: the Dockerfile builds for the current one only.
+  EXIF orientation is applied by our code (`Orient`); the one in a PNG isn't read by Skia.
+- **Frontend**: `<MediaImage>` / `src/lib/images.ts` (`srcset`, `sizes`, `width`/`height`, lazy loading); the first image in a
+  page's first three blocks, or a post's hero, gets `fetchpriority="high"`. og:image is the largest variant up to 1280 px.
 
 ## Networking (compose)
 - Two networks: `backend` (`internal: true`: no egress, no other containers) holds postgres + seaweedfs; the api joins
@@ -102,6 +127,8 @@ single pages as JSON (`lib/pageExport.ts`, `POST /api/pages/import`, always a ne
 - **Consistent backup**: a REPEATABLE READ transaction exports its snapshot (`pg_export_snapshot()`), reads the media
   keys and runs `pg_dump --snapshot=…` while open, so dump and key list are the same instant. A blob deleted before it's
   copied is listed in `missing-media.json` (no lock on media deletes). Written to `.partial`, renamed when complete.
+- **Originals only**: resized variants aren't in the archive, a restore marks all media as to do and the background job
+  makes them again (so archives from before variants existed restore the same way).
 - **Left out** (`BackupTables.DataExcluded`): rows of `backup_settings` (the schedule survives a restore),
   `refresh_tokens`/`verification_tokens` (everyone signs in again) and `rendered_pages` (re-rendered).
 - **Restore**, under one lock (backup/restore/upload/delete never overlap, busy = 409): read the whole archive (damage
@@ -110,7 +137,8 @@ single pages as JSON (`lib/pageExport.ts`, `POST /api/pages/import`, always a ne
   additive, harmless if the next step fails) → `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` + `pg_restore -f -`
   piped into **one** `psql --single-transaction` (all or nothing; psql's input closes only after pg_restore succeeded,
   since end of input commits) → clear Npgsql pools → migrate (older backups catch up) → write the schedule back →
-  delete blobs no restored media row references → re-render everything.
+  mark all media as without variants → delete blobs no restored media row references (variants: by the id in their name) →
+  re-render everything (and once more when the variants are ready).
   Not `pg_restore --clean`: it drops only what the dump has, so tables of newer migrations would survive and break the
   migrate. The DB user must own the `public` schema (the compose superuser does; managed DBs: the database owner).
 - **Schedule** (`BackupSchedule`, UTC): daily (time), weekly (weekday), biweekly (every 14 days from the first
@@ -300,7 +328,7 @@ staff save ─► API IRenderQueue ─► RenderWorker ─POST /render─► ren
   old menu without the client refresh. (The worker still widens a one-page job to all when the page left/joined the
   public site or its title/slug differs from what it was rendered with: safety net.) Main menu,
   site config, media alt edit/delete → `Refresh()` (all pages, quietly); other menus, a media rename and uploads render nothing (not in
-  stored HTML). Backup restore → `All()`. Debounced 1 s.
+  stored HTML). Variants made in the background → `Refresh()`. Backup restore → `All()`. Debounced 1 s.
 - **Freshness** (`RenderStatus`, in memory: assumes **one API instance**):
   - Own content changed (`Page(id)`): that page's stored HTML is stale right away; until re-rendered the API serves the
     client-rendered shell (`/public.html`, fetches live data), so the edit is visible immediately.
@@ -373,7 +401,7 @@ staff save ─► API IRenderQueue ─► RenderWorker ─POST /render─► ren
 - **Site meta** (`src/public/head.ts`): document title "{page meta title, else page title} | {firm name}", on home
   without a meta title the firm name alone (rules + h1/og:title: `src/lib/titles.ts`; separator: `site.titleSeparator`,
   a build-time define); description = page meta description, else the first
-  paragraph; og:site_name = firm name; og:image = first image, else the site's share image; `<html lang>` = the
+  paragraph; og:site_name = firm name; og:image = first image, else the site's share image (resized, with its size); `<html lang>` = the
   render's language tag (the template carries the default's from `cms()`; `splice` replaces it per render); on a
   localized site canonical = the language's URL, `hreflang` alternates for every language + `x-default` (unprefixed),
   `og:locale` + `og:locale:alternate`.
