@@ -4,12 +4,13 @@
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS api-build
 WORKDIR /source
 # Restore first so the package layer is cached until the csproj changes.
+# --use-current-runtime: only this platform's native files (SkiaSharp ships them for every OS + CPU: 500 MB)
 COPY api-backend/api-backend.csproj api-backend/
-RUN dotnet restore api-backend/api-backend.csproj
+RUN dotnet restore api-backend/api-backend.csproj --use-current-runtime
 COPY api-backend/ api-backend/
 # No OpenAPI generation here: the frontend package ships the committed client (CI checks drift).
-RUN dotnet build api-backend/api-backend.csproj -c Release --no-restore -p:OpenApiGenerateDocumentsOnBuild=false && \
-    dotnet publish api-backend/api-backend.csproj -c Release -o /app/api --no-build
+RUN dotnet build api-backend/api-backend.csproj -c Release --use-current-runtime --no-restore -p:OpenApiGenerateDocumentsOnBuild=false && \
+    dotnet publish api-backend/api-backend.csproj -c Release --use-current-runtime -o /app/api --no-build
 
 # ── Stage 2: Build the playground instance (admin SPA + public site + SSR bundle) ──
 # pnpm workspace: frontend/ = the @trainpaths/cms package, playground/ = the app that imports it.

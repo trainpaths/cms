@@ -102,7 +102,7 @@ public class SiteConfigTests : IClassFixture<ApiFactory>
 		contact[1].Address.Should().Be(new ConfigAddress("Main St 1", "12345", "Town", "Germany"));
 		contact[2].Type.Should().Be(ConfigFieldType.Phone, "a preset's type wins over the one sent");
 		contact[3].Should().Match<ConfigEntry>(e => e.Label == "Fax" && e.Type == ConfigFieldType.Phone && e.Id.Length > 0);
-		saved.Logo.Should().BeEquivalentTo(new MediaRef(logo.Id, logo.Url, "Our logo"));
+		saved.Logo.Should().BeEquivalentTo(new MediaRef(logo.Id, logo.Url, "Our logo", VariantWidths: []));
 		saved.Icon!.Id.Should().Be(icon.Id);
 		saved.UpdatedAt.Should().NotBeNull();
 
@@ -205,7 +205,7 @@ public class SiteConfigTests : IClassFixture<ApiFactory>
 		var image = await UploadAsync(token, "Team photo");
 		var response = await SendAsync(HttpMethod.Put, Base, token, Body(new(), Contact(), shareImageId: image.Id));
 		var saved = (await response.Content.ReadFromJsonAsync<SiteConfigResponse>(Ct))!;
-		saved.ShareImage.Should().BeEquivalentTo(new MediaRef(image.Id, image.Url, "Team photo"));
+		saved.ShareImage.Should().BeEquivalentTo(new MediaRef(image.Id, image.Url, "Team photo", VariantWidths: []));
 
 		(await SendAsync(HttpMethod.Delete, $"/api/media/{image.Id}", token)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 		(await _client.GetFromJsonAsync<SiteConfigResponse>(PublicBase, Ct))!.ShareImage.Should().BeNull();

@@ -22,6 +22,7 @@ public sealed class BackupService(
 	IDatabaseDumper dumper,
 	BackupLock backupLock,
 	IRenderQueue render,
+	MediaVariantQueue variants,
 	IOptions<BackupOptions> options,
 	IConfiguration config,
 	ILogger<BackupService> logger)
@@ -240,7 +241,8 @@ public sealed class BackupService(
 	/// <summary>
 	/// Replaces the database and media with the archive's. Order matters: check everything first, take a
 	/// <c>pre-restore</c> backup, then (API in maintenance) upload the blobs (keys are unique: additive), swap the database
-	/// in one transaction, migrate, carry the backup schedule over and drop blobs nothing references any more.
+	/// in one transaction, migrate, carry the backup schedule over and drop blobs nothing references any more. Archives hold
+	/// no resized variants: every image is marked as to do and the background job makes them again.
 	/// </summary>
 	public async Task<ServiceResult<string>> RestoreAsync(string name, CancellationToken ct)
 	{
@@ -299,9 +301,13 @@ public sealed class BackupService(
 				db.BackupSettings.Add(schedule);
 				await db.SaveChangesAsync(ct);
 
+				await db.MediaAssets.ExecuteUpdateAsync(set => set
+					.SetProperty(m => m.VariantWidths, Array.Empty<int>())
+					.SetProperty(m => m.VariantsVersion, 0), ct);
 				await DeleteUnreferencedBlobsAsync(ct);
 				render.All();
 			}
+			variants.Wake();
 			logger.LogWarning("Backup {Name} restored.", name);
 			return ServiceResult<string>.Ok(safety.Name);
 		}
@@ -311,13 +317,17 @@ public sealed class BackupService(
 		}
 	}
 
+	/// <summary>Originals without a media row, and variants whose original has none.</summary>
 	private async Task DeleteUnreferencedBlobsAsync(CancellationToken ct)
 	{
-		var referenced = (await db.MediaAssets.Select(m => m.StorageKey).ToListAsync(ct)).ToHashSet();
+		var assets = await db.MediaAssets.Select(m => new { m.Id, m.StorageKey }).ToListAsync(ct);
+		var referenced = assets.Select(a => a.StorageKey).ToHashSet();
+		var ids = assets.Select(a => a.Id.ToString("N")).ToHashSet();
 		var orphans = new List<string>();
 		await foreach (var key in blobs.ListKeysAsync(ct))
 		{
-			if (MediaService.StorageKeyPattern().IsMatch(key) && !referenced.Contains(key))
+			if (MediaService.StorageKeyPattern().IsMatch(key) ? !referenced.Contains(key)
+				: MediaService.VariantKeyPattern().Match(key) is { Success: true } variant && !ids.Contains(variant.Groups["id"].Value))
 				orphans.Add(key);
 		}
 		foreach (var key in orphans)

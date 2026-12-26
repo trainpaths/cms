@@ -10,10 +10,24 @@ public record MediaItem(
 	string ContentType,
 	long Size,
 	string Alt,
-	DateTimeOffset CreatedAt);
+	DateTimeOffset CreatedAt,
+	int? Width = null,
+	int? Height = null,
+	int[]? VariantWidths = null);
 
-/// <summary>What a page needs to render a referenced media asset.</summary>
-public record MediaRef(Guid Id, string Url, string Alt);
+/// <summary>
+/// What a page needs to render a referenced media asset. <see cref="Width"/>/<see cref="Height"/>: pixel size of the
+/// original as shown, null when unknown. <see cref="VariantWidths"/>: resized WebP files that exist, at
+/// <c>/api/public/media/{id}-{width}.webp</c> (never upscaled: the smallest one at or above the original's width has the
+/// original's size); empty = only the original.
+/// </summary>
+public record MediaRef(
+	Guid Id,
+	string Url,
+	string Alt,
+	int? Width = null,
+	int? Height = null,
+	int[]? VariantWidths = null);
 
 /// <summary>Null <see cref="FileName"/> keeps the current name; it's display only, the URL never changes.</summary>
 public record UpdateMediaRequest(

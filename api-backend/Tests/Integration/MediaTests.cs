@@ -5,7 +5,9 @@ using System.Text;
 using System.Text.Json.Nodes;
 using api_backend.Models.Auth;
 using api_backend.Models.Dto;
+using api_backend.Models.Media;
 using api_backend.Services.Auth.JWT;
+using api_backend.Services.Media;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -197,13 +199,119 @@ public class MediaTests : IClassFixture<ApiFactory>
 				"""),
 		});
 		var page = (await create.Content.ReadFromJsonAsync<PageDetail>(Ct))!;
-		page.Media.Should().ContainSingle().Which.Should().Be(new MediaRef(item.Id, item.Url, "Hero"));
+		page.Media.Should().ContainSingle().Which.Should()
+			.BeEquivalentTo(new MediaRef(item.Id, item.Url, "Hero", VariantWidths: []));
 
 		await SendAsync(HttpMethod.Put, $"/api/pages/{page.Id}", token, new JsonObject { ["status"] = "published" });
 		await SendAsync(HttpMethod.Put, $"{Base}/{item.Id}", token, new JsonObject { ["alt"] = "Renamed" });
 
 		var published = await _client.GetFromJsonAsync<PublicPage>($"/api/public/pages/{slug}", Ct);
 		published!.Media.Should().ContainSingle().Which.Alt.Should().Be("Renamed");
+	}
+
+	[Fact]
+	public async Task Upload_CreatesVariants_ServedLikeTheOriginal()
+	{
+		var token = await CreateStaffTokenAsync();
+		var item = await UploadPhotoAsync(token, 1000, 500);
+		(item.Width, item.Height).Should().Be((1000, 500));
+		item.VariantWidths.Should().Equal(320, 640, 960, 1280);
+
+		var file = await _client.GetAsync(VariantUrl(item, 640), Ct);
+		file.StatusCode.Should().Be(HttpStatusCode.OK);
+		file.Content.Headers.ContentType!.MediaType.Should().Be("image/webp");
+		file.Headers.CacheControl!.ToString().Should().Contain("immutable").And.Contain("max-age=31536000");
+		file.Headers.GetValues("Content-Security-Policy").Single().Should().Contain("sandbox");
+		TestImages.Describe(await file.Content.ReadAsByteArrayAsync(Ct)).Width.Should().Be(640);
+
+		// only the fixed widths, only what exists
+		(await _client.GetAsync(VariantUrl(item, 1920), Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+		(await _client.GetAsync(VariantUrl(item, 500), Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+		var list = await (await SendAsync(HttpMethod.Get, Base, token)).Content.ReadFromJsonAsync<List<MediaItem>>(Ct);
+		list!.Single(m => m.Id == item.Id).VariantWidths.Should().Equal(item.VariantWidths);
+	}
+
+	[Fact]
+	public async Task Upload_AnimatedFile_KeepsOnlyTheOriginal()
+	{
+		var token = await CreateStaffTokenAsync();
+		var response = await UploadAsync(token, TestImages.AnimatedWebp, "anim.webp");
+		var item = (await response.Content.ReadFromJsonAsync<MediaItem>(Ct))!;
+		(item.Width, item.Height).Should().Be((400, 40));
+		item.VariantWidths.Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task Upload_TooManyPixels_IsRejected()
+	{
+		var token = await CreateStaffTokenAsync();
+		var response = await UploadAsync(token, TestImages.PngBomb(30_000, 30_000), "bomb.png");
+		response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+		(await response.Content.ReadAsStringAsync(Ct)).Should().Contain("megapixels");
+	}
+
+	[Fact]
+	public async Task Delete_RemovesVariants()
+	{
+		var token = await CreateStaffTokenAsync();
+		var item = await UploadPhotoAsync(token, 700, 100);
+		BlobsOf(item.Id).Should().HaveCount(4); // original, 320, 640, 960
+
+		(await SendAsync(HttpMethod.Delete, $"{Base}/{item.Id}", token)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+		BlobsOf(item.Id).Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task ExistingMedia_GetsVariantsInTheBackground()
+	{
+		// as before the upgrade: a row without sizes, only the original stored
+		var asset = new MediaAsset { StorageKey = "", FileName = "old.png", ContentType = "image/png" };
+		asset.StorageKey = $"{asset.Id:N}.png";
+		_factory.BlobStorage.Blobs[asset.StorageKey] = (TestImages.Photo(700, 100), "image/png");
+		using (var scope = _factory.Services.CreateScope())
+		{
+			var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+			db.MediaAssets.Add(asset);
+			await db.SaveChangesAsync(Ct);
+		}
+		var token = await CreateStaffTokenAsync();
+		(await GetItemAsync(token, asset.Id)).VariantWidths.Should().BeEmpty();
+
+		_factory.Services.GetRequiredService<MediaVariantQueue>().Wake();
+
+		MediaItem item;
+		var deadline = DateTime.UtcNow.AddSeconds(20);
+		while ((item = await GetItemAsync(token, asset.Id)).VariantWidths!.Length == 0 && DateTime.UtcNow < deadline)
+			await Task.Delay(50, Ct);
+		(item.Width, item.Height).Should().Be((700, 100));
+		item.VariantWidths.Should().Equal(320, 640, 960);
+		(await _client.GetAsync(VariantUrl(item, 320), Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+	}
+
+	[Fact]
+	public async Task DeletedWhileResizing_LeavesNoFiles()
+	{
+		var id = Guid.NewGuid();
+		using var scope = _factory.Services.CreateScope();
+		var variants = scope.ServiceProvider.GetRequiredService<MediaVariantService>();
+		(await variants.CreateAsync(id, TestImages.Photo(700, 100), Ct)).Should().BeFalse();
+		BlobsOf(id).Should().BeEmpty();
+	}
+
+	private static string VariantUrl(MediaItem item, int width) => $"/api/public/media/{item.Id:N}-{width}.webp";
+
+	private List<string> BlobsOf(Guid id) =>
+		_factory.BlobStorage.Blobs.Keys.Where(k => k.StartsWith(id.ToString("N"), StringComparison.Ordinal)).ToList();
+
+	private async Task<MediaItem> GetItemAsync(string token, Guid id) =>
+		(await (await SendAsync(HttpMethod.Get, $"{Base}/{id}", token)).Content.ReadFromJsonAsync<MediaItem>(Ct))!;
+
+	private async Task<MediaItem> UploadPhotoAsync(string token, int width, int height)
+	{
+		var response = await UploadAsync(token, TestImages.Photo(width, height), "photo.png");
+		response.StatusCode.Should().Be(HttpStatusCode.Created);
+		return (await response.Content.ReadFromJsonAsync<MediaItem>(Ct))!;
 	}
 
 	private async Task<MediaItem> UploadItemAsync(string token, string? alt = null)

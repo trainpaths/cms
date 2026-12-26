@@ -176,6 +176,10 @@ if (!generatingOpenApi)
 		.ValidateOnStart();
 builder.Services.AddSingleton<IBlobStorage, S3BlobStorage>();
 builder.Services.AddScoped<MediaService>();
+builder.Services.AddSingleton<MediaVariantQueue>();
+builder.Services.AddScoped<MediaVariantService>();
+if (!generatingOpenApi)
+	builder.Services.AddHostedService<MediaVariantWorker>();
 
 // Site config (owner-defined fields, logo, icon)
 builder.Services.AddScoped<SiteConfigService>();

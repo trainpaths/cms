@@ -6,6 +6,7 @@ using api_backend.Models.Backup;
 using api_backend.Models.Dto;
 using api_backend.Models.Media;
 using api_backend.Services.Backup;
+using api_backend.Services.Media;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -90,6 +91,53 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
+	public async Task Restore_MakesVariantsAgain_AndRemovesThoseOfOtherMedia()
+	{
+		Assert.SkipUnless(BackupTestHelpers.PgToolsAvailable, "pg_dump not installed (postgresql-client-19)");
+		var admin = await BackupTestHelpers.CreateStaffTokenAsync(_factory, superAdmin: true);
+		var kept = await AddPhotoAsync();
+		var backup = (await (await Send(HttpMethod.Post, Base, admin)).Content.ReadFromJsonAsync<BackupInfo>(Ct))!;
+		(await ArchivedMediaAsync(backup.Name)).Should().Contain(kept.StorageKey)
+			.And.NotContain(key => key.Contains('-'), "variants are made again after a restore");
+
+		var later = await AddPhotoAsync();
+		foreach (var key in VariantKeys(kept))
+			_factory.BlobStorage.Blobs.TryRemove(key, out _); // as on another server
+		(await Send(HttpMethod.Post, $"{Base}/{backup.Name}/restore", admin)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+		await WaitForVariantsAsync(kept.Id);
+		_factory.BlobStorage.Blobs.Keys.Should().Contain(VariantKeys(kept))
+			.And.NotContain(key => key.StartsWith(later.Id.ToString("N"), StringComparison.Ordinal));
+		await DeleteMediaAsync(kept); // the other tests count media
+	}
+
+	[Fact]
+	public async Task Restore_BackupFromBeforeVariants_Works()
+	{
+		Assert.SkipUnless(BackupTestHelpers.PgToolsAvailable, "pg_dump not installed (postgresql-client-19)");
+		var admin = await BackupTestHelpers.CreateStaffTokenAsync(_factory, superAdmin: true);
+		var asset = await AddPhotoAsync();
+
+		// the database as the previous CMS version left it
+		using (var scope = _factory.Services.CreateScope())
+			await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlRawAsync("""
+				ALTER TABLE media_assets DROP COLUMN "Width", DROP COLUMN "Height", DROP COLUMN "VariantWidths", DROP COLUMN "VariantsVersion";
+				DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" >= '20261226162434_MediaVariants';
+				""", Ct);
+		var backup = (await (await Send(HttpMethod.Post, Base, admin)).Content.ReadFromJsonAsync<BackupInfo>(Ct))!;
+		foreach (var key in VariantKeys(asset))
+			_factory.BlobStorage.Blobs.TryRemove(key, out _);
+
+		var restore = await Send(HttpMethod.Post, $"{Base}/{backup.Name}/restore", admin);
+		restore.StatusCode.Should().Be(HttpStatusCode.OK, await restore.Content.ReadAsStringAsync(Ct));
+
+		var restored = await WaitForVariantsAsync(asset.Id);
+		(restored.Width, restored.Height).Should().Be((700, 100));
+		_factory.BlobStorage.Blobs.Keys.Should().Contain(VariantKeys(asset));
+		await DeleteMediaAsync(asset);
+	}
+
+	[Fact]
 	public async Task Download_ThenUpload_StoresAnIdenticalArchive()
 	{
 		Assert.SkipUnless(BackupTestHelpers.PgToolsAvailable, "pg_dump not installed (postgresql-client-19)");
@@ -160,6 +208,52 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 		db.MediaAssets.Add(asset);
 		await db.SaveChangesAsync(Ct);
 		return asset;
+	}
+
+	/// <summary>A 700x100 image with its variants, as an upload leaves it.</summary>
+	private async Task<MediaAsset> AddPhotoAsync()
+	{
+		var photo = TestImages.Photo(700, 100);
+		var asset = new MediaAsset { StorageKey = "", FileName = "photo.png", ContentType = "image/png" };
+		asset.StorageKey = $"{asset.Id:N}.png";
+		_factory.BlobStorage.Blobs[asset.StorageKey] = (photo, "image/png");
+		using var scope = _factory.Services.CreateScope();
+		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+		db.MediaAssets.Add(asset);
+		await db.SaveChangesAsync(Ct);
+		(await scope.ServiceProvider.GetRequiredService<MediaVariantService>().CreateAsync(asset.Id, photo, Ct)).Should().BeTrue();
+		return asset;
+	}
+
+	private static string[] VariantKeys(MediaAsset asset) =>
+		new[] { 320, 640, 960 }.Select(width => MediaVariantService.KeyOf(asset.Id, width)).ToArray();
+
+	private async Task<MediaAsset> WaitForVariantsAsync(Guid id)
+	{
+		var deadline = DateTime.UtcNow.AddSeconds(20);
+		while (true)
+		{
+			using var scope = _factory.Services.CreateScope();
+			var asset = await scope.ServiceProvider.GetRequiredService<AppDbContext>().MediaAssets.AsNoTracking()
+				.SingleAsync(m => m.Id == id, Ct);
+			if (asset.VariantsVersion == ImageVariants.Version || DateTime.UtcNow > deadline)
+			{
+				asset.VariantWidths.Should().Equal(320, 640, 960);
+				return asset;
+			}
+			await Task.Delay(50, Ct);
+		}
+	}
+
+	private async Task<List<string>> ArchivedMediaAsync(string name)
+	{
+		var keys = new List<string>();
+		await BackupArchive.ScanAsync(Path.Combine(_factory.BackupDirectory, name), null, (key, _) =>
+		{
+			keys.Add(key);
+			return Task.CompletedTask;
+		}, Ct);
+		return keys;
 	}
 
 	private async Task DeleteMediaAsync(MediaAsset asset)

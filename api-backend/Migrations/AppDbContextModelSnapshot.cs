@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222153155_PostRichText";
+    public override string LastMigrationId => "20261226162434_MediaVariants";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -334,6 +334,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(255)
                     .HasColumnType("character varying(255)");
 
+                b.Property<int?>("Height")
+                    .HasColumnType("integer");
+
                 b.Property<long>("Size")
                     .HasColumnType("bigint");
 
@@ -341,6 +344,20 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
+
+                b.PrimitiveCollection<int[]>("VariantWidths")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer[]")
+                    .HasDefaultValueSql("'{}'");
+
+                b.Property<int>("VariantsVersion")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0);
+
+                b.Property<int?>("Width")
+                    .HasColumnType("integer");
 
                 b.HasKey("Id");
 
