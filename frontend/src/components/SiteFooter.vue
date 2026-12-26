@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { SiteConfig } from '../lib/web-editor'
 import type { TemplatePage } from '../public/templates'
 import { filledEntries, firmName as firmNameOf } from '../lib/siteConfig'
+import MediaImage from './MediaImage.vue'
 import SiteConfigEntry from './SiteConfigEntry.vue'
 import SocialIcon from './SocialIcon.vue'
 import { useConfigLabels } from '../i18n/siteConfigLabels'
@@ -40,10 +41,11 @@ const visible = computed(() => hasContent.value || bottomRow.value)
 			class="mx-auto flex max-w-5xl flex-col gap-24 px-24 py-32 md:flex-row md:gap-48"
 		>
 			<div class="flex flex-col gap-12 self-start">
-				<img
+				<MediaImage
 					v-if="logo"
-					:src="logo.url"
+					:media="logo"
 					:alt="logo.alt || $t('site.logo')"
+					:fit="[200, 48]"
 					class="max-h-48 max-w-200 object-contain"
 					data-testid="site-footer-logo"
 				/>

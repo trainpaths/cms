@@ -8,13 +8,14 @@ import { useBlockText } from '../../composables/useBlockAttribute'
 import { useMediaImage } from '../../media/useMediaImage'
 import { assignMedia } from '../../media/assignMedia'
 import { useImageWidth } from './width'
+import MediaImage from '../../../../components/MediaImage.vue'
 
 const props = defineProps<{ block: BlockInstance }>()
 const { isSelected } = useSelection()
 
 const selected = computed(() => isSelected(props.block.id))
 
-const { src, alt, missing } = useMediaImage(() => props.block)
+const { asset, src, alt, missing } = useMediaImage(() => props.block)
 const { value: caption, original: originalCaption } = useBlockText(() => props.block, 'caption')
 const width = useImageWidth(() => props.block)
 
@@ -53,10 +54,11 @@ function choose(mediaId: string) {
 
 		<figure class="m-0">
 			<template v-if="src">
-				<img
+				<MediaImage
 					v-if="!imgError"
-					:src="src"
+					:media="asset"
 					:alt="alt"
+					eager
 					:style="{ width: `${width}%` }"
 					class="mx-auto block rounded"
 					@error="imgError = true"

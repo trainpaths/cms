@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import MediaActions from '../media/MediaActions.vue'
+import MediaImage from '../../../components/MediaImage.vue'
 import { useEditorStore } from '../../../stores/editor'
 import { useMediaStore } from '../../../stores/media'
 
@@ -23,9 +24,10 @@ const missing = computed(() => !!store.pageHeroMediaId && !hero.value)
 			v-if="hero"
 			class="group relative"
 		>
-			<img
-				:src="hero.url"
-				:alt="hero.alt"
+			<MediaImage
+				:media="hero"
+				sizes="(min-width: 768px) 736px, 100vw"
+				eager
 				class="block max-h-480 w-full rounded-lg object-cover"
 				data-testid="post-hero-image"
 			/>

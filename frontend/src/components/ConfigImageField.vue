@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { MediaActions, type MediaRef } from '../lib/web-editor'
+import { toMediaRef } from '../lib/images'
+import MediaImage from './MediaImage.vue'
 
 /** Logo / icon slot on the configuration page: preview, Upload / Choose existing (media library), Remove. */
 defineProps<{ title: string; hint: string; testId: string }>()
@@ -19,10 +21,10 @@ const emit = defineEmits<{ error: [message: string] }>()
 		<div
 			class="flex h-120 items-center justify-center rounded border border-dashed border-gray-300 bg-gray-50 p-12"
 		>
-			<img
+			<MediaImage
 				v-if="model"
-				:src="model.url"
-				:alt="model.alt"
+				:media="model"
+				:fit="[400, 96]"
 				class="max-h-full max-w-full object-contain"
 				:data-testid="`${testId}-preview`"
 			/>
@@ -36,7 +38,7 @@ const emit = defineEmits<{ error: [message: string] }>()
 			<MediaActions
 				:replace="!!model"
 				:on-error="(message: string) => emit('error', message)"
-				@select="model = { id: $event.id, url: $event.url, alt: $event.alt }"
+				@select="model = toMediaRef($event)"
 			/>
 			<button
 				v-if="model"

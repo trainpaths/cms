@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { MediaItem } from '../core/types'
+import MediaImage from '../../../components/MediaImage.vue'
 
 withDefaults(defineProps<{ items: MediaItem[]; selectedId?: string | null; gridClass?: string }>(), {
 	selectedId: null,
@@ -25,10 +26,11 @@ const emit = defineEmits<{ select: [item: MediaItem] }>()
 				data-testid="media-item"
 				@click="emit('select', item)"
 			>
-				<img
-					:src="item.url"
+				<!-- wider than the cell: a landscape image fills the square by its height -->
+				<MediaImage
+					:media="item"
 					:alt="item.alt || item.fileName"
-					loading="lazy"
+					sizes="240px"
 					class="aspect-square w-full bg-gray-100 object-cover"
 				/>
 				<span class="truncate px-6 py-4 text-xs text-gray-600">{{ item.fileName }}</span>

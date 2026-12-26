@@ -132,7 +132,8 @@ composables/        usePublishState (publish rules shared by header + Page tab: 
                     retranslateAll (confirm) → POST /api/translate (texts; the rich text apart as `format: html`) → store.applyTranslations; toast; errors → banner), useAutoResize (textarea grow),
                     useBlockDrag (shared dragged-block + dropTarget state, one indicator app-wide; canDropInto:
                     allowedBlocks/parent/no self-nesting)
-media/              useMediaImage (block's `mediaId` → src/alt/missing from the media store;
+media/              useMediaImage (block's `mediaId` → asset/src/alt/missing from the media store + `priority` (the page's first
+                    image near the top); show it with `components/MediaImage.vue`, sizes from `lib/images.ts`;
                     `media/assignMedia.ts` sets/clears the id: editor only, kept apart so views don't import the editor store), MediaActions ("Upload new" + "Choose existing"; with `replace` both sit
                     behind one "Replace" menu, kept mounted via v-show so uploads can finish; errors → `onError` prop, default the editor banner;
                     also used outside the editor by the site config logo/icon pickers),

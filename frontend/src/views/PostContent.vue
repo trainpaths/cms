@@ -6,6 +6,8 @@ import ViewBlockList from '../lib/web-editor/view/ViewBlockList.vue'
 import { useMediaStore } from '../stores/media'
 import { DEFAULT_LANGUAGE, useLanguageSwitch } from '../i18n'
 import { postDate } from '../lib/posts'
+import { providePageImages } from '../lib/images'
+import MediaImage from '../components/MediaImage.vue'
 import type { TemplatePage } from '../public/templates'
 
 /**
@@ -16,6 +18,8 @@ const props = defineProps<{ page: TemplatePage }>()
 
 const media = useMediaStore()
 const hero = computed(() => (props.page.heroMediaId ? media.get(props.page.heroMediaId) : null))
+// max-w-3xl; the hero, if any, is the first image
+providePageImages({ contentWidth: 768, blocks: () => (hero.value ? [] : props.page.blocks) })
 const languageSwitch = useLanguageSwitch()
 const date = computed(() => postDate(props.page.publishedAt, languageSwitch?.current.value.tag ?? DEFAULT_LANGUAGE.tag))
 const tags = computed(() => props.page.tags ?? [])
@@ -27,10 +31,11 @@ const tags = computed(() => props.page.tags ?? [])
 		class="@container mx-auto w-full max-w-3xl px-24 py-48 font-sans"
 		data-testid="post"
 	>
-		<img
+		<MediaImage
 			v-if="hero"
-			:src="hero.url"
-			:alt="hero.alt"
+			:media="hero"
+			sizes="(min-width: 768px) 720px, 100vw"
+			priority
 			class="mb-32 block max-h-480 w-full rounded-lg object-cover"
 			data-testid="post-hero"
 		/>

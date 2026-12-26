@@ -4,6 +4,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BlockInstance } from '../core/types'
 import MediaActions from './MediaActions.vue'
+import MediaImage from '../../../components/MediaImage.vue'
 import { useMediaImage } from './useMediaImage'
 import { assignMedia } from './assignMedia'
 import { useMediaStore } from '../../../stores/media'
@@ -39,10 +40,11 @@ async function saveAlt() {
 
 <template>
 	<div class="flex flex-col gap-12">
-		<img
+		<MediaImage
 			v-if="src"
-			:src="src"
+			:media="asset"
 			alt=""
+			sizes="280px"
 			class="max-h-160 w-full rounded border border-gray-200 bg-gray-50 object-contain"
 		/>
 		<p
