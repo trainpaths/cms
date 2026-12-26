@@ -129,8 +129,7 @@ src/blocks/callout/
   templates get plain, already localized `attributes` and
   `page` (title/meta in the page's language).
 - Attribute values: string, number or boolean (the API rejects anything else). Repeating content = inner blocks
-  (`allowedBlocks` + `<BlockList>` / `<ViewBlockList>`). Images: the `mediaId` attribute (one per block), rendered with
-  `useMediaImage`.
+  (`allowedBlocks` + `<BlockList>` / `<ViewBlockList>`). Images: the `mediaId` attribute (one per block), see Images.
 - Links from an attribute: `:href="safeHref(url)"` (from `@trainpaths/cms/site`), the API stores any text;
   `javascript:` and the like become `#`.
 - Edit and View look the same: same root padding class (`p-16`), container-query variants only (`@md:`, never `md:`).
@@ -138,6 +137,39 @@ src/blocks/callout/
 - A folder whose `block.json` uses a built-in's `name` **replaces** that block (only `block.json` + `*View.vue` =
   replaces just its public view). New block folders need a dev server restart.
 - Example: `playground/src/blocks/callout/` in the CMS repo.
+
+## Images
+
+The CMS makes resized WebP versions (320, 640, 960, 1280, 1920 px, never larger than the upload) of every JPEG, PNG and
+WebP. Show images with **`<MediaImage>`** (`@trainpaths/cms/site`) instead of `<img :src="media.url">`, and visitors download
+one about as large as it is shown:
+```vue
+<script setup lang="ts">
+import { MediaImage, useMediaImage, type BlockInstance } from '@trainpaths/cms/site'
+const props = defineProps<{ block: BlockInstance }>()
+const { asset, alt, priority } = useMediaImage(() => props.block)
+</script>
+<template>
+	<MediaImage :media="asset" :alt="alt" :priority="priority" sizes="(min-width: 768px) 400px, 100vw" class="w-full" />
+</template>
+```
+- `media`: a `MediaRef` (`useMediaImage().asset`, `config.logo`, a post's `hero`, `useMediaStore().get(id)` for page fields and
+  `heroMediaId`); nothing is rendered for null. Class, style and listeners go to the `<img>`.
+- **`sizes`: how wide the image is shown**, as in the HTML attribute (window widths, not container widths). Too small =
+  blurry, missing (= `100vw`) = larger downloads than needed. An image cropped by `object-cover` in a box taller than itself is
+  shown wider than the box: name that width.
+- `fit` instead of `sizes` for an image that keeps its own size up to a box, like a logo with `max-h-40 max-w-160`: `:fit="[160, 40]"`.
+- Lazy by default; `eager` for what is visible right away, `priority` (eager + `fetchpriority="high"`) for the page's first
+  large image only.
+- The `<img>` gets the upload's `width`/`height`, so the browser reserves the space. CSS decides the shown size as before
+  (`height: auto` is the default); an image sized by neither width nor height in CSS now follows these attributes: use `fit` or `w-auto`.
+- Own markup (`<picture>`, backgrounds): `imageAttrs(media, sizes)` returns `{ src, srcset, sizes, width, height }`.
+- GIFs, animations and AVIF are served as uploaded, and so is media the CMS hasn't resized yet: right after an upgrade or a
+  restored backup it does so in the background, then the pages update by themselves.
+- A `PageContent` / `PostContent` override calls `providePageImages({ contentWidth: 768, blocks: () => props.blocks })` in setup:
+  the widest its block column gets in px (the built-in image, card and posts blocks derive their `sizes` from it; without the
+  call they assume the window's width) and the blocks whose first image may load first (leave `blocks` out below a hero image).
+  Your blocks read it with `usePageImages().contentWidth` and `columnSizes(contentWidth, 0.5)`.
 
 ## Template pages
 
@@ -176,7 +208,7 @@ filter by.
   `@trainpaths/cms/site`; nothing for null), usually above `ViewBlockList`: **without it the text doesn't show**. "Heading
   1-3" are `h2`-`h4`. Its look: class `rich-text` (`@layer components`, so rules in the site's `style.css` win).
 - Post lists: every published post reaches the public app with the page state (`posts`, newest first: `title`,
-  `slug`, `hero` (`{ id, url, alt }` or null), `description` (meta description, else the first paragraph of the rich text, then of the blocks), `tags`,
+  `slug`, `hero` (a `MediaRef` for `<MediaImage>`, or null), `description` (meta description, else the first paragraph of the rich text, then of the blocks), `tags`,
   `publishedAt`), so lists are server-rendered without a request. Read them reactively with
   `usePublicPostsStore().posts`, select with `filterPosts(posts, { tags, limit })` (tags: any of, normalized;
   `parseTags('news, events')` for a text setting), dates with `postDate(publishedAt, tag)` (UTC: server and browser
@@ -341,7 +373,7 @@ Owners set a meta title and description per page (editor → Page → Search & s
 "{meta title} | {firm name}", without a meta title "{page title} | {firm name}" (home: just the firm name). `site.titleSeparator`
 changes the `|`; a firm name typed into the meta title isn't doubled. The page's invisible h1 and the link-preview title are
 the same without the firm name (`mainHeading(page, config)`; posts show their title as h1). Description: meta description, else the first
-paragraph. Link-preview image: the page's first image, else the share image from Configuration.
+paragraph. Link-preview image: the page's first image, else the share image from Configuration, resized to at most 1280 px.
 
 ## Sitemap and robots.txt
 
