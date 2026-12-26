@@ -63,6 +63,39 @@ test('published page renders the media alt, updated from the library', async ({ 
 	await expect(img).toHaveAttribute('alt', 'Updated in library')
 })
 
+test('visitors get a resized WebP that fits the shown size', async ({ staffPage: page, browser }) => {
+	await createPage(page)
+	const slug = `e2e-${crypto.randomUUID().slice(0, 8)}`
+	await page.getByTestId('page-slug').fill(slug)
+	await page.getByTestId('page-slug').press('Enter')
+
+	// noise: a large PNG, so every version is smaller
+	const photo = await page.evaluate(() => {
+		const canvas = Object.assign(document.createElement('canvas'), { width: 1000, height: 500 })
+		const context = canvas.getContext('2d')!
+		const image = context.createImageData(1000, 500)
+		image.data.forEach((_, i) => (image.data[i] = i % 4 === 3 ? 255 : Math.random() * 255))
+		context.putImageData(image, 0, 0)
+		return canvas.toDataURL('image/png').split(',')[1]!
+	})
+	await insertBlock(page, 'Image')
+	await uploadImage(page.locator('main'), undefined, Buffer.from(photo, 'base64'))
+	await expect(page.locator('main figure img')).toBeVisible()
+	await publish(page)
+
+	for (const [width, file] of [
+		[1440, /-960\.webp$/],
+		[360, /-640\.webp$/],
+	] as const) {
+		const visitor = await (await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 })).newPage()
+		await visitor.goto(`/${slug}`)
+		const img = visitor.locator('figure img')
+		await expect(img).toHaveAttribute('width', '1000')
+		await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.currentSrc)).toMatch(file)
+		expect((await visitor.request.get(await img.evaluate((el: HTMLImageElement) => el.currentSrc))).headers()['content-type']).toBe('image/webp')
+	}
+})
+
 test('media library: rename keeps the file URL', async ({ staffPage: page }) => {
 	await page.goto('/admin/media')
 	const name = await uploadImage(page.locator('body'))
