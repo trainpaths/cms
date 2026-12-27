@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useEditorStore } from './editor'
+import { AUTOSAVE_DELAY, useEditorStore } from './editor'
 import { getApiPagesById, putApiPagesById } from '../api/sdk.gen'
 import type { BlockInstance, PageDetail, RichTextNode } from '../lib/web-editor/core/types'
 
@@ -45,10 +45,13 @@ const sentBody = () => vi.mocked(putApiPagesById).mock.lastCall![0].body!
 
 describe('Text blocks in the editor store', () => {
 	beforeEach(() => {
+		vi.useFakeTimers()
 		setActivePinia(createPinia())
 		vi.mocked(putApiPagesById).mockReset()
 		vi.mocked(putApiPagesById).mockResolvedValue({ data: post() } as never)
 	})
+
+	afterEach(() => vi.useRealTimers())
 
 	it('is clean after loading, whatever key order jsonb returned, and again after typing back', async () => {
 		const stored = JSON.parse('{"type":"doc","content":[{"type":"paragraph","content":[{"text":"Hello","type":"text"}]}]}')
@@ -60,15 +63,30 @@ describe('Text blocks in the editor store', () => {
 		expect(store.isDirty).toBe(false)
 	})
 
-	it('is saved with the blocks, counted towards autosave even within one undo step', async () => {
+	it('is autosaved once, after a pause in the typing, which stays one undo step', async () => {
 		const store = await load(post({ blocks: [text('')] }))
-		for (const word of ['a', 'ab', 'abc', 'abcd']) store.updateBlockAttributes('t', { text: doc(word) }, 'typing')
+		for (const word of ['a', 'ab', 'abc', 'abcd']) {
+			store.updateBlockAttributes('t', { text: doc(word) }, 'typing')
+			await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY - 1)
+		}
+		expect(putApiPagesById).not.toHaveBeenCalled()
+		await vi.advanceTimersByTimeAsync(1)
 		expect(putApiPagesById).toHaveBeenCalledOnce()
-		await store.savePage()
 		expect(sentBody().blocks![0]!.attributes!.text).toEqual(doc('abcd'))
 		expect(store.isDirty).toBe(false)
 		store.undo()
 		expect(store.findBlockById('t')!.attributes.text).toBe('')
+	})
+
+	it('a save before the pause is over replaces the autosave; leaving the page ends it', async () => {
+		const store = await load(post({ blocks: [text('')] }))
+		store.updateBlockAttributes('t', { text: doc('a') })
+		await store.savePage()
+		await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY * 2)
+		expect(putApiPagesById).toHaveBeenCalledOnce()
+		store.updateBlockAttributes('t', { text: doc('b') })
+		store.closePage()
+		expect(vi.getTimerCount()).toBe(0)
 	})
 
 	it('undo of a machine translation keeps page text written since for redo', async () => {

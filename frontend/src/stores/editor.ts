@@ -30,6 +30,9 @@ type PageTextPatch = Partial<Pick<PageTextTranslation, PageField>>
 /** What a post's text may be made of (its layout around them is fixed: PostContent). */
 export const POST_BLOCKS = ['paragraph', 'heading', 'list', 'list-item', 'image', 'link']
 
+/** Autosave waits for a pause in the edits: ms after the last one. */
+export const AUTOSAVE_DELAY = 2000
+
 interface HistoryEntry {
 	blocks: BlockInstance[]
 	/** Edits of the same group that follow each other are one step (typing in a rich text). */
@@ -71,8 +74,6 @@ export const useEditorStore = defineStore('editor', () => {
 	const mobileView = ref(false)
 	const leftSidebarTab = ref<'blocks' | 'outline'>('blocks')
 	const rightSidebarTab = ref<'page' | 'block'>('page')
-	const changeCount = ref(0)
-	const autosaveThreshold = ref(4)
 	const saveStatus = ref<'idle' | 'saving' | 'saved'>('idle')
 	const publishing = ref(false)
 	const errorMessage = ref<string | null>(null)
@@ -137,10 +138,18 @@ export const useEditorStore = defineStore('editor', () => {
 
 	function trackChange(step: Omit<HistoryEntry, 'blocks'> = {}): void {
 		pushHistory(step)
-		changeCount.value++
-		if (changeCount.value >= autosaveThreshold.value && pageId.value) {
-			void savePage()
-		}
+		scheduleAutosave()
+	}
+
+	let autosaveTimer: ReturnType<typeof setTimeout> | undefined
+
+	// every change starts the wait again; any save or page change ends it
+	function scheduleAutosave(): void {
+		clearTimeout(autosaveTimer)
+		autosaveTimer = setTimeout(() => {
+			// title being retyped: the API refuses an empty one, its field saves on blur
+			if (pageTitle.value.trim()) void savePage()
+		}, AUTOSAVE_DELAY)
 	}
 
 	const canUndo = computed(() => historyIndex.value > 0)
@@ -411,7 +420,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageFields.value = { ...page.fields }
 		blocks.value = cleanBlocks(page.blocks)
 		selectedBlockId.value = null
-		changeCount.value = 0
+		clearTimeout(autosaveTimer)
 		saveStatus.value = 'idle'
 		history.value = [{ blocks: cloneBlocks(blocks.value) }]
 		historyIndex.value = 0
@@ -474,7 +483,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageFields.value = {}
 		blocks.value = []
 		selectedBlockId.value = null
-		changeCount.value = 0
+		clearTimeout(autosaveTimer)
 		saveStatus.value = 'idle'
 		history.value = []
 		historyIndex.value = -1
@@ -486,19 +495,17 @@ export const useEditorStore = defineStore('editor', () => {
 	let inFlight: Promise<void> | null = null
 	let saveQueued = false
 
-	/** Post hero (null removes it): a content change like typing, counted towards autosave. */
+	/** Post hero (null removes it): a content change like typing, autosaved. */
 	function setHeroMedia(id: string | null): void {
 		pageHeroMediaId.value = id
-		changeCount.value++
-		if (changeCount.value >= autosaveThreshold.value && pageId.value) void savePage()
+		scheduleAutosave()
 	}
 
-	/** One page field ('' clears it): a content change like the hero, counted towards autosave. */
+	/** One page field ('' clears it): a content change like the hero, autosaved. */
 	function setPageField(key: string, value: string): void {
 		const { [key]: _, ...others } = pageFields.value
 		pageFields.value = value ? { ...others, [key]: value } : others
-		changeCount.value++
-		if (changeCount.value >= autosaveThreshold.value && pageId.value) void savePage()
+		scheduleAutosave()
 	}
 
 	/** Block types the inserters offer on this page: the instance's choice, and only text blocks in a post. */
@@ -508,6 +515,7 @@ export const useEditorStore = defineStore('editor', () => {
 
 	/** Saves the working copy when it differs from the saved one. Never publishes. */
 	async function savePage(): Promise<void> {
+		clearTimeout(autosaveTimer)
 		if (!pageId.value) return
 		if (inFlight) {
 			saveQueued = true
@@ -519,7 +527,6 @@ export const useEditorStore = defineStore('editor', () => {
 				const id = pageId.value
 				if (!id || !isDirty.value) break
 				saveStatus.value = 'saving'
-				changeCount.value = 0
 				const sent = contentJson()
 				const translations = JSON.stringify(pageTranslations.value)
 				try {
@@ -661,8 +668,6 @@ export const useEditorStore = defineStore('editor', () => {
 		toggleMobileView,
 		leftSidebarTab,
 		rightSidebarTab,
-		changeCount,
-		autosaveThreshold,
 		saveStatus,
 		isDirty,
 		publishing,

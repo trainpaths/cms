@@ -516,13 +516,14 @@ remaining phases (one PR each): `claude-context/localization/` (README first).
 - Global request body cap is 64 KB (Kestrel). Page writes raise it to **2 MB** via
   `[RequestSizeLimit]`; nginx has a matching `location /api/pages { client_max_body_size 2m; }`.
 - Media uploads: 10 MB (`MediaController` `[RequestSizeLimit]` + form limit); nginx `location = /api/media` allows 11m.
-- Rate limiting: page and media endpoints use policy `pages` (600/min per IP) — the editor autosaves every
-  4 changes, which the `auth` policy (120/min) would throttle.
+- Rate limiting: page and media endpoints use policy `pages` (600/min per IP) — the editor and its
+  media picker send more than the `auth` policy (120/min) allows.
 
 ## Editor state & saving
 - Pinia store `useEditorStore` (`frontend/src/stores/editor.ts`) holds the page's `blocks` tree.
 - Undo/redo: snapshot history (max 50); every mutation pushes a snapshot.
-- Autosave after 4 changes; saves are **serialized** (a save requested mid-flight re-runs after) so an
+- Autosave 2 s after the last change (`AUTOSAVE_DELAY`), a rich text also when it loses focus; any save ends the wait, so
+  a state is sent once. Closing the tab with unsaved changes asks first (`beforeunload`). Saves are **serialized** (a save requested mid-flight re-runs after) so an
   older snapshot can't overwrite a newer one. Leaving the editor flushes pending changes. Saves only write the working
   copy (Draft vs live). Dirty tracking: `isDirty` = the content (title, meta, translations, blocks) differs from the last saved JSON
   (undo back to it = clean); Save is disabled when clean and `savePage` skips clean pages. `publish()`/`unpublish()`
