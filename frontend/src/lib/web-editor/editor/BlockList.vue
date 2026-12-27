@@ -109,7 +109,11 @@ function onDrop(e: DragEvent) {
 					/>
 				</div>
 				<div data-drop-item>
-					<BlockWrapper :block="block" />
+					<BlockWrapper
+						:block="block"
+						:first="i === 0"
+						:last="i === blocks.length - 1"
+					/>
 				</div>
 			</template>
 			<div class="flex h-10 items-center">

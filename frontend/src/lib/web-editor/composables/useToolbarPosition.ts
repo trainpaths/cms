@@ -49,9 +49,15 @@ export function useToolbarPosition(
 	let scrollContainer: HTMLElement | null = null
 	let observer: ResizeObserver | null = null
 
+	// only while visible: every block on the canvas has a toolbar
 	function observe(visible: boolean) {
-		if (visible && toolbarRef.value) observer?.observe(toolbarRef.value)
-		else observer?.disconnect()
+		if (visible && toolbarRef.value) {
+			observer?.observe(toolbarRef.value)
+			scrollContainer?.addEventListener('scroll', throttledRecalculate, { passive: true })
+		} else {
+			observer?.disconnect()
+			scrollContainer?.removeEventListener('scroll', throttledRecalculate)
+		}
 	}
 
 	watch(isVisible, (visible) => {
@@ -62,7 +68,6 @@ export function useToolbarPosition(
 	onMounted(() => {
 		observer = new ResizeObserver(throttledRecalculate)
 		scrollContainer = wrapperRef.value?.closest('main') ?? null
-		scrollContainer?.addEventListener('scroll', throttledRecalculate, { passive: true })
 		if (isVisible.value) {
 			observe(true)
 			recalculate()
@@ -70,8 +75,7 @@ export function useToolbarPosition(
 	})
 
 	onUnmounted(() => {
-		scrollContainer?.removeEventListener('scroll', throttledRecalculate)
-		observer?.disconnect()
+		observe(false)
 		if (rafId !== null) cancelAnimationFrame(rafId)
 	})
 
