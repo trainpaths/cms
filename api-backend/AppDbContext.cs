@@ -5,6 +5,7 @@ using api_backend.Models.Backup;
 using api_backend.Models.Dto;
 using api_backend.Models.Media;
 using api_backend.Models.Menus;
+using api_backend.Models.Newsletter;
 using api_backend.Models.Pages;
 using api_backend.Models.Rendering;
 using api_backend.Models.Site;
@@ -31,6 +32,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 	public DbSet<Menu> Menus => Set<Menu>();
 	public DbSet<RenderedPage> RenderedPages => Set<RenderedPage>();
 	public DbSet<BackupSettings> BackupSettings => Set<BackupSettings>();
+	public DbSet<NewsletterEmail> NewsletterEmails => Set<NewsletterEmail>();
+	public DbSet<NewsletterSubscriber> NewsletterSubscribers => Set<NewsletterSubscriber>();
+	public DbSet<NewsletterSettings> NewsletterSettings => Set<NewsletterSettings>();
 
 	protected override void OnModelCreating(ModelBuilder b)
 	{
@@ -259,6 +263,39 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			e.Property(x => x.Interval).HasConversion<string>().HasMaxLength(16);
 			e.Property(x => x.Weekday).HasConversion<string>().HasMaxLength(16);
 			e.Property(x => x.LastError).HasMaxLength(2000);
+		});
+
+		// raw SQL in Services/Newsletter/NewsletterSql.cs names these tables and columns
+		b.Entity<NewsletterEmail>(e =>
+		{
+			e.ToTable("newsletter_emails");
+			e.HasKey(x => x.Id);
+			e.Property(x => x.Subject).HasMaxLength(NewsletterLimits.MaxSubjectLength).IsRequired();
+			e.Property(x => x.Body).HasNullableJson().IsRequired();
+		});
+
+		b.Entity<NewsletterSubscriber>(e =>
+		{
+			e.ToTable("newsletter_subscribers");
+			e.HasKey(x => x.Id);
+			e.Property(x => x.Email).HasMaxLength(NewsletterLimits.MaxEmailLength).IsRequired();
+			e.HasIndex(x => x.Email).IsUnique();
+			e.Property(x => x.Token).HasMaxLength(NewsletterLimits.MaxTokenLength).IsRequired();
+			e.HasIndex(x => x.Token).IsUnique();
+			e.Property(x => x.Lang).HasMaxLength(3).IsRequired();
+			e.PrimitiveCollection(x => x.Received).HasDefaultValueSql("'{}'").IsRequired();
+			e.PrimitiveCollection(x => x.PendingPosts).HasDefaultValueSql("'{}'").IsRequired();
+			// the worker's only question: who is due
+			e.HasIndex(x => x.DueAt);
+			// admin list, newest first
+			e.HasIndex(x => x.CreatedAt);
+		});
+
+		b.Entity<NewsletterSettings>(e =>
+		{
+			e.ToTable("newsletter_settings");
+			e.HasKey(x => x.Id);
+			e.Property(x => x.Id).ValueGeneratedNever();
 		});
 
 		// Stable GUIDs → deterministic migrations.

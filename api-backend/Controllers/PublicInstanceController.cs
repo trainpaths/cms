@@ -19,5 +19,5 @@ public class PublicInstanceController(CmsConfig cms, IOptions<TranslationOptions
 	[HttpGet]
 	public InstanceConfig Get() =>
 		new(cms.PublicAuth, cms.Blocks.Exclude, cms.SiteConfigSchema(), translation.Value.Enabled, cms.PageFields,
-			cms.Editor.CanvasWidth);
+			cms.Editor.CanvasWidth, cms.Newsletter.Enabled);
 }

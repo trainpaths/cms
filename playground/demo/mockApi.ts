@@ -90,6 +90,7 @@ const INSTANCE: InstanceConfig = {
 		],
 	},
 	machineTranslation: false,
+	newsletter: false,
 }
 
 /** Same JSON as the editor's content check: what makes a page differ from its live copy. */

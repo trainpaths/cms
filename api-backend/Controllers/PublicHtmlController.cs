@@ -137,11 +137,11 @@ public class PublicHtmlController(AppDbContext db, RenderStatus status, CmsConfi
 
 	/// <summary>
 	/// A customer screen: the same HTML for everyone (account data loads client-side), rendered with every full
-	/// render. Public auth off or unknown → 404 like an unknown page.
+	/// render. Not on this site (public auth or newsletter off) or unknown → 404 like an unknown page.
 	/// </summary>
 	private IActionResult Screen(string path, string code)
 	{
-		if (!cms.PublicAuth || !PublicScreens.Contains(path))
+		if (!PublicScreens.On(cms).Contains(path))
 			return NotFound(code);
 		// not rendered yet (startup, renderer down) or by an older build (missing assets): the shell renders it
 		if (status.Screens is not { } screens || screens.Version != status.CurrentVersion

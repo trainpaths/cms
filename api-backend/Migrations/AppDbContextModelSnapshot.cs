@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226162434_MediaVariants";
+    public override string LastMigrationId => "20261227113927_Newsletter";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -403,6 +403,117 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UpdatedById");
 
                 b.ToTable("menus");
+            });
+
+        modelBuilder.Entity("api_backend.Models.Newsletter.NewsletterEmail", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.ToTable("newsletter_emails");
+            });
+
+        modelBuilder.Entity("api_backend.Models.Newsletter.NewsletterSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer");
+
+                b.Property<double>("IntervalDays")
+                    .HasColumnType("double precision");
+
+                b.Property<bool>("PostEmails")
+                    .HasColumnType("boolean");
+
+                b.HasKey("Id");
+
+                b.ToTable("newsletter_settings");
+            });
+
+        modelBuilder.Entity("api_backend.Models.Newsletter.NewsletterSubscriber", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("ConfirmSentAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("ConfirmedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("DueAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(254)
+                    .HasColumnType("character varying(254)");
+
+                b.Property<string>("Lang")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
+
+                b.Property<DateTimeOffset?>("LastSentAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("LastSeriesAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.PrimitiveCollection<Guid[]>("PendingPosts")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid[]")
+                    .HasDefaultValueSql("'{}'");
+
+                b.PrimitiveCollection<Guid[]>("Received")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid[]")
+                    .HasDefaultValueSql("'{}'");
+
+                b.Property<DateTimeOffset?>("RejectedSince")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Token")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt");
+
+                b.HasIndex("DueAt");
+
+                b.HasIndex("Email")
+                    .IsUnique();
+
+                b.HasIndex("Token")
+                    .IsUnique();
+
+                b.ToTable("newsletter_subscribers");
             });
 
         modelBuilder.Entity("api_backend.Models.Pages.Page", b =>

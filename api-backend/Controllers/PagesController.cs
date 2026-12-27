@@ -2,6 +2,8 @@ using api_backend.Models.Auth.JWT;
 using api_backend.Models.Dto;
 using api_backend.Models.Pages;
 using api_backend.Services;
+using api_backend.Services.Cms;
+using api_backend.Services.Newsletter;
 using api_backend.Services.Pages;
 using api_backend.Services.Rendering;
 using Microsoft.AspNetCore.Authorization;
@@ -15,7 +17,8 @@ namespace api_backend.Controllers;
 [Route("api/pages")]
 [Authorize(Policy = AuthPolicies.StaffOnly)]
 [EnableRateLimiting(RateLimitPolicies.Pages)]
-public class PagesController(PageService pages, IRenderQueue render) : ControllerBase
+public class PagesController(PageService pages, IRenderQueue render, CmsConfig cms, NewsletterSignal newsletter)
+	: ControllerBase
 {
 	/// <summary>Block trees can outgrow the global 64 KB body limit.</summary>
 	public const long MaxPageBodyBytes = 2 * 1024 * 1024;
@@ -68,6 +71,8 @@ public class PagesController(PageService pages, IRenderQueue render) : Controlle
 		var (page, statusChanged, liveChanged, liveRenamed, postsChanged) = result.Value!;
 		if (statusChanged)
 		{
+			// a new post to announce, or one taken back / published again before everybody heard of it
+			if (postsChanged && cms.Newsletter.Enabled) newsletter.Changed();
 			// menus + footer links on every page resolve published pages only: re-render all quietly, other pages
 			// marked right away. Page(id) too: HTML stored before an unpublish must not come back on a republish.
 			render.Page(id);

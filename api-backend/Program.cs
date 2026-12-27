@@ -10,6 +10,7 @@ using api_backend.Services.Cms;
 using api_backend.Services.Email;
 using api_backend.Services.Media;
 using api_backend.Services.Menus;
+using api_backend.Services.Newsletter;
 using api_backend.Services.Pages;
 using api_backend.Services.Rendering;
 using api_backend.Services.Translation;
@@ -222,6 +223,14 @@ if (string.IsNullOrWhiteSpace(emailHost))
 else
 	builder.Services.AddSingleton<IEmailSender, MailKitEmailSender>();
 
+// Newsletter (off unless the instance config enables it: the worker then ends at once)
+builder.Services.Configure<NewsletterOptions>(builder.Configuration.GetSection(NewsletterOptions.SectionName));
+builder.Services.AddSingleton<NewsletterSignal>();
+builder.Services.AddSingleton<NewsletterCache>();
+builder.Services.AddScoped<NewsletterService>();
+builder.Services.AddScoped<NewsletterMailer>();
+builder.Services.AddHostedService<NewsletterWorker>();
+
 builder.Services.AddControllers();
 
 // CORS for the Vue dev server. Comma-separated so a single CORS_ORIGINS env var works in docker.
@@ -288,6 +297,8 @@ builder.Services.AddOptions<RateLimiterOptions>()
 			defaultPermits: 120, defaultWindowSeconds: 60);
 		AddPerIpFixedWindow(options, RateLimitPolicies.Pages, config.GetSection("RateLimiting:Pages"),
 			defaultPermits: 600, defaultWindowSeconds: 60);
+		AddPerIpFixedWindow(options, RateLimitPolicies.Newsletter, config.GetSection("RateLimiting:Newsletter"),
+			defaultPermits: 5, defaultWindowSeconds: 600);
 	});
 
 var app = builder.Build();

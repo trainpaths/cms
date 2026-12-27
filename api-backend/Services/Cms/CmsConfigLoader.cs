@@ -107,6 +107,8 @@ public static partial class CmsConfigLoader
 		}
 		ValidateSiteConfig(cms.SiteConfig, errors);
 		ValidatePageFields(cms, errors);
+		if (cms.Newsletter is { Enabled: true, Series: false, PostEmails: false })
+			errors.Add("newsletter: with both series and postEmails off nothing would ever be sent.");
 		if (cms.Editor.CanvasWidth is { } width
 			&& width is < CmsEditorConfig.MinCanvasWidth or > CmsEditorConfig.MaxCanvasWidth)
 			errors.Add($"editor.canvasWidth: must be {CmsEditorConfig.MinCanvasWidth}-{CmsEditorConfig.MaxCanvasWidth} (px).");

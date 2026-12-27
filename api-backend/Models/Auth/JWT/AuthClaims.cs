@@ -41,4 +41,7 @@ public static class RateLimitPolicies
 
 	/// <summary>Page editor + public page reads; higher budget because the editor autosaves.</summary>
 	public const string Pages = "pages";
+
+	/// <summary>Newsletter signups: a few per visitor, each may send an email.</summary>
+	public const string Newsletter = "newsletter";
 }
