@@ -17,10 +17,10 @@ public auth, but shouldn't own (or fork) the whole CMS. So this repo is a **fram
 - **Extension points**: `src/blocks/<folder>/` (new or replacing built-in blocks), `src/templates/<name>.vue`
   (template pages), `src/overrides/<Name>.vue` (replaces the package's component of that name, resolved by `cms()`),
   `src/overrides/ui/` (nb-ui), `src/style.css` (site theme). Overriding internals couples an instance to file
-  names: only SiteHeader, SiteFooter, NotFound, PageContent, block Edit/View and nb-ui components count as stable
+  names: only SiteHeader, SiteFooter, NotFound, PageContent, NewsletterEmail, block Edit/View and nb-ui components count as stable
   (renames there = breaking release: minor on 0.x, major from 1.0). Instance code imports `@trainpaths/cms/editor`
   (edit side) / `/site` (views).
-- **Instance config** `cms.config.json` (`publicAuth`, `blocks.exclude`, `pages`), validated strictly on API start.
+- **Instance config** `cms.config.json` (`publicAuth`, `newsletter`, `blocks.exclude`, `pages`), validated strictly on API start.
   The API is its only runtime reader (no frontend/backend default drift; `site.lang` and `theme.colors` are the keys
   the `cms()` Vite plugin applies at build time); the admin reads `/api/public/instance`. Pages it
   declares are seeded; their flags (template, locked, editable, footer) are **looked up by slug, not stored**: no
@@ -377,7 +377,8 @@ staff save ─► API IRenderQueue ─► RenderWorker ─POST /render─► ren
   becomes the catch-all route under the same URL, so it hydrates as not-found. (Left open: with public auth off, a
   client-side link to `/login` the owner adds to a menu shows a form whose API answers 404.) One list of screen slugs in three
   places, kept in sync: `src/public/screens/index.ts` (Vitest checks it against `server/screens.js`, read by dev SSR)
-  and the API's `PublicScreens`.
+  and the API's `PublicScreens`. The newsletter's link pages (`/newsletter-confirm`, `/newsletter-unsubscribe`) are screens too, on
+  with the newsletter instead of `publicAuth`.
 - **Routing:** nginx proxies `^/(?!api/)([a-z]{2,3}/)?(user/)?[a-z0-9-]*$` (incl. `/`) to `GET /api/public/html/…`
   (`{slug}`, `user/{name}`, `{lang}/{slug}`, `{lang}/user/{name}`).
   Responses: stored HTML (ETag, `no-cache`), a customer screen (`no-cache`), 404 + rendered not-found page (unknown
@@ -407,6 +408,29 @@ staff save ─► API IRenderQueue ─► RenderWorker ─POST /render─► ren
   `og:locale` + `og:locale:alternate`.
 - Dev: `pnpm dev` server-renders public pages and customer screens itself (`frontend/server/dev-ssr.js`, Vite `ssrLoadModule`), so
   hydration mismatches show up in development; the renderer container isn't needed.
+
+## Newsletter: optional, one due date per subscriber (issue #120)
+- **In the CMS instead of a service beside it**: a service needs its own database, backups, login check, mail sending and
+  polling for posts. One image for all sites: the tables always exist, `newsletter.enabled` (default off) decides
+  whether API (`NewsletterGateAttribute`, 404), worker, admin tab, block and screens are there.
+- **`DueAt`** (indexed, null = nothing to come) is when a subscriber's next mail is due, whatever it is. It's worked out in one SQL
+  expression (`NewsletterSql.DueAt`) and nowhere else; emails already received and posts still to announce are uuid
+  arrays on the subscriber's row, no row per subscriber and mail.
+- **Few queries**: the worker sleeps until the smallest `DueAt` (an hour at most) and is woken by `NewsletterSignal`
+  (`Wake` = a row became due, `Changed` = recalculate everybody: emails, settings, post status, restore). A batch of 40 costs
+  3 statements however many mails, over one SMTP connection; emails + settings are cached. Budgets: `NewsletterTests`.
+- **Saved per batch, after sending**: a hard crash can repeat up to one batch. Saving first would lose mails instead.
+- **Posts** are queued inside the publish's transaction, only when never published before (`PublishedTitle` null).
+- **Refused vs. down**: a refused recipient pauses that address (12 h; given up after 3 days, if others got mail since). Any
+  other SMTP error stops the batch and marks nobody.
+- **Rendering**: the renderer turns `NewsletterEmail.vue` into HTML + text (`POST /email`), once per mail and language with a
+  placeholder token; the API fills in each recipient's. The admin's editor uses the same component, so its preview
+  can't drift. No renderer or SMTP: nothing is sent or marked.
+- **Links ask first**: mail scanners open links, so `GET` unsubscribe only leads to the page; the one-click header and the
+  page `POST`. Signup answers the same for known and new addresses.
+- **Visitors don't pay for it**: form, texts and helpers load only where the form or a link page is shown
+  (`NewsletterView.vue` = async wrapper, `locales/newsletter/`, own package entry `@trainpaths/cms/newsletter`).
+- **Restore** treats it as ordinary data: the backup's list replaces the current one.
 
 ## Localization (issue #45)
 Sites need several languages (Swiss clients: de, fr, it + en), in the admin and on the public site. Work plan for the

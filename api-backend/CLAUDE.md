@@ -11,7 +11,7 @@ The client site's developer config, baked into its API image (`/app/cms.config.j
 compose.yaml). The API is its **only runtime reader**: the admin gets what it needs from `/api/public/instance`. Exception:
 `site.lang`, `site.titleSeparator` and `theme.colors` are applied at frontend build time by the `cms()` Vite plugin (the API still validates them).
 ```
-CmsConfig.cs        records CmsConfig { publicAuth, site.lang (CmsSiteLang { default, localization }: a tag string or the
+CmsConfig.cs        records CmsConfig { publicAuth, newsletter { enabled, confirmSignup, series, postEmails }, site.lang (CmsSiteLang { default, localization }: a tag string or the
                     object, CmsSiteLangConverter; CodeOf(tag) = primary subtag, Codes (default first), DefaultCode,
                     IsPrefix(code) = configured non-default code, Resolve(code?) = configured else default), site.titleSeparator, blocks.exclude, theme.colors {key: colour}, pages[], siteConfig } + CmsPageConfig { slug, title, template?,
                     locked, editable, footer, blocks }; IsLocked = locked || template; SiteConfigSchema() (core + instance)
@@ -404,7 +404,9 @@ IEmailSender          Singleton   ConsoleEmailSender (default, logs the link) wh
 ```
 
 ## Email (Services/Email/)
-`IEmailSender` is the provider-agnostic seam (`EmailMessage` = To/Subject/Body, plain text). The
+`IEmailSender` is the provider-agnostic seam (`EmailMessage` = To/Subject/Body, optional `Html` + `Headers`; `Delivers` = false for the
+console sender; `OpenAsync()` = several mails over one connection; a refused recipient throws `EmailRejectedException`, everything else
+is the server's failure). With a login only over TLS (`MailKitEmailSender.SocketOptions`). The
 sender is chosen in `Program.cs` by config: `ConsoleEmailSender` when `Email:Host` is empty (dev/test:
 the link is written to the API logs), else `MailKitEmailSender` (MailKit SMTP). `EmailOptions` binds
 the `Email` section. Account emails are queued (`IEmailQueue`) and sent by `EmailDispatcher`, so
@@ -447,6 +449,24 @@ appsettings.json                    # base config
 appsettings.Development.json        # dev overrides
 ```
 
+## Newsletter (`Services/Newsletter/`; why: ARCHITECTURE.md → Newsletter)
+```
+NewsletterSql       set-based writes; the only place that works out DueAt. No `{}` in its raw SQL (EF placeholders)
+NewsletterMailer    one batch: due subscribers → render once per mail + language → send → save; RescheduleAsync
+NewsletterWorker    hosted: sleeps until the next DueAt or a NewsletterSignal (Wake / Changed); off without SMTP or renderer
+NewsletterCache     emails + settings in memory, outdated by NewsletterSignal.Changed
+NewsletterService   what the controllers call; NewsletterOptions = pace (section Newsletter)
+
+PublicNewsletterController  /api/public/newsletter   [NewsletterGate], rate limit "newsletter"
+  POST /subscribe {email, lang?, website? (bot trap)} → {confirmationNeeded}, the same for known addresses
+  POST /confirm {token}, POST /unsubscribe?token=     → {found}; GET /unsubscribe → redirect to the page
+NewsletterController        /api/newsletter           [StaffOnly] [NewsletterGate]
+  GET / → overview | POST emails, PUT|DELETE emails/{id}, PUT emails/order {ids}, POST emails/{id}/test (to oneself)
+  PUT settings | GET subscribers?search=&page= (50 per page), DELETE subscribers/{id}
+```
+Tables `newsletter_emails`, `newsletter_subscribers` (unique `Email`, `Token`; index `DueAt`), `newsletter_settings` (one row).
+`PageService` queues a post at its first publish; `PagesController` and `BackupService` call `NewsletterSignal.Changed`.
+
 ## Config keys (appsettings.json)
 In docker these are overridden by env vars from `.env` (mapped via `Section__Key` in
 compose); host-side `dotnet run` uses the appsettings values below.
@@ -460,6 +480,8 @@ Jwt:RefreshTokenDays                # 30                          ← API_JWT_RE
 Cors:Origins                        # comma-separated string      ← CORS_ORIGINS
 RateLimiting:PermitLimit/WindowSeconds/QueueLimit                ← RATE_LIMIT_* (credential endpoints)
 RateLimiting:General:PermitLimit/WindowSeconds                   ← RATE_LIMIT_GENERAL_*
+Newsletter:BatchSize/BatchIntervalSeconds/PostDelayMinutes       # 40 / 60 / 5
+RateLimiting:Newsletter:PermitLimit/WindowSeconds                # signups, default 5/600 s
 RateLimiting:Pages:PermitLimit/WindowSeconds                     ← RATE_LIMIT_PAGES_* (default 600/60 s)
 ForwardedHeaders:KnownNetworks      # CIDRs trusted for X-Forwarded-For ← FORWARDED_KNOWN_NETWORKS
 Auth:SecureCookie                   # refresh cookie Secure flag  ← AUTH_SECURE_COOKIE
@@ -557,6 +579,7 @@ Fixed-window limiters partitioned by client IP (real IP via `UseForwardedHeaders
 with `Retry-After`.
 - `auth-credentials` — login, register, email flows, change-password: `RateLimiting:*` (default 10/60 s)
 - `auth` — controller default (refresh, logout, me, profile): `RateLimiting:General:*` (default 120/60 s)
+- `newsletter` — signup, confirm, unsubscribe: `RateLimiting:Newsletter:*` (default 5/600 s)
 - `pages` — page editor + public page reads: `RateLimiting:Pages:*` (default 600/60 s; the editor autosaves)
 
 Account lockout is intentionally out of scope (no schema change).
@@ -594,6 +617,7 @@ Integration/          ApiFactory.cs (WebApplicationFactory + Testcontainers Post
                       TranslationsTests (Phase 3 content translations), TranslateTests (fake ITranslator: auth, off,
                       targets, limits, 502),
                       BackupsTests (auth, settings, names, busy 409, 503 gate, invalid uploads, newer schema refused),
+                      NewsletterTests (batches run by hand, query budgets, series order, refusals, off = 404),
                       BackupRoundTripTests (real pg tools, own DB: backup → change → restore → undo, download/upload,
                       scheduled run + retention; skipped without pg_dump)
                       (CollectingEmailSender + InMemoryBlobStorage test doubles in ApiFactory)
