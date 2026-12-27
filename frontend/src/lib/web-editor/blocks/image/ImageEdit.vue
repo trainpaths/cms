@@ -7,7 +7,7 @@ import { useSelection } from '../../composables/useSelection'
 import { useBlockText } from '../../composables/useBlockAttribute'
 import { useMediaImage } from '../../media/useMediaImage'
 import { assignMedia } from '../../media/assignMedia'
-import { useImageWidth } from './width'
+import { useImageWidth } from './useImageWidth'
 import MediaImage from '../../../../components/MediaImage.vue'
 
 const props = defineProps<{ block: BlockInstance }>()
