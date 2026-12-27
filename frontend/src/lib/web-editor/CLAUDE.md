@@ -36,13 +36,15 @@ core/translatable.ts  isTranslatable(blockName, key) (`translatable: true` in th
                     outdated} per language in one walk: store.translationStatus), pruneTranslations (drops
                     non-translatable keys + sources without a translation; what a save sends)
 core/links.ts       safeHref: link attributes rendered as `href` (only http(s), mailto, tel, paths, anchors)
-core/richText.ts    a post's rich text (typed Tiptap JSON, rules = the API's Services/Pages/RichText.cs): cleanRichText
-                    (canonical form, null when empty: compare only cleaned ones), richTextSource (its JSON = translation
-                    source), firstParagraph, isRichTextLink / toRichTextLink. No Tiptap import: used by the public site
+core/richText.ts    rich text (typed Tiptap JSON, rules = the API's Services/Pages/RichText.cs): cleanRichText
+                    (canonical form, null when empty: compare only cleaned ones), toRichText (attribute value → document; converts
+                    old plain strings), isRichText, textOf (one line of plain text), textSource (what translation hashes are
+                    of: a string as is, richTextSource of a document), cleanBlocks (documents in canonical key order: page
+                    load), firstParagraph, isRichTextLink / toRichTextLink. No Tiptap import: used by the public site
 core/localize.ts    localizeBlocks / localizeText: mirror of the API's PageService.Localize (admin preview)
 blocks/<name>/      block.json (name, title, category, description, supports, parent?) + index.ts (`export default defineBlock(meta, {icon,
                     attributes, edit, settings?})`) + <Name>Edit/View/Icon.vue [+ <Name>Settings.vue]. Picked up
-                    automatically: no central list (card, heading, paragraph, image, list, list-item, link, posts:
+                    automatically: no central list (card, heading, paragraph (= "Text", rich text), image, list, list-item, link, posts:
                     cards from `stores/posts.ts`, shared `PostsList.vue`,
                     newsletter: signup form, offered only with the newsletter on)
 editor/Editor.vue   editor for ONE page: props pageId/publicBase/previewPath, emits back; loads the page
@@ -77,8 +79,12 @@ editor/PostRichTextEdit.vue  post mode: the rich text field between hero and blo
 editor/richText/          everything that imports Tiptap (3, core only: no `@tiptap/vue-3`), **load it lazily only**:
                           extensions.ts (the schema = the API's node/mark list; cleanPastedHtml: pasted h1 → heading 1 = h2,
                           Google Docs wrapper), html.ts (toHtmlParts / fromHtmlParts: one HTML string per paragraph for DeepL),
-                          RichTextEditor.vue (field + sticky toolbar: style, bold/italic/underline, link row, align, divider;
-                          emits cleaned documents)
+                          RichTextField.vue (the text; emits cleaned documents + the editor (`ready`)), RichTextToolbar.vue (style,
+                          bold/italic/underline, link row, align, divider for one editor), RichTextEditor.vue (both,
+                          toolbar on top: newsletter emails), index.ts (what blocks load: field + toolbar)
+editor/RichTextAttribute.vue  a block's `richText` attribute on the canvas: static text until the editor is there
+                          (loadRichText.ts: one shared chunk), field in store.editLang, toolbar in the block's toolbar while
+                          selected, focus → blur = one block history step. Exported for instance blocks
 editor/BlockList.vue      recursive list + HTML5 drag/drop (move + create from sidebar, validity via
                           useBlockDrag; handlers stopPropagation so the innermost list decides); Inserter for nested lists.
                           Drop index from pointer vs block midpoints (upper half = before). Indicator slots (h-10) always
@@ -114,23 +120,26 @@ editor/PageSettings.vue   sections in this order: "Search & sharing": meta title
                           store.updateTags, not part of undo); More settings (PageFieldsSettings.vue: the instance's
                           `pageFields`: select / yes-no select / image / text saved on change via store.setPageField,
                           content like the hero; hidden without fields); Export (JSON download)
-editor/ToolbarDropdown.vue  compact inline-toolbar choice (current value + menu); paragraph align, heading level
+editor/ToolbarDropdown.vue  compact inline-toolbar choice (current value + menu); text style + align, heading level
 editor/ColorPicker.vue    palette swatches (`colors` prop, default the whole theme) + none (no custom colours),
                           model = palette key
 editor/SettingsSection.vue  settings section
 view/ViewBlockList.vue → ViewBlockRenderer.vue (looks up `getBlockView(name)`, core/blockViews.ts) → ViewBlockWrapper.vue
-view/RichTextView.vue  renders the rich text document as elements (no v-html, unknown nodes skipped); look = rich-text.css
-                    (class `rich-text`, shared with the editor field)
+view/RichTextView.vue  renders a rich text document as elements (no v-html, unknown nodes skipped); look = rich-text.css
+                    (class `rich-text`, shared with the editor field; `rich-text-inherit` on it or around it = the block's
+                    text colour, headings too)
 composables/        usePublishState (publish rules shared by header + Page tab: published, canPublish (saved, nothing
                     unsaved/saving, and draft or unpublished changes), publishLabel, publishHint ("Save first" / "No changes
                     to publish"), statusText, publish/unpublish = nb-ui useConfirm, then the store action), useIsMobile (shared matchMedia ref, < 768px; store + BlockWrapper), useSelection (select/clear/prev/next/parent/child), useKeyboardNav (arrows, Esc, Delete;
                     undo Ctrl/Cmd+Z, redo Ctrl/Cmd+Shift+Z or Ctrl+Y, save Ctrl/Cmd+S (also in inputs); ignores keys
-                    from inside `[role=dialog|alertdialog]`, and all but save inside `[data-own-keys]` / contenteditable), useToolbarPosition,
+                    from inside `[role=dialog|alertdialog]`, and all but save inside `[data-own-keys]` / contenteditable), useToolbarPosition
+                    (rail above / below the block for the sticky toolbar, follows its height),
                     useBlockAttribute (writable computed over one attribute; translatable ones in store.editLang) +
                     useBlockText(block, key) → {value, original} (text inputs: value + the default's text while
-                    translating, for placeholders), usePageText (title/meta in store.editLang + original), usePageRichText (the same for the rich text), useMachineTranslation
+                    translating, for placeholders) + useBlockRichText (value/original as documents, write(doc, step)), usePageText (title/meta in store.editLang + original), usePageRichText (the same for the rich text), useMachineTranslation
                     (DeepL: available = instance machineTranslation + non-default editLang; translateMissing /
-                    retranslateAll (confirm) → POST /api/translate (texts; the rich text apart as `format: html`) → store.applyTranslations; toast; errors → banner), useAutoResize (textarea grow),
+                    retranslateAll (confirm) → POST /api/translate (texts; every rich text paragraph by paragraph as `format: html`; split
+                    into requests the API accepts: `translateRequests`) → store.applyTranslations; toast; errors → banner), useAutoResize (textarea grow),
                     useBlockDrag (shared dragged-block + dropTarget state, one indicator app-wide; canDropInto:
                     allowedBlocks/parent/no self-nesting)
 media/              useMediaImage (block's `mediaId` → asset/src/alt/missing from the media store + `priority` (the page's first
@@ -164,7 +173,7 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
 - All UI text goes through vue-i18n (`$t` / `useI18n`; keys under `editor.*` / `blocks.*` in
   `src/locales/admin/<code>.json`, see frontend/CLAUDE.md → Localization). Block titles/descriptions render through
   `useBlockLabels()` (`i18n/siteConfigLabels.ts`), never `blockType.title` directly. Option lists keep message keys
-  (`blocks/paragraph/align.ts`, SidebarTabs `tabs[].label`) and translate where they render.
+  (`editor/richText/align.ts`, SidebarTabs `tabs[].label`) and translate where they render.
 - Editor chrome uses nb-ui: action buttons = `Button` (main action `bg="primary"`, secondary `variant="outline"
   text="primary"`, unpublish `outline` + `secondary`, `size="sm"` in sidebars, `loading` instead of "…ing" labels),
   status chips = `Badge`, close/dismiss X = `CloseButton`. Hand-rolled on purpose: header icon toggles + undo/redo
@@ -172,8 +181,8 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
   swatches, tree/inserter/outline rows, collapsible section headers, the language rows (selection list), and
   everything rendered on the canvas (`MediaActions`, `MediaUploadButton`: inside `.site-theme` nb-ui's `primary` would
   take the instance's colour; `MediaUploadButton` also has a public `buttonClass` prop).
-- Mutate blocks only through store actions (`updateBlockAttributes`, `addBlock`, ...): they push history
-  and count towards autosave (every 4 changes). Saves are serialized in `savePage`.
+- Mutate blocks only through store actions (`updateBlockAttributes`, `addBlock`, ...): they push history (`group` = edits in a
+  row are one step) and count towards autosave (every 4 changes). Saves are serialized in `savePage`.
 - The editor store is a singleton: `Editor.vue` calls `loadPage` on mount / id change and `closePage` on back.
 - SFC `<style>` blocks using `@apply` need `@reference "<relative path>/style.css";` (Tailwind v4).
 - Block colours are palette keys rendered as `var(--color-<key>)` inline on the wrappers (`core/colors.ts`) — the one

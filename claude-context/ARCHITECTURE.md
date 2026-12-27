@@ -236,6 +236,22 @@ type text/image/checkbox/select, hint, options) and gives them meaning in its te
 - Public: `PublicPage.fields`; `SiteHeader`/`SiteFooter` get the shown page as `page` (public app + admin preview).
 - Values aren't localized (one per page). Rejected: footer variants as a CMS feature (#90): too site-specific.
 
+## Rich text: a typed document inside a block
+Text with bold, links and headings lives in the **Text block** (named `paragraph`, key `text`), for pages and posts.
+- **Format**: the editor's (Tiptap) JSON document, limited to a small typed schema (`RichTextNode`): nodes `doc`, `paragraph`,
+  `heading`, `horizontalRule`, `text`, `hardBreak`; marks `bold`, `italic`, `underline`, `link`; attributes `level` (2-4: the
+  page title is the only `h1`, "Heading 1" is an `h2`), `textAlign`, `href`. The API rejects anything else and the public site
+  renders it with Vue components. Rejected: an HTML string (needs a sanitizer on every write and `v-html` on the public
+  site). No lists, images, quotes or colours in it: those stay blocks. Newsletter emails use the same format and editor.
+- **One text block**, no plain paragraph next to it: it would save visitors nothing (they never load Tiptap) and owners would
+  have to rebuild a paragraph to make one word bold.
+- **Strings stay valid.** `text` is a document or a plain string (content from before, seeds, exports, `cms.config.json`),
+  converted when read (`toRichText`: blank line = new paragraph, line break = `hardBreak`, the old `alignment` attribute = the
+  paragraphs' `textAlign`) and saved as a document on the first edit, never by opening the page. Same key on purpose: a
+  translation may still be a string while the default is a document, and the overlay stays one line.
+- Compared as text: the hash a translation records is of the string as it is, or of the document's canonical JSON
+  (`textSource`). `jsonb` reorders keys, so the editor puts documents in canonical order when it loads a page.
+
 ## Block contract (frontend ⇄ API ⇄ DB)
 ```json
 { "id": "nanoid", "name": "card", "attributes": { "title": "Hi", "level": 2, "open": true },

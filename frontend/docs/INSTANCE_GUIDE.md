@@ -116,7 +116,7 @@ src/blocks/callout/
   CalloutIcon.vue   inline SVG, stroke="currentColor"
   CalloutSettings.vue   optional right-sidebar panel
 ```
-- Edit side imports from **`@trainpaths/cms/editor`** (`defineBlock`, `useBlockAttribute`, `useBlockText`, `useSelection`,
+- Edit side imports from **`@trainpaths/cms/editor`** (`defineBlock`, `useBlockAttribute`, `useBlockText`, `RichTextAttribute`, `useSelection`,
   `InlineToolbar`, `ToolbarDropdown`, `SettingsSection`, `BlockList`, `MediaActions`, `MediaField`, `useAutoResize`,
   types). The View imports from **`@trainpaths/cms/site`** only: it is server-rendered and shipped to visitors, the
   editor barrel would drag the editor into the public bundle.
@@ -129,7 +129,14 @@ src/blocks/callout/
   your block. Views and
   templates get plain, already localized `attributes` and
   `page` (title/meta in the page's language).
-- Attribute values: string, number or boolean (the API rejects anything else). Repeating content = inner blocks
+- **Rich text** (paragraphs, headings, bold, italic, underline, links, alignment, dividers) in your own block:
+  attribute `body: { type: 'richText', default: '', translatable: true }`; in the Edit
+  `<RichTextAttribute :block="block" attribute="body" placeholder="…" />` (text, formatting in the block's toolbar,
+  translation, undo); in the View `<RichTextView :doc="toRichText(block.attributes.body)" />` (both from
+  `@trainpaths/cms/site`; nothing without text). The value is a typed document, `''` or a plain string (seeds may write
+  one: blank line = new paragraph), so read it only through `toRichText`. Styles: class `rich-text` (`@layer components`: plain
+  rules in the site's `style.css` win); add `rich-text-inherit` to show the block's text colour on headings too.
+- Attribute values: string, number, boolean or a rich text document (the API rejects anything else). Repeating content = inner blocks
   (`allowedBlocks` + `<BlockList>` / `<ViewBlockList>`). Images: the `mediaId` attribute (one per block), see Images.
 - Links from an attribute: `:href="safeHref(url)"` (from `@trainpaths/cms/site`), the API stores any text;
   `javascript:` and the like become `#`.
@@ -486,6 +493,10 @@ tried again every hour; other emails go out meanwhile.
 refused instead of getting the password unencrypted. Port 465 is supported.
 
 Changes to the block authoring API that need an edit in your blocks (released as minor versions):
+- **The paragraph block is the Text block** (rich text; still named `paragraph`): its `attributes.text` is a document once it was
+  edited. A replaced view, override or template that reads it as a string renders
+  `<RichTextView :doc="toRichText(block.attributes.text, block.attributes.alignment)" />` instead (from
+  `@trainpaths/cms/site`). It brings its own horizontal padding (`px-16`), and its `<p>`s are inside a `.rich-text` element.
 - **`useAttributeFallback` → `useBlockText`** (removed; see the release notes for the version): replace
   `const text = useBlockAttribute(() => props.block, 'text', '')` + `const original = useAttributeFallback(() => props.block, 'text')`
   with `const { value: text, original } = useBlockText(() => props.block, 'text')`.

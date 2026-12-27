@@ -1,4 +1,4 @@
-import { test, expect, createPage, editLanguage, insertBlock } from '../../fixtures/staff.fixture'
+import { test, expect, createPage, editLanguage, insertBlock, texts } from '../../fixtures/staff.fixture'
 
 // DeepL is stubbed: the instance endpoint says a key is set, /api/translate upper-cases. CI needs no key.
 test('"Translate missing fields" fills the edited language in one undo step', async ({ staffPage: page }) => {
@@ -14,19 +14,19 @@ test('"Translate missing fields" fills the edited language in one undo step', as
 	await page.reload()
 
 	await createPage(page, 'Machine page')
-	await insertBlock(page, 'Paragraph')
-	await page.getByPlaceholder('Click to add text...').fill('Hello world')
-	await page.getByPlaceholder('Click to add text...').blur()
+	await insertBlock(page, 'Text')
+	const text = texts(page).first()
+	await text.fill('Hello world')
 
 	await editLanguage(page, 'Deutsch')
 	// the inserted block switched the sidebar to its Block tab
 	await page.getByTestId('sidebar-tab-page').click()
 	await page.getByTestId('deepl-missing').click()
 	await expect(page.getByText('fields translated by DeepL, please review')).toBeVisible()
-	const paragraph = page.getByPlaceholder('Hello world')
-	await expect(paragraph).toHaveValue('HELLO WORLD')
+	await expect(text).toHaveText('HELLO WORLD')
 	await expect(page.getByTestId('page-title')).toHaveValue('MACHINE PAGE')
 
 	await page.keyboard.press('Control+z')
-	await expect(paragraph).toHaveValue('')
+	await expect(text).toHaveText('')
+	await expect(page.getByTestId('page-title')).toHaveValue('')
 })

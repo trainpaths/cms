@@ -1,4 +1,4 @@
-import { test, expect, createPage, insertBlock, rowAction, publish } from '../../fixtures/staff.fixture'
+import { test, expect, createPage, insertBlock, rowAction, publish, texts } from '../../fixtures/staff.fixture'
 
 // What the playground adds as an instance (playground/src/, cms.config.json): the extension points a client site uses.
 
@@ -62,7 +62,9 @@ test('template page in the editor: blocks stay editable, slug is fixed', async (
 	await page.goto('/admin/pages')
 	await page.getByTestId('page-row').filter({ hasText: '/imprint' }).getByRole('link').first().click()
 	await expect(page.getByTestId('page-slug')).toBeDisabled()
-	await expect(page.locator('textarea').first()).toHaveValue('Responsible for the content of this website:')
+	// seeded as a plain string: opening it converts nothing
+	await expect(texts(page).first()).toHaveText('Responsible for the content of this website:')
+	await expect(page.getByTestId('page-save')).toBeDisabled()
 })
 
 test('non-editable page: public, linkable in menus, but not in the pages list or the editor', async ({ staffPage: page }) => {

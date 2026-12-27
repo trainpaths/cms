@@ -18,7 +18,7 @@ Code: `frontend/src/lib/web-editor/` (see its `CLAUDE.md` for the file map).
 interface BlockInstance {
 	id: string
 	name: string                                            // registered BlockType.name
-	attributes: Record<string, unknown>                     // string/number/boolean only (API validates)
+	attributes: Record<string, unknown>                     // string/number/boolean or a rich text document (API validates)
 	translations?: Record<code, Record<string, unknown>>    // localized sites: { de: { text: 'Hallo' } }
 	innerBlocks: BlockInstance[]                            // always an array
 }
@@ -35,7 +35,7 @@ inner blocks are structured, repeatable children with their own editing (a card'
 {
 	name, title, category: 'text' | 'media' | 'containers' | 'embeds', icon, description?,
 	supports?: { width?, backgroundColor?, textColor? },   // enables settings-panel sections; colours: true | ["key", ...]
-	attributes: Record<string, { type, default }>,
+	attributes: Record<string, { type, default }>,         // type: string | number | boolean | richText
 	allowedBlocks?: string[],                              // which children the block accepts
 	parent?: string[],                                     // child-only: allowed parents, never top level
 	edit: Component,                                       // editor UI, props { block }
@@ -48,7 +48,7 @@ inner blocks are structured, repeatable children with their own editing (a card'
   which also checks `parent`).
 - Wrappers add **no spacing**: `editor/BlockWrapper.vue` is only selection (ring, no layout), toolbar and
   drag & drop; `view/ViewBlockWrapper.vue` only width + colours. **Each block pads its own root**, with the
-  same class in `*Edit.vue` and `*View.vue` (text/image/link/list: `p-16`, list-item: `px-8 py-4`, card: its
+  same class in `*Edit.vue` and `*View.vue` (image/link/list: `p-16`, text: `.rich-text` (px) + `py-16`, list-item: `px-8 py-4`, card: its
   own box with `p-16` inside). Edit and view must look the same; lists use a 10px gap (editor: the
   drop-indicator slots; view: `gap-10`). Editor-only chrome (toolbar, "Content" label, inline inserter) is the only difference; container
   areas like `.inner-blocks-container` stay transparent so the block's background shows through.
@@ -81,7 +81,7 @@ inner blocks are structured, repeatable children with their own editing (a card'
    public site find the folder by glob. Views are server-rendered: no `window`/`document` in setup.
 6. Child-only blocks (like `list-item`): `"parent": ["list"]` in `block.json` hides them from the sidebar and
    blocks drops outside those parents.
-7. Attribute values must stay string/number/boolean — the API rejects anything else.
+7. Attribute values must stay string/number/boolean or a rich text document — the API rejects anything else.
 7a. Text the visitor reads (not media ids, layout, colours): `translatable: true` in its attribute definition.
 7b. Images: store the media id in the `mediaId` attribute (the only attribute the API resolves into the
    page's `media[]`; one image per block). Use `media/useMediaImage` (src + alt from the media store, alt → `"image"`),
@@ -91,6 +91,10 @@ inner blocks are structured, repeatable children with their own editing (a card'
    editor canvas column and the public `<article>` (`views/PageContent.vue`) are both `@container`, so a block
    follows the canvas width in the editor (sidebars open → narrower) and the page width when published.
    Same classes in Edit and View; see `blocks/card` (image beside text at `@md:`).
+7d. **Rich text** (bold, links, headings): attribute `{ type: 'richText', default: '', translatable: true }`; Edit =
+   `editor/RichTextAttribute.vue` (field, placeholder, the formatting in the block's toolbar, language, undo step), View =
+   `<RichTextView :doc="toRichText(block.attributes.text)" />`. The value is a document, `''` or a plain string: always
+   read it through `toRichText` (`textOf` for one line of plain text). See `blocks/paragraph`.
 8. Add e2e coverage in `playground/e2e/tests/editor/blocks.spec.ts`.
 9. UI text in Edit/Settings: message keys (`$t('editor.…')`, `frontend/src/locales/admin/*.json`, all four languages).
    The block's title/description in the inserter, toolbar and outline are translated by `blocks.<name>.title` /
@@ -106,9 +110,13 @@ No backend change is needed.
 ## Editor interaction model
 - Click selects (`useSelection`); arrows move selection depth-first, ←/→ parent/first child, Esc clears,
   Delete/Backspace removes, Ctrl/Cmd+Z / Shift+Z undo/redo (`useKeyboardNav`; ignored inside inputs).
+- A **rich text** keeps its keys and its undo while the cursor is in it (`contenteditable`, its toolbar `data-own-keys`);
+  focusing it selects its block. For the block history everything typed from focus to blur is one step
+  (`updateBlockAttributes(id, attrs, group)`).
 - A post's **rich text** (`editor/PostRichTextEdit.vue`) is not a block: a field of the page above the list, with its own
   keys and undo (`data-own-keys`); clicking into it clears the block selection.
-- Floating toolbar per block: move up/down, duplicate, remove, plus a `#inline-toolbar-{id}` teleport target.
+- Floating toolbar per block: move up/down, duplicate, remove, plus a `#inline-toolbar-{id}` teleport target. It sits above
+  the block (below it without room) and is `sticky` in a rail as tall as the block: it stays in reach in a long text.
   Below 768px (`useIsMobile`) the selected block's toolbar is teleported into a sticky bar at the top of the
   canvas (`#editor-mobile-toolbar`) and the sidebars are full-screen modals (one at a time).
 - Drag & drop reorders within/between lists (`BlockList.vue`, HTML5 DnD). Only the toolbar's grip handle
