@@ -8,7 +8,8 @@
 			"menus": "Menus",
 			"media": "Media",
 			"configuration": "Configuration",
-			"user": "User"
+			"user": "User",
+			"newsletter": "Newsletter"
 		},
 		"dashboard": {
 			"welcome": "Welcome, {name}!",
@@ -322,6 +323,41 @@
 			"name": "Name",
 			"alt": "Alt text",
 			"altPlaceholder": "Describe the image…"
+		},
+		"newsletter": {
+			"loadFailed": "Failed to load the newsletter",
+			"saveFailed": "Saving failed",
+			"noSmtp": "SMTP is not set up (SMTP_HOST in .env): nothing is sent. Waiting emails go out once it is.",
+			"emails": "Emails",
+			"emailsHint": "Every subscriber gets these emails in this order: the first right after the signup, the next every {n} days.",
+			"noEmails": "No emails yet.",
+			"add": "New email",
+			"subject": "Subject",
+			"text": "Email",
+			"textPlaceholder": "Text of the email…",
+			"textHint": "This is how the email looks. The links at the bottom come from the configuration, the unsubscribe link is added automatically.",
+			"test": "Send test",
+			"testSent": "“{subject}” was sent to {email}.",
+			"testFailed": "Sending the test failed",
+			"deleteEmail": "Delete “{subject}”?",
+			"settings": "Settings",
+			"interval": "Days between two emails",
+			"postEmails": "Announce new posts",
+			"postEmailsHint": "Every subscriber gets an email with a link a few minutes after a post is published for the first time.",
+			"settingsSaved": "Settings saved",
+			"subscribers": "Subscribers",
+			"noSubscribers": "No subscribers yet.",
+			"noMatch": "No matching address.",
+			"search": "Search addresses",
+			"signedUp": "Signed up {date}",
+			"lastSent": "Last email {date}",
+			"next": "Next: {subject}",
+			"allSent": "Had all emails",
+			"unconfirmed": "Not confirmed",
+			"rejected": "Refused, next try {date}",
+			"givenUp": "Refused, gets no more emails",
+			"deleteSubscriber": "Remove {email}?",
+			"deleteSubscriberHint": "The address is deleted and gets no more emails."
 		}
 	},
 	"editor": {
@@ -513,6 +549,13 @@
 			"hint": "Shows published posts, newest first, with any of these tags (empty = all).",
 			"empty": "No published posts match these tags yet.",
 			"loading": "Loading posts…"
+		},
+		"newsletter": {
+			"defaults": "Empty fields show the standard text.",
+			"title": "Title",
+			"label": "Field label",
+			"button": "Button",
+			"success": "Message after signing up"
 		}
 	},
 	"blocks": {
@@ -547,6 +590,10 @@
 		"posts": {
 			"title": "Posts",
 			"description": "Cards of the published posts, filtered by tags"
+		},
+		"newsletter": {
+			"title": "Newsletter signup",
+			"description": "Form to subscribe to the newsletter"
 		}
 	}
 }

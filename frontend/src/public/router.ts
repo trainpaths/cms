@@ -17,6 +17,8 @@ const screenViews: Record<string, () => Promise<RouteComponent>> = {
 	'verify-email': () => import('./screens/VerifyEmail.vue'),
 	'user-profile': () => import('./screens/UserProfile.vue'),
 	'user-password': () => import('./screens/UserPassword.vue'),
+	'newsletter-confirm': () => import('./screens/NewsletterConfirm.vue'),
+	'newsletter-unsubscribe': () => import('./screens/NewsletterUnsubscribe.vue'),
 }
 
 /**

@@ -1,6 +1,6 @@
 import type { PublicState } from '../state'
 
-/** A customer screen of the public site: auth flow (guest) or account page under `/user/*`. */
+/** A customer screen of the public site: auth flow (guest), account page under `/user/*` or a newsletter link's page. */
 export interface Screen {
 	/** Path without the leading slash = `PublicState.slug` of its stored HTML. */
 	slug: string
@@ -27,6 +27,8 @@ export const SCREENS: readonly Screen[] = [
 	{ slug: 'verify-email', name: 'verify-email', title: 'screens.verifyEmail.title', account: false },
 	{ slug: 'user/profile', name: 'user-profile', title: 'screens.profile.title', account: true },
 	{ slug: 'user/password', name: 'user-password', title: 'screens.password.title', account: true },
+	{ slug: 'newsletter-confirm', name: 'newsletter-confirm', title: 'screens.newsletterConfirm.title', account: false },
+	{ slug: 'newsletter-unsubscribe', name: 'newsletter-unsubscribe', title: 'screens.newsletterUnsubscribe.title', account: false },
 ]
 
 /**

@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { Icon, type IconName } from '@trainpaths/nb-ui'
 import { useAuthStore } from '../stores/auth'
+import { useInstanceStore } from '../stores/instance'
 import { CMS_ICON } from '../public/head'
 import { IS_LOCALIZED } from '../i18n'
 import LanguageDropdown from './LanguageDropdown.vue'
@@ -19,12 +20,16 @@ const authStore = useAuthStore()
 const { user } = storeToRefs(authStore)
 const open = ref(false)
 
+const instance = useInstanceStore()
 const items: { to: string; label: string; icon: IconName }[] = [
 	{ to: '/admin', label: 'admin.nav.dashboard', icon: 'masonry' },
 	{ to: '/admin/pages', label: 'admin.nav.pages', icon: 'file' },
 	{ to: '/admin/posts', label: 'admin.nav.posts', icon: 'edit' },
 	{ to: '/admin/menus', label: 'admin.nav.menus', icon: 'list-tree' },
 	{ to: '/admin/media', label: 'admin.nav.media', icon: 'image' },
+	...(instance.config.newsletter
+		? [{ to: '/admin/newsletter', label: 'admin.nav.newsletter', icon: 'inbox' as IconName }]
+		: []),
 	{ to: '/admin/configuration', label: 'admin.nav.configuration', icon: 'settings' },
 ]
 

@@ -105,6 +105,15 @@ describe('render', () => {
 		expect(html).not.toContain('admin-bar')
 	})
 
+	it('renders the newsletter signup on the server, only while the newsletter is on', async () => {
+		const base = state()
+		const page = { ...base.page!, blocks: [block('newsletter', { title: 'Weekly tips' })] }
+		const on = await render(state({ page, config: { ...base.config!, newsletter: true } }))
+		expect(on.html).toContain('Weekly tips')
+		expect(on.html).toContain('data-testid="newsletter-submit"')
+		expect((await render(state({ page }))).html).not.toContain('Weekly tips')
+	})
+
 	it('builds head tags with escaped values and absolute URLs', async () => {
 		const page = { ...state().page!, metaTitle: 'About <us> $&' }
 		const { head } = await render(state({ page }))
