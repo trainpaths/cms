@@ -521,7 +521,8 @@
 			"retranslateMessage": "Every translated text in this language is replaced by a new DeepL translation.",
 			"done": "{n} field translated by DeepL, please review | {n} fields translated by DeepL, please review",
 			"nothing": "Nothing to translate",
-			"failed": "Translation failed"
+			"failed": "Translation failed",
+			"tooLong": "{n} text wasn't translated: a paragraph in it is over {max} characters, split it up | {n} texts weren't translated: a paragraph in them is over {max} characters, split it up"
 		},
 		"post": {
 			"addHero": "Add a hero image",

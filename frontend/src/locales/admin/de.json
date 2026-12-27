@@ -521,7 +521,8 @@
 			"retranslateMessage": "Jeder übersetzte Text in dieser Sprache wird durch eine neue DeepL-Übersetzung ersetzt.",
 			"done": "{n} Feld von DeepL übersetzt, bitte prüfen | {n} Felder von DeepL übersetzt, bitte prüfen",
 			"nothing": "Nichts zu übersetzen",
-			"failed": "Übersetzung fehlgeschlagen"
+			"failed": "Übersetzung fehlgeschlagen",
+			"tooLong": "{n} Text wurde nicht übersetzt: Ein Absatz darin hat über {max} Zeichen, bitte aufteilen | {n} Texte wurden nicht übersetzt: Ein Absatz darin hat über {max} Zeichen, bitte aufteilen"
 		},
 		"post": {
 			"addHero": "Titelbild hinzufügen",

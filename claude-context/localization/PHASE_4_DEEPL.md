@@ -37,7 +37,7 @@ seam so one could be added), automatic translation on publish.
 - `TranslateController` `POST /api/translate` body `TranslateRequest(string Target, List<string> Texts)` → `TranslateResponse(List<string> Texts)`:
   `[Authorize(Policy = StaffOnly)]`, rate limit policy `pages`, `[RequestSizeLimit(512 * 1024)]` (+ nginx
   `location = /api/translate { client_max_body_size 512k; … }` like `/api/menus`); 404 when off; 400 when `Target` isn't
-  a configured non-default code, > 500 texts or a text > 10 000 chars; 502 ProblemDetails with the
+  a configured non-default code, > 500 texts or a text > 20 000 chars; 502 ProblemDetails with the
   `TranslationException` message. Source = the default language. Add the policy override note in `ApiFactory` if a new
   policy is introduced (prefer reusing `pages`).
 - OpenAPI changes → `pnpm build:back` + `pnpm gen-api`.
