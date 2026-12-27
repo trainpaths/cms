@@ -6,6 +6,7 @@ using api_backend.Models.Backup;
 using api_backend.Models.Dto;
 using api_backend.Services.Media;
 using api_backend.Services.Newsletter;
+using api_backend.Services.Pages;
 using api_backend.Services.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -297,6 +298,7 @@ public sealed class BackupService(
 				// pooled connections still point at the dropped schema's objects
 				NpgsqlConnection.ClearAllPools();
 				await db.Database.MigrateAsync(ct);
+				await PostExcerpts.FillMissingAsync(db, ct);
 
 				db.ChangeTracker.Clear();
 				await db.BackupSettings.ExecuteDeleteAsync(ct);
