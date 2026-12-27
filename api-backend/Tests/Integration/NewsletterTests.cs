@@ -433,6 +433,40 @@ public class NewsletterTests(ApiFactory factory) : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
+	public async Task Reschedule_WritesOnlyWhatChanged()
+	{
+		await using var site = await StartAsync(batchSize: 1);
+		await site.AddEmailAsync("One");
+		await site.AddEmailAsync("Two");
+		await site.SignUpAsync("had-one@test.com", "waiting@test.com");
+		await site.SendAsync();
+		var before = await VersionsAsync();
+
+		// a third email changes nobody's next date
+		await site.AddEmailAsync("Three");
+		await RescheduleAsync();
+		(await VersionsAsync()).Should().Equal(before);
+
+		await SaveSettingsAsync(site, 7, postEmails: true);
+		await RescheduleAsync();
+		var after = await VersionsAsync();
+		after[0].Should().NotBe(before[0]);
+		after[1].Should().Be(before[1]);
+		(await site.SubscriberAsync("had-one@test.com")).DueAt.Should()
+			.BeCloseTo(DateTimeOffset.UtcNow.AddDays(7), TimeSpan.FromMinutes(1));
+
+		// Postgres' id of the transaction that wrote the row
+		Task<List<string>> VersionsAsync() => site.DbAsync(db => db.Database
+			.SqlQueryRaw<string>("SELECT xmin::text AS \"Value\" FROM newsletter_subscribers ORDER BY \"Email\"").ToListAsync(Ct));
+
+		async Task RescheduleAsync()
+		{
+			using var scope = site.App.Services.CreateScope();
+			await scope.ServiceProvider.GetRequiredService<NewsletterMailer>().RescheduleAsync(Ct);
+		}
+	}
+
+	[Fact]
 	public async Task ConfirmSignup_SendsOnlyTheLink_UntilItIsOpened()
 	{
 		await using var site = await StartAsync(On with { Newsletter = On.Newsletter with { ConfirmSignup = true } });
