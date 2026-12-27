@@ -60,9 +60,14 @@ public sealed class FakeRenderer : IRendererClient
 
 	public ConcurrentQueue<EmailState> Emails { get; } = new();
 
+	/// <summary>Emails with these subjects fail like a throwing design: the renderer answers 500.</summary>
+	public ConcurrentDictionary<string, byte> FailSubjects { get; } = new();
+
 	public Task<RenderedEmail> RenderEmailAsync(EmailState state, CancellationToken ct)
 	{
 		Emails.Enqueue(state);
+		if (FailSubjects.ContainsKey(state.Subject ?? ""))
+			throw new HttpRequestException("render failed", null, HttpStatusCode.InternalServerError);
 		var text = $"{state.Kind}|{state.Lang}|{state.Post?.Title}|action:{state.ActionUrl}|unsubscribe:{state.UnsubscribeUrl}";
 		return Task.FromResult(new RenderedEmail(state.Subject ?? $"{state.Kind} {state.Post?.Title}".Trim(), $"<p>{text}</p>", text));
 	}
