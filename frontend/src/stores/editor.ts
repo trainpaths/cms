@@ -3,6 +3,7 @@ import { translate } from '../i18n'
 import { defineStore } from 'pinia'
 import { nanoid } from 'nanoid'
 import type {
+	AttributeValue,
 	BlockInstance,
 	BlockContext,
 	PageDetail,
@@ -10,10 +11,9 @@ import type {
 	PageStatus,
 	PageTextTranslation,
 	RichTextNode,
-	TranslationValue,
 } from '../lib/web-editor/core/types'
 import { DEFAULT_LANGUAGE, LANGUAGES } from '../i18n/languages'
-import { EMPTY_RICH_TEXT, cleanRichText, richTextSource } from '../lib/web-editor/core/richText'
+import { EMPTY_RICH_TEXT, cleanBlocks, cleanRichText, richTextSource, textSource } from '../lib/web-editor/core/richText'
 import { pruneTranslations, sourceHash, translationCounts } from '../lib/web-editor/core/translatable'
 import { getApiPagesById, putApiPagesById } from '../api/sdk.gen'
 import { ApiError, errorMessage as describe } from '../api-error'
@@ -32,6 +32,8 @@ export const POST_BLOCKS = ['paragraph', 'heading', 'list', 'list-item', 'image'
 
 interface HistoryEntry {
 	blocks: BlockInstance[]
+	/** Edits of the same group that follow each other are one step (typing in a rich text). */
+	group?: string
 	page?: { before: Record<string, PageTextTranslation>; after: Record<string, PageTextTranslation> }
 }
 
@@ -123,17 +125,22 @@ export const useEditorStore = defineStore('editor', () => {
 		),
 	)
 
-	function pushHistory(page?: HistoryEntry['page']): void {
+	function pushHistory({ page, group }: Omit<HistoryEntry, 'blocks'>): void {
+		const last = history.value[historyIndex.value]
+		if (group && last?.group === group && historyIndex.value === history.value.length - 1) {
+			last.blocks = cloneBlocks(blocks.value)
+			return
+		}
 		history.value = history.value.slice(0, historyIndex.value + 1)
-		history.value.push({ blocks: cloneBlocks(blocks.value), ...(page && { page }) })
+		history.value.push({ blocks: cloneBlocks(blocks.value), ...(page && { page }), ...(group && { group }) })
 		if (history.value.length > maxHistory) {
 			history.value.shift()
 		}
 		historyIndex.value = history.value.length - 1
 	}
 
-	function trackChange(page?: HistoryEntry['page']): void {
-		pushHistory(page)
+	function trackChange(step: Omit<HistoryEntry, 'blocks'> = {}): void {
+		pushHistory(step)
 		changeCount.value++
 		if (changeCount.value >= autosaveThreshold.value && pageId.value) {
 			void savePage()
@@ -245,11 +252,12 @@ export const useEditorStore = defineStore('editor', () => {
 		trackChange()
 	}
 
-	function updateBlockAttributes(id: string, attrs: Record<string, string | number | boolean>): void {
+	/** `group`: edits in a row with the same one are a single undo step. */
+	function updateBlockAttributes(id: string, attrs: Record<string, AttributeValue>, group?: string): void {
 		const block = findBlockById(id)
 		if (block) {
 			Object.assign(block.attributes, attrs)
-			trackChange()
+			trackChange({ group })
 		}
 	}
 
@@ -258,14 +266,19 @@ export const useEditorStore = defineStore('editor', () => {
 	 * `updateBlockAttributes`). An empty string removes the key; a language left empty, and then `translations`
 	 * left empty, are removed too.
 	 */
-	function updateBlockTranslation(id: string, code: string, patch: Record<string, TranslationValue>): void {
+	function updateBlockTranslation(
+		id: string,
+		code: string,
+		patch: Record<string, AttributeValue>,
+		group?: string,
+	): void {
 		const block = findBlockById(id)
 		if (!block) return
 		setTranslation(block, code, patch)
-		trackChange()
+		trackChange({ group })
 	}
 
-	function setTranslation(block: BlockInstance, code: string, patch: Record<string, TranslationValue>): void {
+	function setTranslation(block: BlockInstance, code: string, patch: Record<string, AttributeValue>): void {
 		const translations = { ...block.translations }
 		const sources = { ...block.translationSources }
 		const values = { ...translations[code] }
@@ -277,7 +290,7 @@ export const useEditorStore = defineStore('editor', () => {
 			} else {
 				values[key] = value
 				// what it was translated from: the outdated check
-				hashes[key] = sourceHash(String(block.attributes[key] ?? ''))
+				hashes[key] = sourceHash(textSource(block.attributes[key]))
 			}
 		}
 		setOrDelete(translations, code, values)
@@ -303,16 +316,15 @@ export const useEditorStore = defineStore('editor', () => {
 	): void {
 		const page: PageTextPatch = {}
 		for (const { blockId, key, text } of entries) {
-			if (typeof text !== 'string') page.richText = text
-			else if (blockId === null) page[key as PageField] = text
-			else {
+			if (blockId !== null) {
 				const block = findBlockById(blockId)
 				if (block) setTranslation(block, code, { [key]: text })
-			}
+			} else if (typeof text !== 'string') page.richText = text
+			else page[key as PageField] = text
 		}
 		const before = pageTranslations.value
 		if (Object.keys(page).length) setPageText(code, page)
-		trackChange(before === pageTranslations.value ? undefined : { before, after: pageTranslations.value })
+		trackChange(before === pageTranslations.value ? {} : { page: { before, after: pageTranslations.value } })
 	}
 
 	/** Title/meta/rich text of a non-default language (working copy, saved with the page; empty = untranslated). */
@@ -409,11 +421,11 @@ export const useEditorStore = defineStore('editor', () => {
 		pageHeroMediaId.value = page.heroMediaId || null
 		pageRichText.value = cleanRichText(page.richText)
 		pageFields.value = { ...page.fields }
-		blocks.value = page.blocks
+		blocks.value = cleanBlocks(page.blocks)
 		selectedBlockId.value = null
 		changeCount.value = 0
 		saveStatus.value = 'idle'
-		history.value = [{ blocks: cloneBlocks(page.blocks) }]
+		history.value = [{ blocks: cloneBlocks(blocks.value) }]
 		historyIndex.value = 0
 		savedContent.value = contentJson()
 	}

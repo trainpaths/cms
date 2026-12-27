@@ -3,6 +3,7 @@ import { computed, inject } from 'vue'
 import { Icon } from '@trainpaths/nb-ui'
 import { useEditorStore } from '../../../stores/editor'
 import { getBlockType } from '../core/blockRegistry'
+import { textOf } from '../core/richText'
 import type { BlockInstance } from '../core/types'
 import { outlineKey } from './outline'
 import { scrollBlockIntoView } from './scrollBlockIntoView'
@@ -22,8 +23,7 @@ const selected = computed(() => store.selectedBlockId === props.block.id)
 // first text-like attribute, whitespace collapsed; CSS truncates
 const snippet = computed(() => {
 	const { text, title, label } = props.block.attributes
-	const value = [text, title, label].find((v) => typeof v === 'string' && v.trim())
-	return (value as string | undefined)?.replace(/\s+/g, ' ').trim() ?? ''
+	return [text, title, label].map(textOf).find(Boolean) ?? ''
 })
 
 async function select() {

@@ -1,8 +1,8 @@
-import type { RichTextMark, RichTextNode } from './types'
+import type { BlockInstance, RichTextMark, RichTextNode } from './types'
 
 /**
- * A post's rich text: the typed document of `Page.RichText` (API: `Models/Pages/RichText.cs`, `Services/Pages/RichText.cs`).
- * Shared by the public site, so no editor (Tiptap) code here: that is `editor/richText/`.
+ * Rich text: the typed document a `richText` block attribute holds (API: `Models/Pages/RichText.cs`,
+ * `Services/Pages/RichText.cs`). Shared by the public site, so no editor (Tiptap) code here: that is `editor/richText/`.
  */
 
 /** What a save sends for "no text": the API stores a document without content as null. */
@@ -85,6 +85,51 @@ export function cleanRichText(doc: RichTextNode | null | undefined): RichTextNod
 		]
 	})
 	return content.some((node) => node.type === 'horizontalRule' || plainText(node).trim()) ? { type: 'doc', content } : null
+}
+
+/** Whether an attribute value is a document (the only object the API accepts there). */
+export const isRichText = (value: unknown): value is RichTextNode =>
+	typeof value === 'object' && value !== null && (value as RichTextNode).type === 'doc'
+
+/**
+ * A `richText` attribute value as a cleaned document, null = no text. A plain string (text from before the documents,
+ * seeds) is converted: blank line = new paragraph, line break = `hardBreak`; `align` = the block's old `alignment`
+ * attribute, for strings only (a document has its own).
+ */
+export function toRichText(value: unknown, align?: unknown): RichTextNode | null {
+	if (isRichText(value)) return cleanRichText(value)
+	if (typeof value !== 'string') return null
+	const attrs = align === 'center' || align === 'right' ? { attrs: { textAlign: align } as const } : {}
+	const paragraphs = value.replace(/\r\n?/g, '\n').trim().split(/\n\s*\n/)
+	const content = paragraphs.map((paragraph): RichTextNode => ({
+		type: 'paragraph',
+		...attrs,
+		content: paragraph
+			.split('\n')
+			.flatMap((text, i): RichTextNode[] => [...(i ? [{ type: 'hardBreak' as const }] : []), { type: 'text', text }]),
+	}))
+	return cleanRichText({ type: 'doc', content })
+}
+
+/** All text of a value on one line, whitespace collapsed (labels, previews). */
+export const textOf = (value: unknown): string =>
+	(toRichText(value)?.content ?? []).map(plainText).join(' ').replace(/\s+/g, ' ').trim()
+
+/** An attribute value as the string translations are checked against (`sourceHash`): strings as they are. */
+export const textSource = (value: unknown): string => (isRichText(value) ? richTextSource(value) : String(value ?? ''))
+
+/** `blocks` with every document in the editor's form: `jsonb` reorders keys, an undone edit would look unsaved. */
+export function cleanBlocks(blocks: BlockInstance[]): BlockInstance[] {
+	const clean = (values: Record<string, unknown>) =>
+		Object.fromEntries(Object.entries(values).map(([key, v]) => [key, isRichText(v) ? (cleanRichText(v) ?? '') : v]))
+	return blocks.map((block) => ({
+		...block,
+		attributes: clean(block.attributes),
+		...(block.translations && {
+			translations: Object.fromEntries(Object.entries(block.translations).map(([code, v]) => [code, clean(v)])),
+		}),
+		innerBlocks: cleanBlocks(block.innerBlocks),
+	}))
 }
 
 /** The document as one string ('' = none): what the outdated check hashes and compares. */

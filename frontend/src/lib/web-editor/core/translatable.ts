@@ -1,5 +1,6 @@
 import { getBlockType } from './blockRegistry'
-import type { BlockInstance, PageTextTranslation } from './types'
+import { isRichText, textSource } from './richText'
+import type { BlockInstance, PageTextTranslation, RichTextNode } from './types'
 
 /** Whether a block type's attribute is `translatable` (unknown block or attribute: no). */
 export const isTranslatable = (blockName: string, key: string) =>
@@ -9,8 +10,10 @@ export const isTranslatable = (blockName: string, key: string) =>
 export interface TextField {
 	blockId: string | null
 	key: string
-	/** The default language's value (the source); the rich text as its JSON. */
+	/** The default language's value (the source); rich text as its JSON. */
 	source: string
+	/** Rich text only: the document behind `source`. */
+	doc?: RichTextNode
 }
 
 /** Default texts of the page itself; `richText` (posts) = `richTextSource` of the document ('' or absent: none). */
@@ -45,7 +48,7 @@ function stateOf(translated: unknown, recorded: string | undefined, currentHash:
 /** State of a block's translatable attribute in language `code`. */
 export function blockFieldState(block: BlockInstance, key: string, code: string): TranslationState {
 	return stateOf(block.translations?.[code]?.[key], block.translationSources?.[code]?.[key], () =>
-		sourceHash(String(block.attributes[key] ?? '')),
+		sourceHash(textSource(block.attributes[key])),
 	)
 }
 
@@ -81,11 +84,13 @@ function eachField(
 	const walk = (list: BlockInstance[]) => {
 		for (const block of list) {
 			for (const [key, value] of Object.entries(block.attributes)) {
-				if (typeof value !== 'string' || !value.trim() || !isTranslatable(block.name, key)) continue
+				if ((typeof value !== 'string' && !isRichText(value)) || !isTranslatable(block.name, key)) continue
+				const source = textSource(value)
+				if (!source.trim()) continue
 				// one hash per field, whatever the number of languages
 				let hash: string | undefined
-				const current = () => (hash ??= sourceHash(value))
-				visit({ blockId: block.id, key, source: value }, (code) =>
+				const current = () => (hash ??= sourceHash(source))
+				visit({ blockId: block.id, key, source, ...(isRichText(value) && { doc: value }) }, (code) =>
 					stateOf(block.translations?.[code]?.[key], block.translationSources?.[code]?.[key], current),
 				)
 			}
