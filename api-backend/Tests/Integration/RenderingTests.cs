@@ -325,7 +325,18 @@ public partial class RenderingTests(ApiFactory factory) : IClassFixture<ApiFacto
 
 		using var conditional = new HttpRequestMessage(HttpMethod.Get, $"/api/public/html/{slug}");
 		conditional.Headers.IfNoneMatch.Add(etag);
-		(await site.Client.SendAsync(conditional, Ct)).StatusCode.Should().Be(HttpStatusCode.NotModified);
+		var unchanged = await site.Client.SendAsync(conditional, Ct);
+		unchanged.StatusCode.Should().Be(HttpStatusCode.NotModified);
+		unchanged.Headers.ETag.Should().Be(etag);
+
+		foreach (var other in new[] { "W/\"1\"", "W/\"ffffffffffffffff\"", "W/\"\"", "\"x\"", "*", etag.Tag })
+		{
+			using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/public/html/{slug}");
+			request.Headers.TryAddWithoutValidation("If-None-Match", other);
+			var response2 = await site.Client.SendAsync(request, Ct);
+			response2.StatusCode.Should().Be(HttpStatusCode.OK, other);
+			(await response2.Content.ReadAsStringAsync(Ct)).Should().Contain("Hello render");
+		}
 	}
 
 	[Fact]
