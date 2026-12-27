@@ -70,8 +70,8 @@ code equal to a `PageService.ReservedSlugs` entry or a configured page slug). Th
 anything else yet. Playground config: en-US default + de-CH, it-CH, fr-CH.
 
 ## Conventions every phase follows
-- Branch off fresh `main` after the previous phase merged (`git fetch origin --prune && git checkout main && git pull`).
-  One PR per phase into `main`, `Closes` nothing (#45 stays open until Phase 4), body links #45. Conventional Commits
+- Branch off fresh `dev` after the previous phase merged (`git fetch origin --prune && git checkout dev && git pull`).
+  One PR per phase into `dev`, `Closes` nothing (#45 stays open until Phase 4), body links #45. Conventional Commits
   (`feat(api)`, `feat(editor)`, `feat(db)`...). Mark instance-breaking changes with `!` (none are expected: everything
   is additive and single-language sites must not change).
 - UI text: message keys only, added to **all four** files of the right area (`locales/public` for anything the public
