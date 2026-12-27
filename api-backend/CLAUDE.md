@@ -84,7 +84,8 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
 - Posts (ARCHITECTURE.md → Posts): `Page.Kind` (`PageKind` Page|Post, string, set on create/import/duplicate only),
   `HeroMediaId`/`PublishedHeroMediaId` (snapshot like the title; `MatchesSnapshot` compares it; media refs include it;
   pages reject a hero). `PublicPageService.GetPublishedPostsAsync(codes)` → `PublicPostSummary` per language (two queries:
-  live posts with string_agg tags, heroes); `PageUpdate.PostsChanged` → `PagesController` calls `Refresh()`.
+  live posts with string_agg tags but no blocks, heroes); its texts = `Page.PublishedExcerpts` (`PostExcerpts`: first paragraph
+  per language, written on publish; `FillMissingAsync` after every `MigrateAsync` for posts published before v0.8.1); `PageUpdate.PostsChanged` → `PagesController` calls `Refresh()`.
 - Rich text (`Models/Pages/RichText.cs`, `Services/Pages/RichText.cs`; why: ARCHITECTURE.md → Rich text): a typed Tiptap document as a
   block attribute or translation value (and `NewsletterEmail.Body`). Unknown nodes/marks/attributes fail to deserialize (400);
   `RichText.Normalize` checks structure, heading level 2-4, links and limits, and drops defaults (empty = null / `""`).

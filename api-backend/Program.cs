@@ -312,6 +312,7 @@ if (!generatingOpenApi)
 	{
 		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 		await db.Database.MigrateAsync();
+		await PostExcerpts.FillMissingAsync(db);
 	}
 	await StaffBootstrapper.EnsureSuperAdminAsync(app.Services);
 	await PageSeeder.EnsureAsync(app.Services);

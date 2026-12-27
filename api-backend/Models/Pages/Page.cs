@@ -61,6 +61,8 @@ public class Page
 	public Dictionary<string, PageTextTranslation> PublishedTranslations { get; set; } = new();
 	public Guid? PublishedHeroMediaId { get; set; }
 	public Dictionary<string, string> PublishedFields { get; set; } = new();
+	/// <summary>Posts: first paragraph of <see cref="PublishedBlocks"/> per language (<c>PostExcerpts</c>), so post lists don't read the tree; null on pages.</summary>
+	public Dictionary<string, string>? PublishedExcerpts { get; set; }
 	/// <summary>Published and the working copy differs from the snapshot; kept on every write so lists don't compare trees.</summary>
 	public bool HasUnpublishedChanges { get; set; }
 

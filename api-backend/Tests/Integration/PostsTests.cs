@@ -8,8 +8,10 @@ using api_backend.Models.Dto;
 using api_backend.Models.Media;
 using api_backend.Models.Pages;
 using api_backend.Services.Auth.JWT;
+using api_backend.Services.Cms;
 using api_backend.Services.Pages;
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace api_backend.Tests.Integration;
@@ -157,6 +159,37 @@ public class PostsTests : IClassFixture<ApiFactory>
 
 		(await _client.GetFromJsonAsync<List<PublicPostSummary>>("/api/public/posts", Ct))!
 			.Single(p => p.Slug == slug).Description.Should().Be("First version");
+	}
+
+	[Fact]
+	public async Task CardTexts_PerLanguage_ComeFromTheExcerptsOfThePublish_FilledForOlderPosts()
+	{
+		var token = await CreateStaffTokenAsync();
+		var blocks = TextBlock(RichDoc("Hello"));
+		blocks[0]!["translations"] = new JsonObject { ["de"] = new JsonObject { ["text"] = RichDoc("Hallo") } };
+		var id = await CreatePostAsync(token, "Excerpt post", blocks);
+		await PutAsync(token, id, new JsonObject { ["status"] = "published" });
+		await PutAsync(token, id, new JsonObject { ["blocks"] = TextBlock(RichDoc("Not live")) });
+
+		using var scope = _factory.Services.CreateScope();
+		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+		var pages = scope.ServiceProvider.GetRequiredService<PublicPageService>();
+		var counter = _factory.Services.GetRequiredService<QueryCounter>();
+		var code = scope.ServiceProvider.GetRequiredService<CmsConfig>().Site.Lang.DefaultCode;
+		async Task<string[]> Texts() => (await pages.GetPublishedPostsAsync([code, "de", "fr"], Ct))
+			.Select(list => list.Value.Single(p => p.Title == "Excerpt post").Description).ToArray();
+
+		counter.Reset();
+		counter.TrackCaller();
+		(await Texts()).Should().Equal("Hello", "Hallo", "Hello");
+		counter.Log.Should().Contain("PublishedExcerpts").And.NotContain("PublishedBlocks");
+
+		// published by an older version
+		await db.Pages.Where(p => p.Id == id)
+			.ExecuteUpdateAsync(set => set.SetProperty(p => p.PublishedExcerpts, (Dictionary<string, string>?)null), Ct);
+		(await Texts()).Should().Equal("", "", "");
+		await PostExcerpts.FillMissingAsync(db, Ct);
+		(await Texts()).Should().Equal("Hello", "Hallo", "Hello");
 	}
 
 	[Fact]
