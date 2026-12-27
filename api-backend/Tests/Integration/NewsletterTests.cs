@@ -129,7 +129,8 @@ public class NewsletterTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		["body"] = JsonNode.Parse("""{ "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Hello" }] }] }"""),
 	};
 
-	private async Task<Site> StartAsync(CmsConfig? cms = null, bool worker = false, int postDelay = 0)
+	private async Task<Site> StartAsync(CmsConfig? cms = null, bool worker = false, int postDelay = 0,
+		int batchSize = 40)
 	{
 		// one database for the class; before the app starts: its worker would send to the last test's subscribers
 		using (var before = factory.Services.CreateScope())
@@ -146,6 +147,7 @@ public class NewsletterTests(ApiFactory factory) : IClassFixture<ApiFactory>
 			{
 				["Email:LinkBaseUrl"] = "https://site.test",
 				["Newsletter:PostDelayMinutes"] = postDelay.ToString(),
+				["Newsletter:BatchSize"] = batchSize.ToString(),
 				["RateLimiting:Newsletter:PermitLimit"] = "100000",
 			}));
 			b.ConfigureTestServices(s =>
@@ -389,6 +391,48 @@ public class NewsletterTests(ApiFactory factory) : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
+	public async Task UnrenderableEmail_WaitsAlone_OthersGoOn()
+	{
+		await using var site = await StartAsync(batchSize: 2);
+		var broken = await site.AddEmailAsync("Broken");
+		await site.AddEmailAsync("Two");
+		site.Renderer.FailSubjects["Broken"] = 0;
+		await site.SignUpAsync("a@test.com", "b@test.com", "c@test.com", "last@test.com");
+		// the last in the queue gets another email
+		await site.DbAsync(db => db.NewsletterSubscribers.Where(s => s.Email == "last@test.com")
+			.ExecuteUpdateAsync(set => set.SetProperty(s => s.Received, new[] { broken }), Ct));
+
+		(await site.SendAsync()).Failed.Should().BeFalse();
+		(await site.SendAsync()).Attempts.Should().Be(1);
+		site.Mail.Messages.Select(m => (m.To, m.Subject)).Should().Equal(("last@test.com", "Two"));
+		var waiting = await site.SubscriberAsync("a@test.com");
+		waiting.DueAt.Should().BeCloseTo(DateTimeOffset.UtcNow.AddHours(1), TimeSpan.FromMinutes(1));
+		waiting.RejectedSince.Should().BeNull("the address isn't to blame");
+
+		site.Renderer.FailSubjects.Clear();
+		await site.PassAsync(TimeSpan.FromHours(1));
+		await site.SendAsync();
+		await site.SendAsync();
+		site.SubjectsFor("a@test.com").Should().Equal("Broken");
+	}
+
+	[Fact]
+	public async Task ConfirmEmails_GoBeforeAMailToTheWholeList()
+	{
+		await using var site = await StartAsync(On with { Newsletter = On.Newsletter with { ConfirmSignup = true } }, batchSize: 1);
+		await site.AddEmailAsync("One");
+		await site.SendAsync(); // works out the due times: not again below
+		await site.SignUpAsync("old1@test.com", "old2@test.com");
+		await site.DbAsync(db => db.NewsletterSubscribers.ExecuteUpdateAsync(set => set
+			.SetProperty(s => s.ConfirmedAt, DateTimeOffset.UtcNow)
+			.SetProperty(s => s.DueAt, DateTimeOffset.UtcNow.AddHours(-1)), Ct));
+
+		await site.SignUpAsync("new@test.com");
+		await site.SendAsync();
+		site.Mail.Messages.Select(m => m.To).Should().Equal("new@test.com");
+	}
+
+	[Fact]
 	public async Task ConfirmSignup_SendsOnlyTheLink_UntilItIsOpened()
 	{
 		await using var site = await StartAsync(On with { Newsletter = On.Newsletter with { ConfirmSignup = true } });
@@ -491,6 +535,15 @@ public class NewsletterTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		site.Counter.Count.Should().Be(3, "due, results, next due: " + site.Counter.Log);
 		await site.SendAsync(count: true);
 		site.Counter.Count.Should().Be(2, "nothing due: " + site.Counter.Log);
+
+		foreach (var i in Enumerable.Range(0, 5))
+			site.Mail.Refused[$"r{i}@test.com"] = 0;
+		await site.DbAsync(db => db.NewsletterSubscribers.Where(s => s.Email.StartsWith("r")).ExecuteUpdateAsync(set => set
+			.SetProperty(s => s.DueAt, DateTimeOffset.UtcNow).SetProperty(s => s.Received, Array.Empty<Guid>())
+			.SetProperty(s => s.LastSeriesAt, (DateTimeOffset?)null)
+			.SetProperty(s => s.RejectedSince, DateTimeOffset.UtcNow.AddDays(-4)), Ct));
+		(await site.SendAsync(count: true)).Attempts.Should().Be(30);
+		site.Counter.Count.Should().Be(4, "due, last sent (once for all refused), results, next due: " + site.Counter.Log);
 	}
 
 	[Fact]

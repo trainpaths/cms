@@ -1,3 +1,4 @@
+using System.Net;
 using api_backend.Models.Dto;
 using api_backend.Models.Newsletter;
 using api_backend.Models.Pages;
@@ -36,6 +37,8 @@ public sealed class NewsletterMailer(
 {
 	private static readonly TimeSpan RejectedRetry = TimeSpan.FromHours(12);
 	private static readonly TimeSpan RejectedLimit = TimeSpan.FromDays(3);
+	/// <summary>A mail the renderer can't render is tried again after this.</summary>
+	private static readonly TimeSpan UnrenderableRetry = TimeSpan.FromHours(1);
 	/// <summary>Signups never confirmed are deleted after this.</summary>
 	private static readonly TimeSpan ConfirmLimit = TimeSpan.FromDays(7);
 
@@ -43,17 +46,19 @@ public sealed class NewsletterMailer(
 	private const string TokenPlaceholder = "NEWSLETTER-TOKEN";
 
 	/// <summary>What a subscriber gets next.</summary>
-	private abstract record Mail
+	/// <param name="Name">for the log</param>
+	private abstract record Mail(string Name)
 	{
 		/// <summary>The signup's link, before anything else.</summary>
-		public sealed record Confirm : Mail;
+		public sealed record Confirm() : Mail("confirm email");
 
-		public sealed record Post(Guid Id, string Slug, DateTimeOffset? PublishedAt) : Mail;
+		public sealed record Post(Guid Id, string Slug, DateTimeOffset? PublishedAt) : Mail($"post /{Slug}");
 
-		public sealed record Series(NewsletterEmail Email) : Mail;
+		public sealed record Series(NewsletterEmail Email) : Mail($"email {Email.Id}");
 	}
 
-	private readonly Dictionary<(Mail Mail, string Lang), RenderedEmail> _rendered = [];
+	/// <summary>Null = the renderer can't render it.</summary>
+	private readonly Dictionary<(Mail Mail, string Lang), RenderedEmail?> _rendered = [];
 
 	private string BaseUrl => emailOptions.Value.LinkBaseUrl.TrimEnd('/');
 
@@ -70,8 +75,10 @@ public sealed class NewsletterMailer(
 	{
 		var now = DateTimeOffset.UtcNow;
 		var size = options.Value.BatchSize;
+		// somebody waits for a confirm email: not behind a mail to the whole list
 		var due = await db.NewsletterSubscribers.AsNoTracking()
-			.Where(s => s.DueAt <= now).OrderBy(s => s.DueAt).Take(size).ToListAsync(ct);
+			.Where(s => s.DueAt <= now).OrderBy(s => s.ConfirmedAt != null).ThenBy(s => s.DueAt)
+			.Take(size).ToListAsync(ct);
 		if (due.Count == 0)
 			return new BatchOutcome(0, false, await NextDueAsync(ct));
 
@@ -83,6 +90,9 @@ public sealed class NewsletterMailer(
 
 		if (batch.Results.Count > 0)
 			await SaveAsync(batch, ct);
+		if (batch.Unrenderable.Count > 0)
+			await db.NewsletterSubscribers.Where(s => batch.Unrenderable.Contains(s.Id))
+				.ExecuteUpdateAsync(set => set.SetProperty(s => s.DueAt, now + UnrenderableRetry), CancellationToken.None);
 		if (batch.Expired.Count > 0)
 			await db.NewsletterSubscribers.Where(s => batch.Expired.Contains(s.Id) && s.ConfirmedAt == null)
 				.ExecuteDeleteAsync(CancellationToken.None);
@@ -106,6 +116,12 @@ public sealed class NewsletterMailer(
 
 		/// <summary>Unconfirmed signups to delete.</summary>
 		public List<Guid> Expired { get; } = [];
+
+		/// <summary>Their mail can't be rendered: they wait, so the ones behind them get theirs.</summary>
+		public List<Guid> Unrenderable { get; } = [];
+
+		/// <summary>When anybody last got a mail; read once, when needed.</summary>
+		public DateTimeOffset? LastSentAt { get; set; }
 		public int Attempts { get; set; }
 		public bool Failed { get; set; }
 	}
@@ -140,7 +156,11 @@ public sealed class NewsletterMailer(
 					batch.Results.Add(new SendResult(subscriber.Id));
 					continue;
 				}
-				var message = await ComposeAsync(mail, subscriber, ct);
+				if (await ComposeAsync(mail, subscriber, ct) is not { } message)
+				{
+					batch.Unrenderable.Add(subscriber.Id);
+					continue;
+				}
 				session ??= await sender.OpenAsync(ct);
 				batch.Attempts++;
 				try
@@ -226,20 +246,32 @@ public sealed class NewsletterMailer(
 	{
 		var since = s.RejectedSince ?? batch.Now;
 		var givenUp = batch.Now - since >= RejectedLimit
-			&& await db.NewsletterSubscribers.AnyAsync(other => other.LastSentAt > since, ct);
+			&& (batch.LastSentAt ??= await db.NewsletterSubscribers.MaxAsync(other => other.LastSentAt, ct)) > since;
 		logger.LogWarning("Newsletter: subscriber {Id} refused{GivenUp}: {Reason}", s.Id, givenUp ? ", given up" : "", reason);
 		if (givenUp && s.ConfirmedAt is null)
 			batch.Expired.Add(s.Id);
 		return new SendResult(s.Id, GivenUp: givenUp, RejectedSince: since, DueAt: givenUp ? null : batch.Now + RejectedRetry);
 	}
 
-	private async Task<EmailMessage> ComposeAsync(Mail mail, NewsletterSubscriber s, CancellationToken ct)
+	private async Task<EmailMessage?> ComposeAsync(Mail mail, NewsletterSubscriber s, CancellationToken ct)
 	{
 		// a language taken out of the config since
 		var lang = cms.Site.Lang.Resolve(s.Lang);
 		if (!_rendered.TryGetValue((mail, lang), out var rendered))
-			_rendered[(mail, lang)] = rendered = await RenderAsync(mail, lang, ct);
-		return Personal(rendered, s.Email, s.Token, unsubscribe: mail is not Mail.Confirm);
+		{
+			try
+			{
+				rendered = await RenderAsync(mail, lang, ct);
+			}
+			// this mail's fault (e.g. the site's design throws on it), like a page that can't be rendered
+			catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.InternalServerError)
+			{
+				logger.LogError("Newsletter: {Mail} ({Lang}) can't be rendered, tried again in {Delay}: {Message}",
+					mail.Name, lang, UnrenderableRetry, e.Message);
+			}
+			_rendered[(mail, lang)] = rendered;
+		}
+		return rendered is null ? null : Personal(rendered, s.Email, s.Token, unsubscribe: mail is not Mail.Confirm);
 	}
 
 	private async Task<RenderedEmail> RenderAsync(Mail mail, string lang, CancellationToken ct)
