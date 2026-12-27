@@ -40,7 +40,7 @@ async function fetchState(pathname: string): Promise<PublicState> {
 		page: fetched?.page ?? null,
 		menu: fetched?.menu ?? null,
 		config: fetched?.config ?? null,
-		posts: fetched?.posts ?? [],
+		posts: fetched?.posts ?? null,
 		baseUrl: location.origin,
 		lang,
 	}

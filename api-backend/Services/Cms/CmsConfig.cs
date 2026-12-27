@@ -29,6 +29,9 @@ public sealed record CmsConfig
 
 	public CmsEditorConfig Editor { get; init; } = new();
 
+	/// <summary>Signup, email series, emails about new posts. Off by default.</summary>
+	public CmsNewsletterConfig Newsletter { get; init; } = new();
+
 	/// <summary>Pages the CMS seeds; omitted = <see cref="DefaultPages"/> (Home, Privacy Policy, Legal).</summary>
 	public List<CmsPageConfig> Pages { get; init; } = DefaultPages.Create();
 
@@ -151,6 +154,23 @@ public sealed record CmsEditorConfig
 
 	public const int MinCanvasWidth = 320;
 	public const int MaxCanvasWidth = 3840;
+}
+
+/// <summary>
+/// The newsletter (<c>Services/Newsletter</c>). Off: its API answers 404, nothing runs or is shown, stored data stays.
+/// </summary>
+public sealed record CmsNewsletterConfig
+{
+	public bool Enabled { get; init; }
+
+	/// <summary>Double opt-in: a signup counts once the link in a first email was opened.</summary>
+	public bool ConfirmSignup { get; init; }
+
+	/// <summary>The owner's emails, sent one after the other to every subscriber from the signup on.</summary>
+	public bool Series { get; init; } = true;
+
+	/// <summary>An email per newly published post; the owner can switch it off in the admin.</summary>
+	public bool PostEmails { get; init; } = true;
 }
 
 public sealed record CmsBlocksConfig

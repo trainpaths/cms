@@ -9,11 +9,12 @@ export * from './languages'
  * - `locales/public/<code>.json`: what the public site shows (header, footer, customer screens, not-found, shared
  *   `common.*`); bundled eagerly, both apps need it and the server render can't wait for a chunk.
  * - `locales/admin/<code>.json`: the admin SPA + editor; a lazy chunk per language (`loadAdminMessages`).
+ * - `locales/newsletter/<code>.json`: signup form, link pages, emails; loaded with them (`newsletter/messages.ts`).
  * - the instance's `src/locales/<code>.json` (root-relative glob = the app): deep-merged over both, to reword package
  *   strings, add its own (blocks, templates) or a language the package doesn't ship (missing keys → English).
  */
 
-type Messages = { [key: string]: string | Messages }
+export type Messages = { [key: string]: string | Messages }
 
 const publicMessages = import.meta.glob<Messages>('../locales/public/*.json', { eager: true, import: 'default' })
 const adminMessages = import.meta.glob<Messages>('../locales/admin/*.json', { import: 'default' })
@@ -25,10 +26,10 @@ const fileOf = (files: Record<string, unknown>, code: string) =>
 	Object.keys(files).find((path) => path.endsWith(`/${code}.json`))
 
 // deep copy: every i18n instance gets its own objects, never the imported JSON modules
-function merge(target: Messages, source: Messages | undefined): Messages {
+export function mergeMessages(target: Messages, source: Messages | undefined): Messages {
 	for (const [key, value] of Object.entries(source ?? {})) {
 		const current = target[key]
-		target[key] = typeof value === 'object' ? merge(typeof current === 'object' ? current : {}, value) : value
+		target[key] = typeof value === 'object' ? mergeMessages(typeof current === 'object' ? current : {}, value) : value
 	}
 	return target
 }
@@ -38,7 +39,7 @@ const codes = () => [...new Set([SOURCE_LANG, ...LANGUAGES.map((l) => l.code)])]
 
 const publicOf = (code: string) => {
 	const file = fileOf(publicMessages, code)
-	return merge(merge({}, file ? publicMessages[file] : undefined), instanceMessages[fileOf(instanceMessages, code)!])
+	return mergeMessages(mergeMessages({}, file ? publicMessages[file] : undefined), instanceMessages[fileOf(instanceMessages, code)!])
 }
 
 /** One i18n per app (per server render): public messages of every language, current locale = `lang`. */
@@ -68,7 +69,9 @@ export async function loadAdminMessages(i18n: CmsI18n, code: string): Promise<vo
 				const file = fileOf(adminMessages, c)
 				const admin = file ? await adminMessages[file]!() : {}
 				// instance strings win over the package's admin strings too
-				const messages = merge(merge(publicOf(c), admin), instanceMessages[fileOf(instanceMessages, c)!])
+				const { newsletterMessages } = await import('../newsletter/messages')
+				const own = instanceMessages[fileOf(instanceMessages, c)!]
+				const messages = [newsletterMessages(c), admin, own].reduce<Messages>(mergeMessages, publicOf(c))
 				i18n.global.setLocaleMessage(c, messages)
 				loaded.add(c)
 			}),

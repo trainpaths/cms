@@ -75,6 +75,7 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 		shareImage: null,
 		updatedAt: null,
 		footerLinks: [{ title: 'Legal', slug: 'legal' }],
+		newsletter: false,
 	},
 	posts: [],
 	...overrides,
@@ -102,6 +103,15 @@ describe('render', () => {
 		expect(html).toContain('src="/api/public/media/m1.png"')
 		// staff admin bar is client-only
 		expect(html).not.toContain('admin-bar')
+	})
+
+	it('renders the newsletter signup on the server, only while the newsletter is on', async () => {
+		const base = state()
+		const page = { ...base.page!, blocks: [block('newsletter', { title: 'Weekly tips' })] }
+		const on = await render(state({ page, config: { ...base.config!, newsletter: true } }))
+		expect(on.html).toContain('Weekly tips')
+		expect(on.html).toContain('data-testid="newsletter-submit"')
+		expect((await render(state({ page }))).html).not.toContain('Weekly tips')
 	})
 
 	it('builds head tags with escaped values and absolute URLs', async () => {
@@ -533,5 +543,15 @@ describe('posts', () => {
 		expect(html).not.toContain('href="/d"')
 		expect(html).toContain('Hero a')
 		expect(html).toContain('About c')
+	})
+
+	it('embeds the posts only in pages that show some', async () => {
+		const posts = [post('a', ['news'])]
+		const embedded = async (blocks: BlockInstance[]) =>
+			JSON.parse((await render(state({ page: { ...state().page!, blocks }, posts }))).state).posts
+		expect(await embedded([block('paragraph', { text: 'Hi' })])).toBeNull()
+		expect(await embedded([block('posts', {})])).toEqual(posts)
+		// also when none match: the visitor's browser renders the same empty list
+		expect(await embedded([block('posts', { tags: 'other' })])).toEqual(posts)
 	})
 })

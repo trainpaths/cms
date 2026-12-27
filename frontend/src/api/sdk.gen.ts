@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiBackupsByNameData, DeleteApiBackupsByNameResponses, DeleteApiCustomersByIdData, DeleteApiCustomersByIdResponses, DeleteApiMediaByIdData, DeleteApiMediaByIdResponses, DeleteApiMenusByIdData, DeleteApiMenusByIdResponses, DeleteApiPagesByIdData, DeleteApiPagesByIdResponses, DeleteApiStaffByIdData, DeleteApiStaffByIdResponses, GetApiAuthCustomerMeData, GetApiAuthCustomerMeResponses, GetApiAuthStaffMeData, GetApiAuthStaffMeResponses, GetApiBackupsByNameData, GetApiBackupsByNameResponses, GetApiBackupsData, GetApiBackupsResponses, GetApiBackupsSettingsData, GetApiBackupsSettingsResponses, GetApiCustomersData, GetApiCustomersResponses, GetApiMediaByIdData, GetApiMediaByIdResponses, GetApiMediaData, GetApiMediaResponses, GetApiMenusByIdData, GetApiMenusByIdResponses, GetApiMenusData, GetApiMenusResponses, GetApiPagesByIdData, GetApiPagesByIdResponses, GetApiPagesData, GetApiPagesResponses, GetApiPublicInstanceData, GetApiPublicInstanceResponses, GetApiPublicMediaByKeyData, GetApiPublicMediaByKeyErrors, GetApiPublicMediaByKeyResponses, GetApiPublicMenusByHandleData, GetApiPublicMenusByHandleResponses, GetApiPublicPagesBySlugData, GetApiPublicPagesBySlugResponses, GetApiPublicPostsData, GetApiPublicPostsResponses, GetApiPublicSiteConfigData, GetApiPublicSiteConfigResponses, GetApiPublicStateBySlugData, GetApiPublicStateBySlugResponses, GetApiPublicStateData, GetApiPublicStateResponses, GetApiSiteConfigData, GetApiSiteConfigResponses, GetApiStaffData, GetApiStaffResponses, GetApiTagsData, GetApiTagsResponses, PostApiAuthCustomerChangePasswordData, PostApiAuthCustomerChangePasswordResponses, PostApiAuthCustomerConfirmEmailData, PostApiAuthCustomerConfirmEmailResponses, PostApiAuthCustomerForgotPasswordData, PostApiAuthCustomerForgotPasswordResponses, PostApiAuthCustomerLoginData, PostApiAuthCustomerLoginResponses, PostApiAuthCustomerLogoutData, PostApiAuthCustomerLogoutResponses, PostApiAuthCustomerProfileData, PostApiAuthCustomerProfileResponses, PostApiAuthCustomerRefreshData, PostApiAuthCustomerRefreshResponses, PostApiAuthCustomerRegisterData, PostApiAuthCustomerRegisterResponses, PostApiAuthCustomerRequestVerificationData, PostApiAuthCustomerRequestVerificationResponses, PostApiAuthCustomerResetPasswordData, PostApiAuthCustomerResetPasswordResponses, PostApiAuthStaffChangePasswordData, PostApiAuthStaffChangePasswordResponses, PostApiAuthStaffLoginData, PostApiAuthStaffLoginResponses, PostApiAuthStaffLogoutData, PostApiAuthStaffLogoutResponses, PostApiAuthStaffProfileData, PostApiAuthStaffProfileResponses, PostApiAuthStaffRefreshData, PostApiAuthStaffRefreshResponses, PostApiAuthStaffRegisterData, PostApiAuthStaffRegisterResponses, PostApiBackupsByNameRestoreData, PostApiBackupsByNameRestoreResponses, PostApiBackupsData, PostApiBackupsResponses, PostApiBackupsUploadData, PostApiBackupsUploadResponses, PostApiMediaData, PostApiMediaResponses, PostApiMenusData, PostApiMenusResponses, PostApiPagesByIdDuplicateData, PostApiPagesByIdDuplicateResponses, PostApiPagesData, PostApiPagesImportData, PostApiPagesImportResponses, PostApiPagesResponses, PostApiStaffByIdPasswordData, PostApiStaffByIdPasswordResponses, PostApiTranslateData, PostApiTranslateResponses, PutApiBackupsSettingsData, PutApiBackupsSettingsResponses, PutApiCustomersByIdData, PutApiCustomersByIdResponses, PutApiMediaByIdData, PutApiMediaByIdResponses, PutApiMenusByIdData, PutApiMenusByIdResponses, PutApiPagesByIdData, PutApiPagesByIdResponses, PutApiSiteConfigData, PutApiSiteConfigResponses, PutApiStaffByIdData, PutApiStaffByIdResponses } from './types.gen';
+import type { DeleteApiBackupsByNameData, DeleteApiBackupsByNameResponses, DeleteApiCustomersByIdData, DeleteApiCustomersByIdResponses, DeleteApiMediaByIdData, DeleteApiMediaByIdResponses, DeleteApiMenusByIdData, DeleteApiMenusByIdResponses, DeleteApiNewsletterEmailsByIdData, DeleteApiNewsletterEmailsByIdResponses, DeleteApiNewsletterSubscribersByIdData, DeleteApiNewsletterSubscribersByIdResponses, DeleteApiPagesByIdData, DeleteApiPagesByIdResponses, DeleteApiStaffByIdData, DeleteApiStaffByIdResponses, GetApiAuthCustomerMeData, GetApiAuthCustomerMeResponses, GetApiAuthStaffMeData, GetApiAuthStaffMeResponses, GetApiBackupsByNameData, GetApiBackupsByNameResponses, GetApiBackupsData, GetApiBackupsResponses, GetApiBackupsSettingsData, GetApiBackupsSettingsResponses, GetApiCustomersData, GetApiCustomersResponses, GetApiMediaByIdData, GetApiMediaByIdResponses, GetApiMediaData, GetApiMediaResponses, GetApiMenusByIdData, GetApiMenusByIdResponses, GetApiMenusData, GetApiMenusResponses, GetApiNewsletterData, GetApiNewsletterResponses, GetApiNewsletterSubscribersData, GetApiNewsletterSubscribersResponses, GetApiPagesByIdData, GetApiPagesByIdResponses, GetApiPagesData, GetApiPagesResponses, GetApiPublicInstanceData, GetApiPublicInstanceResponses, GetApiPublicMediaByKeyData, GetApiPublicMediaByKeyErrors, GetApiPublicMediaByKeyResponses, GetApiPublicMenusByHandleData, GetApiPublicMenusByHandleResponses, GetApiPublicPagesBySlugData, GetApiPublicPagesBySlugResponses, GetApiPublicPostsData, GetApiPublicPostsResponses, GetApiPublicSiteConfigData, GetApiPublicSiteConfigResponses, GetApiPublicStateBySlugData, GetApiPublicStateBySlugResponses, GetApiPublicStateData, GetApiPublicStateResponses, GetApiSiteConfigData, GetApiSiteConfigResponses, GetApiStaffData, GetApiStaffResponses, GetApiTagsData, GetApiTagsResponses, PostApiAuthCustomerChangePasswordData, PostApiAuthCustomerChangePasswordResponses, PostApiAuthCustomerConfirmEmailData, PostApiAuthCustomerConfirmEmailResponses, PostApiAuthCustomerForgotPasswordData, PostApiAuthCustomerForgotPasswordResponses, PostApiAuthCustomerLoginData, PostApiAuthCustomerLoginResponses, PostApiAuthCustomerLogoutData, PostApiAuthCustomerLogoutResponses, PostApiAuthCustomerProfileData, PostApiAuthCustomerProfileResponses, PostApiAuthCustomerRefreshData, PostApiAuthCustomerRefreshResponses, PostApiAuthCustomerRegisterData, PostApiAuthCustomerRegisterResponses, PostApiAuthCustomerRequestVerificationData, PostApiAuthCustomerRequestVerificationResponses, PostApiAuthCustomerResetPasswordData, PostApiAuthCustomerResetPasswordResponses, PostApiAuthStaffChangePasswordData, PostApiAuthStaffChangePasswordResponses, PostApiAuthStaffLoginData, PostApiAuthStaffLoginResponses, PostApiAuthStaffLogoutData, PostApiAuthStaffLogoutResponses, PostApiAuthStaffProfileData, PostApiAuthStaffProfileResponses, PostApiAuthStaffRefreshData, PostApiAuthStaffRefreshResponses, PostApiAuthStaffRegisterData, PostApiAuthStaffRegisterResponses, PostApiBackupsByNameRestoreData, PostApiBackupsByNameRestoreResponses, PostApiBackupsData, PostApiBackupsResponses, PostApiBackupsUploadData, PostApiBackupsUploadResponses, PostApiMediaData, PostApiMediaResponses, PostApiMenusData, PostApiMenusResponses, PostApiNewsletterEmailsByIdTestData, PostApiNewsletterEmailsByIdTestResponses, PostApiNewsletterEmailsData, PostApiNewsletterEmailsResponses, PostApiPagesByIdDuplicateData, PostApiPagesByIdDuplicateResponses, PostApiPagesData, PostApiPagesImportData, PostApiPagesImportResponses, PostApiPagesResponses, PostApiPublicNewsletterConfirmData, PostApiPublicNewsletterConfirmResponses, PostApiPublicNewsletterSubscribeData, PostApiPublicNewsletterSubscribeResponses, PostApiPublicNewsletterUnsubscribeData, PostApiPublicNewsletterUnsubscribeResponses, PostApiStaffByIdPasswordData, PostApiStaffByIdPasswordResponses, PostApiTranslateData, PostApiTranslateResponses, PutApiBackupsSettingsData, PutApiBackupsSettingsResponses, PutApiCustomersByIdData, PutApiCustomersByIdResponses, PutApiMediaByIdData, PutApiMediaByIdResponses, PutApiMenusByIdData, PutApiMenusByIdResponses, PutApiNewsletterEmailsByIdData, PutApiNewsletterEmailsByIdResponses, PutApiNewsletterEmailsOrderData, PutApiNewsletterEmailsOrderResponses, PutApiNewsletterSettingsData, PutApiNewsletterSettingsResponses, PutApiPagesByIdData, PutApiPagesByIdResponses, PutApiSiteConfigData, PutApiSiteConfigResponses, PutApiStaffByIdData, PutApiStaffByIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -272,6 +272,76 @@ export const putApiMenusById = <ThrowOnError extends boolean = true>(options: Op
     }
 });
 
+export const getApiNewsletter = <ThrowOnError extends boolean = true>(options?: Options<GetApiNewsletterData, ThrowOnError>): RequestResult<GetApiNewsletterResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetApiNewsletterResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/newsletter',
+    ...options
+});
+
+export const postApiNewsletterEmails = <ThrowOnError extends boolean = true>(options?: Options<PostApiNewsletterEmailsData, ThrowOnError>): RequestResult<PostApiNewsletterEmailsResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostApiNewsletterEmailsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/newsletter/emails',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const deleteApiNewsletterEmailsById = <ThrowOnError extends boolean = true>(options: Options<DeleteApiNewsletterEmailsByIdData, ThrowOnError>): RequestResult<DeleteApiNewsletterEmailsByIdResponses, unknown, ThrowOnError> => (options.client ?? client).delete<DeleteApiNewsletterEmailsByIdResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/newsletter/emails/{id}',
+    ...options
+});
+
+export const putApiNewsletterEmailsById = <ThrowOnError extends boolean = true>(options: Options<PutApiNewsletterEmailsByIdData, ThrowOnError>): RequestResult<PutApiNewsletterEmailsByIdResponses, unknown, ThrowOnError> => (options.client ?? client).put<PutApiNewsletterEmailsByIdResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/newsletter/emails/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const putApiNewsletterEmailsOrder = <ThrowOnError extends boolean = true>(options?: Options<PutApiNewsletterEmailsOrderData, ThrowOnError>): RequestResult<PutApiNewsletterEmailsOrderResponses, unknown, ThrowOnError> => (options?.client ?? client).put<PutApiNewsletterEmailsOrderResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/newsletter/emails/order',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postApiNewsletterEmailsByIdTest = <ThrowOnError extends boolean = true>(options: Options<PostApiNewsletterEmailsByIdTestData, ThrowOnError>): RequestResult<PostApiNewsletterEmailsByIdTestResponses, unknown, ThrowOnError> => (options.client ?? client).post<PostApiNewsletterEmailsByIdTestResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/newsletter/emails/{id}/test',
+    ...options
+});
+
+export const putApiNewsletterSettings = <ThrowOnError extends boolean = true>(options?: Options<PutApiNewsletterSettingsData, ThrowOnError>): RequestResult<PutApiNewsletterSettingsResponses, unknown, ThrowOnError> => (options?.client ?? client).put<PutApiNewsletterSettingsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/newsletter/settings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const getApiNewsletterSubscribers = <ThrowOnError extends boolean = true>(options?: Options<GetApiNewsletterSubscribersData, ThrowOnError>): RequestResult<GetApiNewsletterSubscribersResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetApiNewsletterSubscribersResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/newsletter/subscribers',
+    ...options
+});
+
+export const deleteApiNewsletterSubscribersById = <ThrowOnError extends boolean = true>(options: Options<DeleteApiNewsletterSubscribersByIdData, ThrowOnError>): RequestResult<DeleteApiNewsletterSubscribersByIdResponses, unknown, ThrowOnError> => (options.client ?? client).delete<DeleteApiNewsletterSubscribersByIdResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/newsletter/subscribers/{id}',
+    ...options
+});
+
 export const getApiPages = <ThrowOnError extends boolean = true>(options?: Options<GetApiPagesData, ThrowOnError>): RequestResult<GetApiPagesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetApiPagesResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/pages',
@@ -341,6 +411,32 @@ export const getApiPublicMediaByKey = <ThrowOnError extends boolean = true>(opti
 export const getApiPublicMenusByHandle = <ThrowOnError extends boolean = true>(options: Options<GetApiPublicMenusByHandleData, ThrowOnError>): RequestResult<GetApiPublicMenusByHandleResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetApiPublicMenusByHandleResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/public/menus/{handle}',
+    ...options
+});
+
+export const postApiPublicNewsletterSubscribe = <ThrowOnError extends boolean = true>(options?: Options<PostApiPublicNewsletterSubscribeData, ThrowOnError>): RequestResult<PostApiPublicNewsletterSubscribeResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostApiPublicNewsletterSubscribeResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/public/newsletter/subscribe',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postApiPublicNewsletterConfirm = <ThrowOnError extends boolean = true>(options?: Options<PostApiPublicNewsletterConfirmData, ThrowOnError>): RequestResult<PostApiPublicNewsletterConfirmResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostApiPublicNewsletterConfirmResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/public/newsletter/confirm',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postApiPublicNewsletterUnsubscribe = <ThrowOnError extends boolean = true>(options?: Options<PostApiPublicNewsletterUnsubscribeData, ThrowOnError>): RequestResult<PostApiPublicNewsletterUnsubscribeResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostApiPublicNewsletterUnsubscribeResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/public/newsletter/unsubscribe',
     ...options
 });
 

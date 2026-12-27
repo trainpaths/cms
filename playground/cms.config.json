@@ -1,6 +1,9 @@
 {
 	"$schema": "./node_modules/@trainpaths/cms/cms.config.schema.json",
 	"publicAuth": true,
+	"newsletter": {
+		"enabled": true
+	},
 	"site": {
 		"lang": {
 			"default": "en-US",

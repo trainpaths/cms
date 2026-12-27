@@ -183,6 +183,7 @@ export type InstanceConfig = {
     machineTranslation: boolean;
     pageFields: Array<PageFieldDef>;
     editorCanvasWidth?: number | null;
+    newsletter: boolean;
 };
 
 export type LoginRequest = {
@@ -226,6 +227,70 @@ export type MenuItem = {
     pageId?: string | null;
     url?: string | null;
     children: Array<MenuItem>;
+};
+
+export type NewsletterEmailItem = {
+    id: string;
+    subject: string;
+    body: RichTextNode;
+    updatedAt: string;
+};
+
+export type NewsletterOverview = {
+    emails: Array<NewsletterEmailItem>;
+    settings: NewsletterSettingsDto;
+    subscribers: number;
+    series: boolean;
+    postEmails: boolean;
+    delivers: boolean;
+};
+
+export type NewsletterSettingsDto = {
+    intervalDays: number;
+    postEmails: boolean;
+};
+
+export type NewsletterSignupRequest = {
+    email: string;
+    lang?: string | null;
+    website?: string | null;
+};
+
+export type NewsletterSignupResult = {
+    confirmationNeeded: boolean;
+};
+
+export type NewsletterSubscriberItem = {
+    id: string;
+    email: string;
+    lang: string;
+    createdAt: string;
+    confirmed: boolean;
+    lastSentAt?: string | null;
+    nextEmailId?: string | null;
+    rejected: boolean;
+    dueAt?: string | null;
+};
+
+export type NewsletterSubscriberPage = {
+    items: Array<NewsletterSubscriberItem>;
+    total: number;
+};
+
+export type NewsletterTestResult = {
+    sentTo: string;
+};
+
+export type NewsletterTokenRequest = {
+    token: string;
+};
+
+export type NewsletterTokenResult = {
+    found: boolean;
+};
+
+export type OrderNewsletterEmailsRequest = {
+    ids: Array<string>;
 };
 
 export type PageDetail = {
@@ -408,6 +473,11 @@ export type RichTextNode = {
 
 export type RichTextNodeType = 'doc' | 'paragraph' | 'heading' | 'horizontalRule' | 'text' | 'hardBreak';
 
+export type SaveNewsletterEmailRequest = {
+    subject: string;
+    body?: RichTextNode | null;
+};
+
 export type SetStaffPasswordRequest = {
     password: string;
 };
@@ -424,6 +494,7 @@ export type SiteConfigResponse = {
     shareImage?: MediaRef | null;
     updatedAt?: string | null;
     footerLinks: Array<FooterLink>;
+    newsletter: boolean;
 };
 
 export type SiteConfigSchema = {
@@ -1068,6 +1139,155 @@ export type PutApiMenusByIdResponses = {
 
 export type PutApiMenusByIdResponse = PutApiMenusByIdResponses[keyof PutApiMenusByIdResponses];
 
+export type GetApiNewsletterData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/newsletter';
+};
+
+export type GetApiNewsletterResponses = {
+    /**
+     * OK
+     */
+    200: NewsletterOverview;
+};
+
+export type GetApiNewsletterResponse = GetApiNewsletterResponses[keyof GetApiNewsletterResponses];
+
+export type PostApiNewsletterEmailsData = {
+    body?: SaveNewsletterEmailRequest;
+    path?: never;
+    query?: never;
+    url: '/api/newsletter/emails';
+};
+
+export type PostApiNewsletterEmailsResponses = {
+    /**
+     * OK
+     */
+    200: NewsletterEmailItem;
+};
+
+export type PostApiNewsletterEmailsResponse = PostApiNewsletterEmailsResponses[keyof PostApiNewsletterEmailsResponses];
+
+export type DeleteApiNewsletterEmailsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/newsletter/emails/{id}';
+};
+
+export type DeleteApiNewsletterEmailsByIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PutApiNewsletterEmailsByIdData = {
+    body?: SaveNewsletterEmailRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/newsletter/emails/{id}';
+};
+
+export type PutApiNewsletterEmailsByIdResponses = {
+    /**
+     * OK
+     */
+    200: NewsletterEmailItem;
+};
+
+export type PutApiNewsletterEmailsByIdResponse = PutApiNewsletterEmailsByIdResponses[keyof PutApiNewsletterEmailsByIdResponses];
+
+export type PutApiNewsletterEmailsOrderData = {
+    body?: OrderNewsletterEmailsRequest;
+    path?: never;
+    query?: never;
+    url: '/api/newsletter/emails/order';
+};
+
+export type PutApiNewsletterEmailsOrderResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PostApiNewsletterEmailsByIdTestData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/newsletter/emails/{id}/test';
+};
+
+export type PostApiNewsletterEmailsByIdTestResponses = {
+    /**
+     * OK
+     */
+    200: NewsletterTestResult;
+};
+
+export type PostApiNewsletterEmailsByIdTestResponse = PostApiNewsletterEmailsByIdTestResponses[keyof PostApiNewsletterEmailsByIdTestResponses];
+
+export type PutApiNewsletterSettingsData = {
+    body?: NewsletterSettingsDto;
+    path?: never;
+    query?: never;
+    url: '/api/newsletter/settings';
+};
+
+export type PutApiNewsletterSettingsResponses = {
+    /**
+     * OK
+     */
+    200: NewsletterSettingsDto;
+};
+
+export type PutApiNewsletterSettingsResponse = PutApiNewsletterSettingsResponses[keyof PutApiNewsletterSettingsResponses];
+
+export type GetApiNewsletterSubscribersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+        page?: number;
+    };
+    url: '/api/newsletter/subscribers';
+};
+
+export type GetApiNewsletterSubscribersResponses = {
+    /**
+     * OK
+     */
+    200: NewsletterSubscriberPage;
+};
+
+export type GetApiNewsletterSubscribersResponse = GetApiNewsletterSubscribersResponses[keyof GetApiNewsletterSubscribersResponses];
+
+export type DeleteApiNewsletterSubscribersByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/newsletter/subscribers/{id}';
+};
+
+export type DeleteApiNewsletterSubscribersByIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
 export type GetApiPagesData = {
     body?: never;
     path?: never;
@@ -1248,6 +1468,56 @@ export type GetApiPublicMenusByHandleResponses = {
 };
 
 export type GetApiPublicMenusByHandleResponse = GetApiPublicMenusByHandleResponses[keyof GetApiPublicMenusByHandleResponses];
+
+export type PostApiPublicNewsletterSubscribeData = {
+    body?: NewsletterSignupRequest;
+    path?: never;
+    query?: never;
+    url: '/api/public/newsletter/subscribe';
+};
+
+export type PostApiPublicNewsletterSubscribeResponses = {
+    /**
+     * OK
+     */
+    200: NewsletterSignupResult;
+};
+
+export type PostApiPublicNewsletterSubscribeResponse = PostApiPublicNewsletterSubscribeResponses[keyof PostApiPublicNewsletterSubscribeResponses];
+
+export type PostApiPublicNewsletterConfirmData = {
+    body?: NewsletterTokenRequest;
+    path?: never;
+    query?: never;
+    url: '/api/public/newsletter/confirm';
+};
+
+export type PostApiPublicNewsletterConfirmResponses = {
+    /**
+     * OK
+     */
+    200: NewsletterTokenResult;
+};
+
+export type PostApiPublicNewsletterConfirmResponse = PostApiPublicNewsletterConfirmResponses[keyof PostApiPublicNewsletterConfirmResponses];
+
+export type PostApiPublicNewsletterUnsubscribeData = {
+    body?: never;
+    path?: never;
+    query?: {
+        token?: string;
+    };
+    url: '/api/public/newsletter/unsubscribe';
+};
+
+export type PostApiPublicNewsletterUnsubscribeResponses = {
+    /**
+     * OK
+     */
+    200: NewsletterTokenResult;
+};
+
+export type PostApiPublicNewsletterUnsubscribeResponse = PostApiPublicNewsletterUnsubscribeResponses[keyof PostApiPublicNewsletterUnsubscribeResponses];
 
 export type GetApiPublicPagesBySlugData = {
     body?: never;

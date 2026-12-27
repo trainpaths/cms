@@ -51,7 +51,10 @@ public partial class MenuService(AppDbContext db, CmsConfig cms)
 		return menu is null ? null : ToDetail(menu);
 	}
 
-	public async Task<ServiceResult<MenuDetail>> CreateAsync(CreateMenuRequest req, Guid staffId, CancellationToken ct)
+	public Task<ServiceResult<MenuDetail>> CreateAsync(CreateMenuRequest req, Guid staffId, CancellationToken ct) =>
+		db.RetryLostRaceAsync(() => TryCreateAsync(req, staffId, ct));
+
+	private async Task<ServiceResult<MenuDetail>> TryCreateAsync(CreateMenuRequest req, Guid staffId, CancellationToken ct)
 	{
 		var handle = NormalizeHandle(req.Handle);
 		if (ValidateHandle(handle) is { } error)
@@ -127,7 +130,7 @@ public partial class MenuService(AppDbContext db, CmsConfig cms)
 				else if (item.PageId is { } pageId && pages.TryGetValue(pageId, out var page))
 					result.Add(new PublicMenuItem(item.Label.Length > 0
 						? item.Label
-						: PageService.LiveTitle(page.Title, page.PublishedTranslations, code, defaultCode), page.Slug, null, children));
+						: PublicPageService.LiveTitle(page.Title, page.PublishedTranslations, code, defaultCode), page.Slug, null, children));
 				else if (item.Label.Length == 0)
 					result.AddRange(children);
 				else if (children.Count > 0)

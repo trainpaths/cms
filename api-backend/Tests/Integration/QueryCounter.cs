@@ -29,9 +29,14 @@ public sealed class QueryCounter(IHttpContextAccessor http) : DbCommandIntercept
 		lock (_commands) _commands.Clear();
 	}
 
+	private static readonly AsyncLocal<bool> Tracked = new();
+
+	/// <summary>Counts what the calling test runs itself, outside a request (background jobs).</summary>
+	public void TrackCaller() => Tracked.Value = true;
+
 	private void Record(DbCommand command)
 	{
-		if (http.HttpContext?.Request.Headers.ContainsKey(Header) != true) return;
+		if (!Tracked.Value && http.HttpContext?.Request.Headers.ContainsKey(Header) != true) return;
 		Interlocked.Increment(ref _count);
 		lock (_commands) _commands.Add(command.CommandText);
 	}

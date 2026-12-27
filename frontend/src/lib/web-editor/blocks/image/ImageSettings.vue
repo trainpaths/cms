@@ -2,7 +2,7 @@
 import SettingsSection from '../../editor/SettingsSection.vue'
 import MediaField from '../../media/MediaField.vue'
 import type { BlockInstance } from '../../core/types'
-import { useImageWidth } from './width'
+import { useImageWidth } from './useImageWidth'
 
 const props = defineProps<{ block: BlockInstance }>()
 

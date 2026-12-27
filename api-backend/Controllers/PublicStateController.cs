@@ -21,7 +21,7 @@ namespace api_backend.Controllers;
 [AllowAnonymous]
 [EnableRateLimiting(RateLimitPolicies.Pages)]
 public class PublicStateController(
-	PageService pages, MenuService menus, SiteConfigService siteConfig, PublicCache cache, CmsConfig cms) : ControllerBase
+	PublicPageService pages, MenuService menus, SiteConfigService siteConfig, PublicCache cache, CmsConfig cms) : ControllerBase
 {
 	/// <summary><c>Page</c> is null for an unknown or unpublished slug (and without a slug).</summary>
 	/// <param name="lang">language code (unknown or missing → the default language)</param>

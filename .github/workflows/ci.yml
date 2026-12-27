@@ -1,11 +1,11 @@
 name: CI
 
-# A green run on main triggers the release (release.yml).
+# PRs into dev (work) and main (release PR). A green run on main triggers the release (release.yml).
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
 
 permissions:
   contents: read

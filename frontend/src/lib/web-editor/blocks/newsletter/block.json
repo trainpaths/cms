@@ -1,0 +1,11 @@
+{
+	"name": "newsletter",
+	"title": "Newsletter signup",
+	"category": "containers",
+	"description": "Form to subscribe to the newsletter",
+	"supports": {
+		"width": true,
+		"backgroundColor": true,
+		"textColor": true
+	}
+}

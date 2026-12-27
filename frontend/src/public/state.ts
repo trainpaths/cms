@@ -12,8 +12,11 @@ export interface PublicState {
 	/** The `main` menu. */
 	menu: PublicMenu | null
 	config: SiteConfig | null
-	/** Every published post, newest first (post lists filter it). */
-	posts: PublicPostSummary[]
+	/**
+	 * Every published post, newest first (post lists filter it). Always there to render from; embedded only in pages that
+	 * show posts, else null and loaded when needed (`stores/posts.ts`).
+	 */
+	posts: PublicPostSummary[] | null
 	/** Absolute site origin for canonical/OG URLs, e.g. `https://example.com` (no trailing slash). */
 	baseUrl: string
 	/** Language code it renders in (`de`); URL prefix unless the default. */

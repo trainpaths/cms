@@ -2,6 +2,7 @@
  * Internal render service (compose service `renderer`, never exposed). The API's render worker posts a
  * PublicState and stores the returned HTML; nothing renders at visitor request time.
  *   POST /render   PublicState JSON → full HTML document
+ *   POST /email    EmailState JSON → { subject, html, text } of one newsletter email
  *   GET  /version  hash of template + SSR bundle; the API re-renders everything when it changes (deploys)
  *   GET  /health
  * Run from the app root after its build (reads `dist/public.html` + `dist-ssr/entry-server.js` relative to the
@@ -21,8 +22,13 @@ const port = Number(process.env.PORT ?? 8080)
 const templatePath = resolve('dist/public.html')
 const entryPath = resolve('dist-ssr/entry-server.js')
 const template = await readFile(templatePath, 'utf8')
-/** @type {{ render: (state: unknown) => Promise<import('./template.js').Rendered> }} */
-const { render } = await import(pathToFileURL(entryPath).href)
+/**
+ * @type {{
+ *   render: (state: unknown) => Promise<import('./template.js').Rendered>,
+ *   renderEmail?: (state: unknown) => Promise<{ subject: string, html: string, text: string }>,
+ * }}
+ */
+const { render, renderEmail } = await import(pathToFileURL(entryPath).href)
 const version = createHash('sha256')
 	.update(template)
 	.update(await readFile(entryPath))
@@ -46,6 +52,11 @@ createServer(async (req, res) => {
 	try {
 		if (req.method === 'GET' && req.url === '/version') return res.end(version)
 		if (req.method === 'GET' && req.url === '/health') return res.end('ok')
+		if (req.method === 'POST' && req.url === '/email') {
+			if (!renderEmail) throw new Error("src/entry-server.ts doesn't export renderEmail (INSTANCE_GUIDE → Newsletter)")
+			res.setHeader('Content-Type', 'application/json; charset=utf-8')
+			return res.end(JSON.stringify(await renderEmail(JSON.parse(await readBody(req)))))
+		}
 		if (req.method !== 'POST' || req.url !== '/render') {
 			res.statusCode = 404
 			return res.end()

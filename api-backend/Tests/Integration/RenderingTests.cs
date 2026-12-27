@@ -57,6 +57,20 @@ public sealed class FakeRenderer : IRendererClient
 			  $"|alt:{string.Join(',', state.Page.Media.Select(m => m.Alt))}|lang:{state.Lang}|{Version}</html>";
 		return new RenderResult(html, Version);
 	}
+
+	public ConcurrentQueue<EmailState> Emails { get; } = new();
+
+	/// <summary>Emails with these subjects fail like a throwing design: the renderer answers 500.</summary>
+	public ConcurrentDictionary<string, byte> FailSubjects { get; } = new();
+
+	public Task<RenderedEmail> RenderEmailAsync(EmailState state, CancellationToken ct)
+	{
+		Emails.Enqueue(state);
+		if (FailSubjects.ContainsKey(state.Subject ?? ""))
+			throw new HttpRequestException("render failed", null, HttpStatusCode.InternalServerError);
+		var text = $"{state.Kind}|{state.Lang}|{state.Post?.Title}|action:{state.ActionUrl}|unsubscribe:{state.UnsubscribeUrl}";
+		return Task.FromResult(new RenderedEmail(state.Subject ?? $"{state.Kind} {state.Post?.Title}".Trim(), $"<p>{text}</p>", text));
+	}
 }
 
 public partial class RenderingTests(ApiFactory factory) : IClassFixture<ApiFactory>
@@ -311,7 +325,18 @@ public partial class RenderingTests(ApiFactory factory) : IClassFixture<ApiFacto
 
 		using var conditional = new HttpRequestMessage(HttpMethod.Get, $"/api/public/html/{slug}");
 		conditional.Headers.IfNoneMatch.Add(etag);
-		(await site.Client.SendAsync(conditional, Ct)).StatusCode.Should().Be(HttpStatusCode.NotModified);
+		var unchanged = await site.Client.SendAsync(conditional, Ct);
+		unchanged.StatusCode.Should().Be(HttpStatusCode.NotModified);
+		unchanged.Headers.ETag.Should().Be(etag);
+
+		foreach (var other in new[] { "W/\"1\"", "W/\"ffffffffffffffff\"", "W/\"\"", "\"x\"", "*", etag.Tag })
+		{
+			using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/public/html/{slug}");
+			request.Headers.TryAddWithoutValidation("If-None-Match", other);
+			var response2 = await site.Client.SendAsync(request, Ct);
+			response2.StatusCode.Should().Be(HttpStatusCode.OK, other);
+			(await response2.Content.ReadAsStringAsync(Ct)).Should().Contain("Hello render");
+		}
 	}
 
 	[Fact]

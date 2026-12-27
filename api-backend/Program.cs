@@ -10,6 +10,7 @@ using api_backend.Services.Cms;
 using api_backend.Services.Email;
 using api_backend.Services.Media;
 using api_backend.Services.Menus;
+using api_backend.Services.Newsletter;
 using api_backend.Services.Pages;
 using api_backend.Services.Rendering;
 using api_backend.Services.Translation;
@@ -163,6 +164,7 @@ builder.Services.AddSingleton(sp => CmsConfigLoader.Load(
 
 // CMS pages (block editor)
 builder.Services.AddScoped<PageService>();
+builder.Services.AddScoped<PublicPageService>();
 
 // Media library: bytes in S3-compatible storage (SeaweedFS in the compose stack)
 // Validated at host start (not eagerly) so test config overrides apply.
@@ -221,6 +223,14 @@ if (string.IsNullOrWhiteSpace(emailHost))
 	builder.Services.AddSingleton<IEmailSender, ConsoleEmailSender>();
 else
 	builder.Services.AddSingleton<IEmailSender, MailKitEmailSender>();
+
+// Newsletter (off unless the instance config enables it: the worker then ends at once)
+builder.Services.Configure<NewsletterOptions>(builder.Configuration.GetSection(NewsletterOptions.SectionName));
+builder.Services.AddSingleton<NewsletterSignal>();
+builder.Services.AddSingleton<NewsletterCache>();
+builder.Services.AddScoped<NewsletterService>();
+builder.Services.AddScoped<NewsletterMailer>();
+builder.Services.AddHostedService<NewsletterWorker>();
 
 builder.Services.AddControllers();
 
@@ -288,6 +298,8 @@ builder.Services.AddOptions<RateLimiterOptions>()
 			defaultPermits: 120, defaultWindowSeconds: 60);
 		AddPerIpFixedWindow(options, RateLimitPolicies.Pages, config.GetSection("RateLimiting:Pages"),
 			defaultPermits: 600, defaultWindowSeconds: 60);
+		AddPerIpFixedWindow(options, RateLimitPolicies.Newsletter, config.GetSection("RateLimiting:Newsletter"),
+			defaultPermits: 5, defaultWindowSeconds: 600);
 	});
 
 var app = builder.Build();

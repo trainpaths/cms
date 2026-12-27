@@ -18,7 +18,7 @@ namespace api_backend.Controllers;
 [Route("api/public/posts")]
 [AllowAnonymous]
 [EnableRateLimiting(RateLimitPolicies.Pages)]
-public class PublicPostsController(PageService pages, PublicCache cache, CmsConfig cms) : ControllerBase
+public class PublicPostsController(PublicPageService pages, PublicCache cache, CmsConfig cms) : ControllerBase
 {
 	/// <summary>Newest first.</summary>
 	/// <param name="lang">language code (unknown or missing → the default language)</param>

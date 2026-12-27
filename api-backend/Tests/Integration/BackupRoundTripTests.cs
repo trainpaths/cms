@@ -5,6 +5,7 @@ using api_backend.Models.Auth.JWT;
 using api_backend.Models.Backup;
 using api_backend.Models.Dto;
 using api_backend.Models.Media;
+using api_backend.Models.Newsletter;
 using api_backend.Services.Backup;
 using api_backend.Services.Media;
 using AwesomeAssertions;
@@ -40,6 +41,12 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 		var image = await AddMediaAsync("a");
 		var kept = await CreatePageAsync(admin, "Kept page", image.Id);
 		await AddRefreshTokenAsync();
+		using (var scope = _factory.Services.CreateScope())
+		{
+			var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+			db.NewsletterSubscribers.Add(new NewsletterSubscriber { Email = "reader@test.com", Token = "t", Lang = "en" });
+			await db.SaveChangesAsync(Ct);
+		}
 
 		var create = await Send(HttpMethod.Post, Base, admin);
 		create.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -50,6 +57,8 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 		// state B: page deleted, image row + blob gone, another page + image, a new schedule
 		(await PagesApi(HttpMethod.Delete, $"/{kept}", admin)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 		await DeleteMediaAsync(image);
+		using (var scope = _factory.Services.CreateScope())
+			await scope.ServiceProvider.GetRequiredService<AppDbContext>().NewsletterSubscribers.ExecuteDeleteAsync(Ct);
 		var later = await AddMediaAsync("b");
 		await CreatePageAsync(admin, "Later page", later.Id);
 		await Send(HttpMethod.Put, $"{Base}/settings", admin, new JsonObject
@@ -72,6 +81,8 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 			(await db.Pages.Select(p => p.Title).ToListAsync(Ct)).Should().Contain("Kept page").And.NotContain("Later page");
 			(await db.MediaAssets.Select(m => m.StorageKey).ToListAsync(Ct)).Should().Equal(image.StorageKey);
 			(await db.RefreshTokens.CountAsync(Ct)).Should().Be(0, "sessions are not part of a backup");
+			(await db.NewsletterSubscribers.Select(s => s.Email).ToListAsync(Ct)).Should().Equal(["reader@test.com"],
+				"the newsletter is the backup's too");
 			var schedule = await db.BackupSettings.SingleAsync(Ct);
 			schedule.Interval.Should().Be(BackupInterval.Daily);
 			schedule.TimeOfDay.Should().Be(new TimeOnly(2, 15));
@@ -122,6 +133,7 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 		using (var scope = _factory.Services.CreateScope())
 			await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlRawAsync("""
 				ALTER TABLE media_assets DROP COLUMN "Width", DROP COLUMN "Height", DROP COLUMN "VariantWidths", DROP COLUMN "VariantsVersion";
+				DROP TABLE newsletter_emails, newsletter_subscribers, newsletter_settings;
 				DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" >= '20261226162434_MediaVariants';
 				""", Ct);
 		var backup = (await (await Send(HttpMethod.Post, Base, admin)).Content.ReadFromJsonAsync<BackupInfo>(Ct))!;

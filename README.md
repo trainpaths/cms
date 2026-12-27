@@ -29,6 +29,7 @@ with no server (changes stay in your browser).
   groups such as contact and socials, shaped by the site's developer), logo / icon / share image
 - Per site: own blocks, template pages (e.g. a legal notice built from the configuration), overrides, theme, optional
   customer accounts
+- Optional newsletter: signup block, email series, an email per new post, subscriber list
 - Staff accounts with JWT auth (access token + rotating refresh cookie), rate limiting, strict CSP
 
 ## Stack
@@ -82,7 +83,7 @@ CI fails when either drifts.
 
 ## Releases
 
-Every green CI run on `main` may release: the version bump comes from the Conventional Commits since the last tag
+Work goes into `dev`, a release is a PR `dev` → `main` (merge commit). Every green CI run on `main` may release: the version bump comes from the Conventional Commits since the last tag
 (docs/chore/ci/test/style/build only → none). While on 0.x: `!` / `BREAKING CHANGE` → minor, anything else → patch;
 1.0.0 is cut by hand (Actions → Release → Run workflow → `major`). From 1.x: `!` → major, `feat` → minor, else patch.
 The release tags `vX.Y.Z` (the package version) and publishes `ghcr.io/trainpaths/cms-api:X.Y.Z`.

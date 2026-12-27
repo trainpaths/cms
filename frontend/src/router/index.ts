@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, START_LOCATION, type NavigationGuard } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { useInstanceStore } from '../stores/instance'
 
 /**
  * Admin SPA: staff (site owners) only. Customer screens (login, account pages) belong to the public site
@@ -93,6 +94,15 @@ const router = createRouter({
 			name: 'admin-menus',
 			component: () => import('../views/admin/Menus.vue'),
 			meta: staffOnly,
+		},
+		{
+			path: '/admin/newsletter',
+			name: 'admin-newsletter',
+			component: () => import('../views/admin/Newsletter.vue'),
+			meta: staffOnly,
+			beforeEnter: (to) =>
+				useInstanceStore().config.newsletter ||
+				({ name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') } }),
 		},
 		{
 			path: '/admin/configuration',

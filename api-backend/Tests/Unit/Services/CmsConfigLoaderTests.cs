@@ -157,6 +157,17 @@ public class CmsConfigLoaderTests
 			.Should().Throw<InvalidOperationException>().WithMessage(message);
 
 	[Fact]
+	public void Newsletter_IsOffByDefault_AndNeedsNoConfirmation()
+	{
+		CmsConfigLoader.Parse("{}").Newsletter.Enabled.Should().BeFalse();
+		CmsConfigLoader.Parse("""{ "newsletter": { "enabled": true } }""").Newsletter
+			.Should().Be(new CmsNewsletterConfig { Enabled = true, ConfirmSignup = false, Series = true, PostEmails = true });
+		FluentActions.Invoking(() => CmsConfigLoader.Parse(
+				"""{ "newsletter": { "enabled": true, "series": false, "postEmails": false } }"""))
+			.Should().Throw<InvalidOperationException>().WithMessage("*newsletter*");
+	}
+
+	[Fact]
 	public void Load_ReadsTheFileFromTheContentRoot_OrFallsBackToDefaults()
 	{
 		var dir = Directory.CreateTempSubdirectory();

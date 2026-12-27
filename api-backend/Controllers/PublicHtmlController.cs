@@ -1,3 +1,4 @@
+using System.Globalization;
 using api_backend.Models.Auth.JWT;
 using api_backend.Models.Pages;
 using api_backend.Services.Cms;
@@ -137,11 +138,11 @@ public class PublicHtmlController(AppDbContext db, RenderStatus status, CmsConfi
 
 	/// <summary>
 	/// A customer screen: the same HTML for everyone (account data loads client-side), rendered with every full
-	/// render. Public auth off or unknown → 404 like an unknown page.
+	/// render. Not on this site (public auth or newsletter off) or unknown → 404 like an unknown page.
 	/// </summary>
 	private IActionResult Screen(string path, string code)
 	{
-		if (!cms.PublicAuth || !PublicScreens.Contains(path))
+		if (!PublicScreens.On(cms).Contains(path))
 			return NotFound(code);
 		// not rendered yet (startup, renderer down) or by an older build (missing assets): the shell renders it
 		if (status.Screens is not { } screens || screens.Version != status.CurrentVersion
@@ -156,27 +157,54 @@ public class PublicHtmlController(AppDbContext db, RenderStatus status, CmsConfi
 		// only HTML of the current renderer build: older builds reference asset files that no longer exist. null
 		// version (renderer not reached yet) matches no row → shell
 		var version = status.CurrentVersion;
+		// the visitor has this render already: the row says so, its HTML stays in the database
+		var known = KnownRender();
 		// left join on the PK (a correlated FirstOrDefault becomes a ROW_NUMBER() over the whole table)
 		var page = await db.Pages.AsNoTracking()
 			.Where(p => p.Slug == slug && p.Status == PageStatus.Published)
 			.LeftJoin(db.RenderedPages.Where(r => r.RendererVersion == version && r.Lang == code), p => p.Id, r => r.PageId,
-				(p, r) => new { p.Id, Html = r == null ? null : r.Html, RenderedAt = r == null ? (DateTimeOffset?)null : r.RenderedAt })
+				(p, r) => new
+				{
+					p.Id,
+					Html = r == null || r.RenderedAt == known ? null : r.Html,
+					RenderedAt = r == null ? (DateTimeOffset?)null : r.RenderedAt,
+				})
 			.FirstOrDefaultAsync(ct);
 		if (page is null)
 			return NotFound(code);
 
-		if (page.Html is null || page.RenderedAt is not { } renderedAt || !status.IsFresh(page.Id, renderedAt))
+		if (page.RenderedAt is not { } renderedAt || !status.IsFresh(page.Id, renderedAt))
 			return Accel(PublicShell);
 
-		// rendered before a quiet change (menu, site config, ...): the client refetches those after hydration. The
-		// suffix keeps browsers from reusing a marked copy after the re-render, or an unmarked one during it.
-		var refresh = status.NeedsRefresh(renderedAt);
-		var etag = $"W/\"{renderedAt.UtcTicks:x}{(refresh ? "-r" : "")}\"";
-		Response.Headers.ETag = etag;
 		Response.Headers.CacheControl = "no-cache";
-		if (Request.Headers.IfNoneMatch == etag)
+		if (page.Html is null)
+		{
+			Response.Headers.ETag = Request.Headers.IfNoneMatch;
 			return StatusCode(304);
+		}
+		// rendered before a quiet change (menu, site config, ...): the client refetches those after hydration
+		var refresh = status.NeedsRefresh(renderedAt);
+		Response.Headers.ETag = ETagOf(renderedAt, refresh);
 		return Html(refresh ? MarkRefresh(page.Html) : page.Html, 200);
+	}
+
+	/// <summary>
+	/// The render's start; the suffix keeps browsers from reusing a marked copy after the re-render, or an unmarked one
+	/// during it.
+	/// </summary>
+	private static string ETagOf(DateTimeOffset renderedAt, bool refresh) =>
+		$"W/\"{renderedAt.UtcTicks:x}{(refresh ? "-r" : "")}\"";
+
+	/// <summary>The render <c>If-None-Match</c> names, if its ETag would still be the same now.</summary>
+	private DateTimeOffset? KnownRender()
+	{
+		var header = Request.Headers.IfNoneMatch.ToString();
+		if (!header.StartsWith("W/\"", StringComparison.Ordinal)
+			|| !long.TryParse(header[3..].Split('"', '-')[0], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var ticks)
+			|| ticks < 0 || ticks > DateTimeOffset.MaxValue.UtcTicks)
+			return null;
+		var renderedAt = new DateTimeOffset(ticks, TimeSpan.Zero);
+		return header == ETagOf(renderedAt, status.NeedsRefresh(renderedAt)) ? renderedAt : null;
 	}
 
 	/// <summary><c>#__STATE__</c> is the contract between <c>public.html</c> and the client (first occurrence).</summary>

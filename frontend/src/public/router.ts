@@ -6,6 +6,7 @@ import { screenTitle } from '../lib/titles'
 import { SCREENS } from './screens'
 import PublicPage from './PublicPage.vue'
 import { useSiteConfigStore } from '../stores/siteConfig'
+import { usePublicPostsStore } from '../stores/posts'
 import type { Translate } from './head'
 
 // lazy: plain visitors don't load the forms; router.isReady() resolves them before SSR and hydration
@@ -17,6 +18,8 @@ const screenViews: Record<string, () => Promise<RouteComponent>> = {
 	'verify-email': () => import('./screens/VerifyEmail.vue'),
 	'user-profile': () => import('./screens/UserProfile.vue'),
 	'user-password': () => import('./screens/UserPassword.vue'),
+	'newsletter-confirm': () => import('./screens/NewsletterConfirm.vue'),
+	'newsletter-unsubscribe': () => import('./screens/NewsletterUnsubscribe.vue'),
 }
 
 /**
@@ -63,7 +66,10 @@ export function createPublicRouter(history: RouterHistory, pinia: Pinia, t: Tran
 		if (to.name !== 'external') {
 			const slug = to.name === 'home' ? 'home' : String(to.params.slug)
 			// same page (hash/query) or a page that exists
-			if (slug === store.slug || (await store.load(slug))) return true
+			if (slug === store.slug) return true
+			// the next page may show posts: at once, not after it is there (loaded once, side by side)
+			const [found] = await Promise.all([store.load(slug), usePublicPostsStore(pinia).ensure()])
+			if (found) return true
 		}
 		// href includes the history base (language prefix), fullPath doesn't
 		window.location.assign(router.resolve(to).href)

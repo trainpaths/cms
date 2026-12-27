@@ -55,9 +55,9 @@ src/public/head.ts         headTags(state, t) (canonical per language, hreflang,
 ```
 Phase 2 (API): `rendered_pages` keyed `(PageId, Lang)`, `RenderState.Lang`, `RenderWorker` renders every language,
 `PublicHtmlController` prefixed routes + `cms_lang` redirect + `Vary: Cookie`, `?lang=` on `/api/public/pages/{slug}` and
-`/api/public/state` (`PageService.GetPublishedBySlugAsync(slug, lang)` ignores it until Phase 3), `CmsSiteLang.Codes /
+`/api/public/state` (`PublicPageService.GetPublishedBySlugAsync(slug, lang)` ignores it until Phase 3), `CmsSiteLang.Codes /
 DefaultCode / IsPrefix / Resolve`, language codes reserved as slugs.
-Phase 3: `Block.translations` + `Page.Translations/PublishedTranslations`, `PageService.Localize` / `LiveTitle`,
+Phase 3: `Block.translations` + `Page.Translations/PublishedTranslations`, `PublicPageService.Localize` / `LiveTitle`,
 `GetPublishedByIdsAsync(ids, codes)`, `PublicCache` per code, `?lang=` on public menus/site-config; frontend
 `translatable` attributes, `store.editLang` / `pageTranslations` / `updateBlockTranslation` / `setPageText`,
 `useBlockAttribute` per language + `useBlockText` (was `useAttributeFallback`), `usePageText`, `core/translatable.ts` (`textFields`: the
@@ -70,8 +70,8 @@ code equal to a `PageService.ReservedSlugs` entry or a configured page slug). Th
 anything else yet. Playground config: en-US default + de-CH, it-CH, fr-CH.
 
 ## Conventions every phase follows
-- Branch off fresh `main` after the previous phase merged (`git fetch origin --prune && git checkout main && git pull`).
-  One PR per phase into `main`, `Closes` nothing (#45 stays open until Phase 4), body links #45. Conventional Commits
+- Branch off fresh `dev` after the previous phase merged (`git fetch origin --prune && git checkout dev && git pull`).
+  One PR per phase into `dev`, `Closes` nothing (#45 stays open until Phase 4), body links #45. Conventional Commits
   (`feat(api)`, `feat(editor)`, `feat(db)`...). Mark instance-breaking changes with `!` (none are expected: everything
   is additive and single-language sites must not change).
 - UI text: message keys only, added to **all four** files of the right area (`locales/public` for anything the public

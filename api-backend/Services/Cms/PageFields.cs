@@ -87,6 +87,10 @@ public static class PageFieldValues
 			.Select(v => Guid.TryParse(v.Value, out var id) ? id : Guid.Empty)
 			.Where(id => id != Guid.Empty);
 
+	/// <summary>A page's media outside its blocks: the hero and the image values.</summary>
+	public static IEnumerable<Guid> MediaIds(List<PageFieldDef> fields, Guid? hero, Dictionary<string, string>? values) =>
+		hero is { } id ? MediaIds(fields, values).Append(id) : MediaIds(fields, values);
+
 	/// <summary>Order-independent equality (snapshot compare).</summary>
 	public static bool Same(Dictionary<string, string> a, Dictionary<string, string> b) =>
 		a.Count == b.Count && a.All(v => b.GetValueOrDefault(v.Key) == v.Value);
