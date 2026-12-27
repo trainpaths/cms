@@ -351,6 +351,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 			page.PublishedTranslations = new(page.Translations);
 			page.PublishedHeroMediaId = page.HeroMediaId;
 			page.PublishedFields = new(page.Fields);
+			page.PublishedExcerpts = page.Kind == PageKind.Post ? PostExcerpts.From(page.Blocks) : null;
 			page.Status = PageStatus.Published;
 			page.PublishedAt = DateTimeOffset.UtcNow;
 		}
