@@ -8,7 +8,8 @@
 			"menus": "Menüs",
 			"media": "Medien",
 			"configuration": "Konfiguration",
-			"user": "Benutzer"
+			"user": "Benutzer",
+			"newsletter": "Newsletter"
 		},
 		"dashboard": {
 			"welcome": "Willkommen, {name}!",
@@ -322,6 +323,41 @@
 			"name": "Name",
 			"alt": "Alternativtext",
 			"altPlaceholder": "Bild beschreiben…"
+		},
+		"newsletter": {
+			"loadFailed": "Der Newsletter konnte nicht geladen werden",
+			"saveFailed": "Speichern fehlgeschlagen",
+			"noSmtp": "SMTP ist nicht eingerichtet (SMTP_HOST in .env): Es wird nichts verschickt. Wartende E-Mails gehen raus, sobald es eingerichtet ist.",
+			"emails": "E-Mails",
+			"emailsHint": "Alle Abonnenten erhalten diese E-Mails in dieser Reihenfolge: die erste gleich nach der Anmeldung, dann alle {n} Tage die nächste.",
+			"noEmails": "Noch keine E-Mails.",
+			"add": "Neue E-Mail",
+			"subject": "Betreff",
+			"text": "E-Mail",
+			"textPlaceholder": "Text der E-Mail…",
+			"textHint": "So sieht die E-Mail aus. Die Links unten kommen aus der Konfiguration, der Abmeldelink wird automatisch angefügt.",
+			"test": "Test senden",
+			"testSent": "«{subject}» wurde an {email} gesendet.",
+			"testFailed": "Der Test konnte nicht gesendet werden",
+			"deleteEmail": "«{subject}» löschen?",
+			"settings": "Einstellungen",
+			"interval": "Tage zwischen zwei E-Mails",
+			"postEmails": "Neue Beiträge ankündigen",
+			"postEmailsHint": "Alle Abonnenten erhalten einige Minuten nach der ersten Veröffentlichung eines Beitrags eine E-Mail mit Link.",
+			"settingsSaved": "Einstellungen gespeichert",
+			"subscribers": "Abonnenten",
+			"noSubscribers": "Noch keine Abonnenten.",
+			"noMatch": "Keine passende Adresse.",
+			"search": "Adressen suchen",
+			"signedUp": "Angemeldet {date}",
+			"lastSent": "Letzte E-Mail {date}",
+			"next": "Als Nächstes: {subject}",
+			"allSent": "Hat alle E-Mails erhalten",
+			"unconfirmed": "Nicht bestätigt",
+			"rejected": "Abgewiesen, nächster Versuch {date}",
+			"givenUp": "Abgewiesen, erhält keine E-Mails mehr",
+			"deleteSubscriber": "{email} entfernen?",
+			"deleteSubscriberHint": "Die Adresse wird gelöscht und erhält keine E-Mails mehr."
 		}
 	},
 	"editor": {
@@ -513,6 +549,13 @@
 			"hint": "Zeigt veröffentlichte Beiträge, die neusten zuerst, mit einem dieser Tags (leer = alle).",
 			"empty": "Noch keine veröffentlichten Beiträge mit diesen Tags.",
 			"loading": "Beiträge werden geladen…"
+		},
+		"newsletter": {
+			"defaults": "Leere Felder zeigen den Standardtext.",
+			"title": "Titel",
+			"label": "Feldbeschriftung",
+			"button": "Schaltfläche",
+			"success": "Meldung nach der Anmeldung"
 		}
 	},
 	"blocks": {
@@ -547,6 +590,10 @@
 		"posts": {
 			"title": "Beiträge",
 			"description": "Karten der veröffentlichten Beiträge, nach Tags gefiltert"
+		},
+		"newsletter": {
+			"title": "Newsletter-Anmeldung",
+			"description": "Formular zum Abonnieren des Newsletters"
 		}
 	}
 }

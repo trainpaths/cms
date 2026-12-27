@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { normalizePath } from 'vite'
 import { splice } from './template.js'
-import { SCREEN_SLUGS } from './screens.js'
+import { SCREEN_SLUGS, screenIsOn } from './screens.js'
 import { codeOf, readSiteLanguages } from './site-lang.js'
 
 /**
@@ -71,11 +71,13 @@ export function devSsr(apiTarget) {
 						() => null,
 					)
 				try {
-					// page + main menu + site config + posts in one call (screens: no page, only with public auth)
+					// page + main menu + site config + posts in one call (screens: no page)
 					const state = /** @type {{ page?: unknown, menu?: unknown, config?: unknown, posts?: unknown[] } | null} */ (
 						await get(`/api/public/state${screen ? '' : `/${slug}`}?lang=${lang}`)
 					)
-					const screenOn = screen && !!(/** @type {{ publicAuth?: boolean } | null} */ (await get('/api/public/instance'))?.publicAuth)
+					const screenOn =
+						screen &&
+						screenIsOn(slug, /** @type {Parameters<typeof screenIsOn>[1]} */ (await get('/api/public/instance')))
 					if (!state?.page && !screenOn) return next()
 					// only pages + screens (admin routes fell through above)
 					const cookie = /(?:^|;\s*)cms_lang=([^;]*)/.exec(req.headers.cookie ?? '')?.[1]

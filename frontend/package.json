@@ -15,6 +15,7 @@
 		"./public/server": "./src/public/entry-server.ts",
 		"./editor": "./src/editor.ts",
 		"./site": "./src/site.ts",
+		"./newsletter": "./src/newsletter/index.ts",
 		"./style.css": "./src/style.css",
 		"./ui": "./src/ui.ts",
 		"./vite": {

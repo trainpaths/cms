@@ -8,7 +8,8 @@
 			"menus": "Menus",
 			"media": "Médias",
 			"configuration": "Configuration",
-			"user": "Utilisateur"
+			"user": "Utilisateur",
+			"newsletter": "Newsletter"
 		},
 		"dashboard": {
 			"welcome": "Bienvenue, {name} !",
@@ -322,6 +323,41 @@
 			"name": "Nom",
 			"alt": "Texte alternatif",
 			"altPlaceholder": "Décrivez l’image…"
+		},
+		"newsletter": {
+			"loadFailed": "Impossible de charger la newsletter",
+			"saveFailed": "Échec de l’enregistrement",
+			"noSmtp": "SMTP n’est pas configuré (SMTP_HOST dans .env) : rien n’est envoyé. Les e-mails en attente partiront dès qu’il le sera.",
+			"emails": "E-mails",
+			"emailsHint": "Chaque abonné reçoit ces e-mails dans cet ordre : le premier juste après l’inscription, puis le suivant tous les {n} jours.",
+			"noEmails": "Pas encore d’e-mails.",
+			"add": "Nouvel e-mail",
+			"subject": "Objet",
+			"text": "E-mail",
+			"textPlaceholder": "Texte de l’e-mail…",
+			"textHint": "Voici l’aspect de l’e-mail. Les liens du bas viennent de la configuration, le lien de désinscription est ajouté automatiquement.",
+			"test": "Envoyer un test",
+			"testSent": "« {subject} » a été envoyé à {email}.",
+			"testFailed": "Échec de l’envoi du test",
+			"deleteEmail": "Supprimer « {subject} » ?",
+			"settings": "Paramètres",
+			"interval": "Jours entre deux e-mails",
+			"postEmails": "Annoncer les nouveaux articles",
+			"postEmailsHint": "Chaque abonné reçoit un e-mail avec un lien quelques minutes après la première publication d’un article.",
+			"settingsSaved": "Paramètres enregistrés",
+			"subscribers": "Abonnés",
+			"noSubscribers": "Pas encore d’abonnés.",
+			"noMatch": "Aucune adresse correspondante.",
+			"search": "Rechercher des adresses",
+			"signedUp": "Inscrit le {date}",
+			"lastSent": "Dernier e-mail {date}",
+			"next": "Prochain : {subject}",
+			"allSent": "A reçu tous les e-mails",
+			"unconfirmed": "Non confirmé",
+			"rejected": "Refusé, prochain essai {date}",
+			"givenUp": "Refusé, ne reçoit plus d’e-mails",
+			"deleteSubscriber": "Retirer {email} ?",
+			"deleteSubscriberHint": "L’adresse est supprimée et ne reçoit plus d’e-mails."
 		}
 	},
 	"editor": {
@@ -513,6 +549,13 @@
 			"hint": "Affiche les articles publiés, les plus récents d’abord, avec l’un de ces tags (vide = tous).",
 			"empty": "Aucun article publié avec ces tags pour l’instant.",
 			"loading": "Chargement des articles…"
+		},
+		"newsletter": {
+			"defaults": "Les champs vides affichent le texte standard.",
+			"title": "Titre",
+			"label": "Libellé du champ",
+			"button": "Bouton",
+			"success": "Message après l’inscription"
 		}
 	},
 	"blocks": {
@@ -547,6 +590,10 @@
 		"posts": {
 			"title": "Articles",
 			"description": "Cartes des articles publiés, filtrés par tags"
+		},
+		"newsletter": {
+			"title": "Inscription à la newsletter",
+			"description": "Formulaire d’inscription à la newsletter"
 		}
 	}
 }
