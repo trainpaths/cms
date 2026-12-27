@@ -4,7 +4,6 @@ using api_backend.Models.Auth.JWT;
 using api_backend.Models.Dto;
 using api_backend.Services.Auth.JWT;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace api_backend.Services.Auth;
 
@@ -50,7 +49,7 @@ public class UserAdminService(AppDbContext db, PasswordHashService hasher, Refre
 		{
 			await db.SaveChangesAsync(ct);
 		}
-		catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+		catch (DbUpdateException ex) when (ex.IsUniqueViolation())
 		{
 			return EmailTaken(); // concurrent change to the same email
 		}

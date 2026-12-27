@@ -24,7 +24,7 @@ public class SiteConfigController(SiteConfigService siteConfig, IRenderQueue ren
 	{
 		var result = await siteConfig.UpdateAsync(req, User.GetUserId(), ct);
 		if (result.Error is not null)
-			return Problem(statusCode: 400, title: "Invalid configuration.", detail: result.Error);
+			return this.ToProblem(result, new ProblemTitles("Not found.", "Invalid configuration."));
 		render.Refresh();
 		return Ok(result.Value);
 	}

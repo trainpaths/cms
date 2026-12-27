@@ -3,7 +3,6 @@ using api_backend.Models.Auth.JWT;
 using api_backend.Models.Dto;
 using api_backend.Services.Auth.JWT;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace api_backend.Services.Auth;
 
@@ -126,7 +125,4 @@ public abstract class PrincipalAuthService<TUser>(
 	}
 
 	protected static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
-
-	protected static bool IsUniqueViolation(DbUpdateException ex) =>
-		ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 }

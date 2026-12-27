@@ -39,7 +39,7 @@ public class CustomerAuthService(
 		{
 			return await IssueAsync(customer, ip, ct);
 		}
-		catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+		catch (DbUpdateException ex) when (ex.IsUniqueViolation())
 		{
 			return null; // concurrent registration of the same email
 		}
