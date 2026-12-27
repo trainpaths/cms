@@ -71,6 +71,13 @@ test.describe('Newsletter', () => {
 		await expect(row).toHaveCount(0)
 	})
 
+	test('a confirm link that fails to load can be tried again', async ({ page }) => {
+		await page.route('**/api/public/newsletter/confirm', (route) => route.abort(), { times: 1 })
+		await page.goto('/newsletter-confirm?token=unknown')
+		await page.getByTestId('newsletter-confirm-retry').click()
+		await expect(page.getByTestId('newsletter-confirm')).toContainText('no longer valid')
+	})
+
 	test('an unsubscribe link asks first, in the page’s language', async ({ page }) => {
 		await page.goto('/de/newsletter-unsubscribe?token=unknown')
 		await expect(page.getByRole('heading', { name: 'Vom Newsletter abmelden' })).toBeVisible()

@@ -13,7 +13,8 @@
 		"confirm": {
 			"pending": "Conferma dell’iscrizione in corso…",
 			"done": "Grazie! L’iscrizione alla newsletter è attiva.",
-			"invalid": "Questo link non è più valido. Si iscriva di nuovo."
+			"invalid": "Questo link non è più valido. Si iscriva di nuovo.",
+			"retry": "Riprova"
 		},
 		"unsubscribe": {
 			"question": "Non riceverà più e-mail della nostra newsletter.",
