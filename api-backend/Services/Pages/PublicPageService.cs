@@ -18,13 +18,13 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 	public record LivePage(Guid Id, string Slug, string Title, string MetaTitle, string MetaDescription,
 		List<Block> Blocks, Dictionary<string, PageTextTranslation> Translations, DateTimeOffset? PublishedAt,
 		PageKind Kind = PageKind.Page, Guid? HeroMediaId = null, string TagNames = "",
-		Dictionary<string, string>? Fields = null, RichTextNode? RichText = null);
+		Dictionary<string, string>? Fields = null);
 
 	private IQueryable<LivePage> Live(IQueryable<Page> pages) => pages
 		.Where(p => p.Status == PageStatus.Published)
 		.Select(p => new LivePage(p.Id, p.Slug, p.PublishedTitle!, p.PublishedMetaTitle, p.PublishedMetaDescription,
 			p.PublishedBlocks!, p.PublishedTranslations, p.PublishedAt, p.Kind, p.PublishedHeroMediaId,
-			string.Join(" ", p.PageTags.Select(pt => pt.Tag.Name)), p.PublishedFields, p.PublishedRichText));
+			string.Join(" ", p.PageTags.Select(pt => pt.Tag.Name)), p.PublishedFields));
 
 	/// <param name="lang">language code (unknown/null → default)</param>
 	public async Task<PublicPage?> GetPublishedBySlugAsync(string slug, string? lang, CancellationToken ct)
@@ -66,12 +66,12 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 	private PublicPage ToPublic(LivePage page, List<MediaRef> media) =>
 		new(page.Title, page.Slug, page.Blocks, media, page.PublishedAt, cms.Page(page.Slug)?.Template,
 			page.MetaTitle, page.MetaDescription, page.Kind, page.HeroMediaId, Tag.SplitNames(page.TagNames),
-			PageFieldValues.Fit(cms.PageFields, page.Fields), page.RichText);
+			PageFieldValues.Fit(cms.PageFields, page.Fields));
 
 	/// <summary>
 	/// Every published post as cards show it, newest first, in each of <paramref name="codes"/>: one query for the
 	/// posts (with their live tags), one for the heroes. Description = meta description, else the first
-	/// paragraph of the rich text, else the first paragraph block.
+	/// paragraph of the text.
 	/// </summary>
 	public async Task<Dictionary<string, List<PublicPostSummary>>> GetPublishedPostsAsync(IReadOnlyList<string> codes,
 		CancellationToken ct)
@@ -91,21 +91,19 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 		{
 			var page = Localize(post, code, defaultCode);
 			var hero = page.HeroMediaId is { } id ? heroes.GetValueOrDefault(id) : null;
-			var description = page.MetaDescription is { Length: > 0 } meta ? meta
-				: RichText.FirstParagraph(page.RichText) is { Length: > 0 } text ? text
-				: FirstParagraph(page.Blocks);
+			var description = page.MetaDescription is { Length: > 0 } meta ? meta : FirstParagraph(page.Blocks);
 			return new PublicPostSummary(page.Title, page.Slug, hero, description, Tag.SplitNames(page.TagNames),
 				page.PublishedAt);
 		}).ToList());
 	}
 
-	/// <summary>Text of the first non-empty paragraph block, depth first; "" when there is none.</summary>
+	/// <summary>The first paragraph in the page's Text blocks (named <c>paragraph</c>), depth first; "" when there is none.</summary>
 	public static string FirstParagraph(List<Block> blocks)
 	{
 		foreach (var block in blocks)
 		{
 			if (block.Name == "paragraph" && block.Attributes.TryGetValue("text", out var text)
-				&& text.ValueKind == JsonValueKind.String && text.GetString()!.Trim() is { Length: > 0 } value)
+				&& RichText.FirstParagraph(text) is { Length: > 0 } value)
 				return value;
 			if (FirstParagraph(block.InnerBlocks) is { Length: > 0 } inner)
 				return inner;
@@ -115,7 +113,7 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 
 	/// <summary>
 	/// <paramref name="page"/> in language <paramref name="code"/>: block attributes overlaid with that language's
-	/// translations (non-empty strings, any other primitive), title/meta/rich text from its page translation where non-empty, the
+	/// translations (everything but empty strings: other primitives, rich text documents), title/meta from its page translation where non-empty, the
 	/// default language's everywhere else. Every block's <c>translations</c> is removed (visitors never get other
 	/// languages' text); the default (or an unknown) code just strips them.
 	/// </summary>
@@ -131,7 +129,6 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 			MetaTitle = Pick(text?.MetaTitle, page.MetaTitle),
 			MetaDescription = Pick(text?.MetaDescription, page.MetaDescription),
 			Blocks = Blocks(page.Blocks),
-			RichText = text?.RichText ?? page.RichText,
 			Translations = [],
 		};
 

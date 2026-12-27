@@ -26,6 +26,7 @@ export {
 } from './i18n'
 export { localePath } from './public/locale'
 export { safeHref } from './lib/web-editor/core/links'
+export { toRichText } from './lib/web-editor/core/richText'
 export { firmName, configEntry, filledEntries, hasValue, addressLines, entryHref, entryText } from './lib/siteConfig'
 export { mainHeading } from './lib/titles'
 export type { TemplatePage, TemplateProps } from './public/templates'

@@ -14,11 +14,13 @@ import {
 import { errorMessage as describe, type PageKind, type PageSummary } from '../../lib/web-editor'
 import { usePagesStore } from '../../stores/pages'
 import { useTagsStore } from '../../stores/tags'
+import { useInstanceStore } from '../../stores/instance'
 import { usePageFilter } from '../../composables/usePageFilter'
 import PageFilters from '../../components/PageFilters.vue'
 import PageEditDialog from '../../components/PageEditDialog.vue'
 import { PageExportError, pageExportFileName, parsePageExport, toPageExport } from '../../lib/pageExport'
 import { saveJson } from '../../lib/download'
+import { textBlock } from '../../lib/textBlock'
 import ActionMenu, { type ActionItem } from '../../components/ActionMenu.vue'
 
 /** `post`: the posts list (same rows and actions, pages of kind post; "+ New Post" creates one). */
@@ -33,6 +35,7 @@ const format = useFormat()
 
 // cached list renders at once; load() refreshes it in the background
 const pages = usePagesStore()
+const instance = useInstanceStore()
 const errorMessage = ref<string | null>(null)
 const newPageTitle = ref('')
 const showNewPageInput = ref(false)
@@ -59,7 +62,9 @@ async function handleCreatePage() {
 	const title = newPageTitle.value.trim()
 	if (!title) return
 	try {
-		const { data: page } = await postApiPages({ body: { title, kind: props.kind } })
+		// a post opens with a text to write in, unless the instance excludes the block
+		const blocks = props.kind === 'post' && instance.isOffered('paragraph') ? [textBlock()] : []
+		const { data: page } = await postApiPages({ body: { title, kind: props.kind, blocks } })
 		pages.add(page)
 		await router.push({ name: 'admin-page-editor', params: { id: page.id } })
 	} catch (err: unknown) {

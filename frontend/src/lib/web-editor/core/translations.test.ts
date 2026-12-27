@@ -9,10 +9,11 @@ import {
 	translationCounts,
 } from './translatable'
 import { registerAllBlocks } from './blockTypes'
-import type { BlockInstance } from './types'
+import type { BlockInstance, RichTextNode } from './types'
+import { richTextSource, toRichText } from './richText'
 import { useEditorStore } from '../../../stores/editor'
 import { putApiPagesById } from '../../../api/sdk.gen'
-import { useBlockAttribute, useBlockText } from '../composables/useBlockAttribute'
+import { useBlockAttribute, useBlockRichText, useBlockText } from '../composables/useBlockAttribute'
 import { usePageText } from '../composables/usePageText'
 
 vi.mock('../../../api/sdk.gen', () => ({ getApiPagesById: vi.fn(), putApiPagesById: vi.fn() }))
@@ -55,19 +56,6 @@ describe('localizeBlocks / localizeText (mirror of PageService.Localize)', () =>
 			slug: 'about',
 		})
 		expect(localizeText(page, translations, 'en', 'en').title).toBe('About')
-	})
-
-	it('rich text: the translated document, else the default', () => {
-		const doc = (text: string) => ({
-			type: 'doc' as const,
-			content: [{ type: 'paragraph' as const, content: [{ type: 'text' as const, text }] }],
-		})
-		const page = { title: 'About', metaTitle: '', metaDescription: '', richText: doc('Hello') }
-		const text = { title: '', metaTitle: '', metaDescription: '' }
-		const translations = { de: { ...text, richText: doc('Hallo') }, fr: { ...text, title: 'À propos' } }
-		expect(localizeText(page, translations, 'de', 'en').richText).toEqual(doc('Hallo'))
-		expect(localizeText(page, translations, 'fr', 'en').richText).toEqual(doc('Hello'))
-		expect(localizeText(page, translations, 'en', 'en').richText).toEqual(doc('Hello'))
 	})
 })
 
@@ -148,6 +136,95 @@ describe('translationCounts / pruneTranslations', () => {
 		])[0]!
 		expect(withSources.translationSources).toEqual({ de: { text: 'aaaaaaaa' } }) // none without a translation
 		expect(blocks[0]!.translations!.de).toHaveProperty('level') // input untouched
+	})
+})
+
+describe('rich text in blocks', () => {
+	const doc = (text: string): RichTextNode => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+	const text = (patch: Partial<BlockInstance>): BlockInstance => ({ id: 't', name: 'paragraph', attributes: {}, innerBlocks: [], ...patch })
+	const page = { title: '', metaTitle: '', metaDescription: '' }
+
+	it('localizeBlocks mixes strings and documents, other objects are ignored', () => {
+		const block = text({
+			attributes: { text: doc('Hello') },
+			translations: { de: { text: 'Hallo' }, fr: { text: '' }, it: { text: { a: 1 } } },
+		})
+		const localized = (code: string) => localizeBlocks([block], code, 'en')[0]!.attributes.text
+		expect(localized('de')).toBe('Hallo')
+		expect(localized('fr')).toEqual(doc('Hello'))
+		expect(localized('it')).toEqual(doc('Hello'))
+		const old = text({ attributes: { text: 'Hello' }, translations: { de: { text: doc('Hallo') } } })
+		expect(localizeBlocks([old], 'de', 'en')[0]!.attributes.text).toEqual(doc('Hallo'))
+	})
+
+	it('a document counts as one text; its hash follows the document, key order aside', () => {
+		const block = text({ attributes: { text: doc('Hello') }, translations: { de: { text: 'Hallo' } } })
+		expect(textFields([block], page, {}, 'fr')).toEqual([
+			{ blockId: 't', key: 'text', source: richTextSource(doc('Hello')), doc: doc('Hello') },
+		])
+		block.translationSources = { de: { text: sourceHash(richTextSource(doc('Hello'))) } }
+		expect(blockFieldState(block, 'text', 'de')).toBe('ok')
+		block.attributes.text = { content: doc('Hello').content, type: 'doc' }
+		expect(blockFieldState(block, 'text', 'de')).toBe('ok')
+		block.attributes.text = doc('Bye')
+		expect(blockFieldState(block, 'text', 'de')).toBe('outdated')
+	})
+
+	it('useBlockRichText: converts on reading only, one step per group, typed back = the string again', () => {
+		setActivePinia(createPinia())
+		const store = useEditorStore()
+		store.pageId = 'p1'
+		store.setBlocks([text({ attributes: { text: 'Hello', alignment: 'center' }, translations: { de: { text: 'Hallo' } } })])
+		store.updateBlockAttributes('t', { blockWidth: 'wide' }) // history baseline
+		const block = () => store.findBlockById('t')!
+		const { value, original, write } = useBlockRichText(block, 'text', () => block().attributes.alignment)
+		const centered = (word: string) => toRichText(word, 'center')
+		expect(value.value).toEqual(centered('Hello'))
+		expect(original.value).toBeNull()
+		expect(block().attributes.text).toBe('Hello')
+
+		write(doc('Hello!'), 's1')
+		expect(block().attributes.text).toEqual(doc('Hello!'))
+		write(centered('Hello'), 's1')
+		expect(block().attributes.text).toBe('Hello')
+		write(null, 's1')
+		expect(block().attributes.text).toBe('')
+		store.undo()
+		expect(block().attributes.text).toBe('Hello')
+
+		store.editLang = 'de'
+		expect(value.value).toEqual(centered('Hallo'))
+		expect(original.value).toEqual(centered('Hello'))
+		write(doc('Guten Tag'), 's2')
+		expect(block().translations!.de!.text).toEqual(doc('Guten Tag'))
+		expect(block().translationSources!.de!.text).toBe(sourceHash('Hello'))
+		write(null, 's2')
+		expect(block().translations).toBeUndefined()
+	})
+
+	it('the store records and groups documents', () => {
+		setActivePinia(createPinia())
+		const store = useEditorStore()
+		store.pageId = 'p1'
+		store.setBlocks([text({ attributes: { text: 'Hello' } })])
+		store.updateBlockAttributes('t', { blockWidth: 'wide' }) // history baseline
+		for (const word of ['a', 'ab', 'abc']) store.updateBlockAttributes('t', { text: doc(word) }, 't:1')
+		store.updateBlockAttributes('t', { text: doc('later') }, 't:2')
+		store.updateBlockTranslation('t', 'de', { text: doc('H') }, 't:de')
+		store.updateBlockTranslation('t', 'de', { text: doc('Ha') }, 't:de')
+		expect(store.findBlockById('t')!.translationSources!.de!.text).toBe(sourceHash(richTextSource(doc('later'))))
+
+		store.undo()
+		expect(store.findBlockById('t')!.translations).toBeUndefined()
+		store.undo()
+		expect(store.findBlockById('t')!.attributes.text).toEqual(doc('abc'))
+		// typing on after an undo is a new step, not an edit of the old one
+		store.updateBlockAttributes('t', { text: doc('abcd') }, 't:1')
+		expect(store.canRedo).toBe(false)
+		store.undo()
+		expect(store.findBlockById('t')!.attributes.text).toEqual(doc('abc'))
+		store.undo()
+		expect(store.findBlockById('t')!.attributes.text).toBe('Hello')
 	})
 })
 

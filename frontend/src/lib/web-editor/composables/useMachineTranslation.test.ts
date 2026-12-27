@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useMachineTranslation } from './useMachineTranslation'
+import { translateRequests, useMachineTranslation } from './useMachineTranslation'
 import { useEditorStore } from '../../../stores/editor'
 import { useInstanceStore } from '../../../stores/instance'
 import { registerAllBlocks } from '../core/blockTypes'
 import { postApiTranslate } from '../../../api/sdk.gen'
+import type { RichTextNode } from '../core/types'
 
 vi.mock('../../../api/sdk.gen', () => ({ getApiPagesById: vi.fn(), putApiPagesById: vi.fn(), postApiTranslate: vi.fn() }))
 vi.mock('vue-i18n', async (original) => ({
@@ -16,6 +17,14 @@ vi.mock('@trainpaths/nb-ui', async (original) => ({
 	...(await original<typeof import('@trainpaths/nb-ui')>()),
 	useToast: () => ({ toast }),
 	useConfirm: () => ({ confirm: async () => true }),
+}))
+
+// the real one needs a DOM (e2e: rich-text.spec.ts); here a paragraph's part = `<text>`
+const paragraph = (text: string): RichTextNode => ({ type: 'paragraph', content: [{ type: 'text', text }] })
+const doc = (...texts: string[]): RichTextNode => ({ type: 'doc', content: texts.map(paragraph) })
+vi.mock('../editor/richText/html', () => ({
+	toHtmlParts: (d: RichTextNode) => d.content!.map((p) => `<${p.content![0]!.text}>`),
+	fromHtmlParts: (_: RichTextNode, parts: string[]) => doc(...parts),
 }))
 
 registerAllBlocks()
@@ -91,5 +100,35 @@ describe('useMachineTranslation', () => {
 		await useMachineTranslation().translateMissing()
 		expect(store.errorMessage).toBeTruthy()
 		expect(store.findBlockById('a')!.translations).toBeUndefined()
+	})
+
+	it('sends documents paragraph by paragraph as HTML, results go back to their block', async () => {
+		const store = load()
+		store.updateBlockAttributes('a', { text: doc('One', 'Two') })
+		store.addBlock({ id: 'c', name: 'paragraph', attributes: { text: doc('Three') }, innerBlocks: [] })
+		vi.mocked(postApiTranslate).mockImplementation((async ({ body }: { body: { texts: string[] } }) => ({
+			data: { texts: body.texts.map((text) => text.toUpperCase()) },
+		})) as never)
+		await useMachineTranslation().translateMissing()
+		expect(vi.mocked(postApiTranslate).mock.calls.map(([options]) => options!.body)).toEqual([
+			{ target: 'de', texts: ['About', 'Two'] },
+			{ target: 'de', texts: ['<One>', '<Two>', '<Three>'], format: 'html' },
+		])
+		expect(store.findBlockById('a')!.translations!.de!.text).toEqual(doc('<ONE>', '<TWO>'))
+		expect(store.findBlockById('b')!.translations!.de!.text).toBe('TWO')
+		expect(store.findBlockById('c')!.translations!.de!.text).toEqual(doc('<THREE>'))
+		store.undo() // all of it is one step
+		for (const id of ['a', 'b', 'c']) expect(store.findBlockById(id)!.translations).toBeUndefined()
+	})
+
+	it('splits what the API would refuse: 500 texts, 512 KB', () => {
+		const many = Array.from({ length: 1001 }, (_, i) => `t${i}`)
+		expect(translateRequests(many).map((r) => r.length)).toEqual([500, 500, 1])
+		const long = Array.from({ length: 100 }, () => 'ü'.repeat(9000))
+		const requests = translateRequests(long)
+		expect(requests.length).toBeGreaterThan(1)
+		for (const request of requests) expect(new TextEncoder().encode(JSON.stringify(request)).length).toBeLessThan(500_000)
+		expect(requests.flat()).toEqual(long)
+		expect(translateRequests([])).toEqual([])
 	})
 })

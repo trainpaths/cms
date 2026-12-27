@@ -1,8 +1,9 @@
 import { computed, type ComputedRef, type WritableComputedRef } from 'vue'
 import { useEditorStore } from '../../../stores/editor'
 import { DEFAULT_LANGUAGE } from '../../../i18n/languages'
+import { richTextSource, toRichText } from '../core/richText'
 import { isTranslatable } from '../core/translatable'
-import type { BlockInstance } from '../core/types'
+import type { BlockInstance, RichTextNode } from '../core/types'
 
 type AttrValue = string | number | boolean
 // fallback '' / false would otherwise infer literal types
@@ -52,5 +53,34 @@ export function useBlockText(
 	return {
 		value: useBlockAttribute(block, key, ''),
 		original: computed(() => (translating(store, block(), key) ? String(block().attributes[key] ?? '') : '')),
+	}
+}
+
+/**
+ * A `richText` attribute in the edited language: `value` as a document (null = no text; old plain strings converted,
+ * `align` = their alignment), `original` = the default language's while another one is edited. `write` stores a document;
+ * writes in a row with the same `step` are one undo step. A text typed back to the string it was becomes that string
+ * again: the page is unchanged, its translations aren't outdated.
+ */
+export function useBlockRichText(block: () => BlockInstance, key: string, align: () => unknown = () => undefined) {
+	const store = useEditorStore()
+	const raw = computed(() => {
+		const b = block()
+		return translating(store, b, key) ? b.translations?.[store.editLang]?.[key] : b.attributes[key]
+	})
+	// last plain string per language
+	const plain = new Map<string, string>()
+	return {
+		value: computed(() => toRichText(raw.value, align())),
+		original: computed(() => (translating(store, block(), key) ? toRichText(block().attributes[key], align()) : null)),
+		write(doc: RichTextNode | null, step?: string): void {
+			const b = block()
+			if (typeof raw.value === 'string' && raw.value) plain.set(store.editLang, raw.value)
+			const before = plain.get(store.editLang)
+			const unchanged = !!before && richTextSource(doc) === richTextSource(toRichText(before, align()))
+			const value = unchanged ? before : (doc ?? '')
+			if (translating(store, b, key)) store.updateBlockTranslation(b.id, store.editLang, { [key]: value }, step)
+			else store.updateBlockAttributes(b.id, { [key]: value }, step)
+		},
 	}
 }

@@ -66,6 +66,9 @@ export async function insertBlock(page: Page, title: string) {
 		.click()
 }
 
+/** The Text blocks' editable texts on the canvas (`fill`, `toHaveText`), in order. */
+export const texts = (page: Page) => page.locator('main [data-block-id]').getByTestId('rich-text-content')
+
 // 40×20 red PNG
 const TEST_PNG = Buffer.from(
 	'iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAJElEQVR4nGO4Y2MzIIhh1OJRi0ctHrV41OJRi0ctHrV45FgMABzjJr2Q+ZlYAAAAAElFTkSuQmCC',

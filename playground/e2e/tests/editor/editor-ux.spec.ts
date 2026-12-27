@@ -1,4 +1,4 @@
-import { test, expect, createPage, insertBlock, uploadImage } from '../../fixtures/staff.fixture'
+import { test, expect, createPage, insertBlock, texts, uploadImage } from '../../fixtures/staff.fixture'
 import type { Page } from '@playwright/test'
 
 test.beforeEach(async ({ staffPage: page }) => {
@@ -13,24 +13,24 @@ const settings = (page: Page) => page.locator('aside').last()
 test.describe('Editor UX', () => {
 	test('dragging a block from the sidebar creates it at the drop spot', async ({ staffPage: page }) => {
 		await insertBlock(page, 'Heading')
-		await inserter(page, 'Paragraph').dragTo(main(page).locator('[data-block-id]').first(), {
+		await inserter(page, 'Text').dragTo(main(page).locator('[data-block-id]').first(), {
 			targetPosition: { x: 40, y: 4 },
 		})
 		const blocks = main(page).locator('[data-block-id]')
 		await expect(blocks).toHaveCount(2)
 		// upper half of the heading → lands before it
-		await expect(blocks.first().getByPlaceholder('Click to add text...')).toBeVisible()
+		await expect(blocks.first().getByTestId('rich-text-content')).toBeVisible()
 	})
 
 	test('Ctrl+S saves the page, also while typing in a field', async ({ staffPage: page }) => {
-		await insertBlock(page, 'Paragraph')
+		await insertBlock(page, 'Text')
 		const save = page.getByTestId('page-save')
-		await page.getByPlaceholder('Click to add text...').fill('Saved by shortcut')
+		await texts(page).first().fill('Saved by shortcut')
 		await expect(save).toBeEnabled()
 		await page.keyboard.press('ControlOrMeta+s')
 		await expect(save).toBeDisabled()
 		await page.reload()
-		await expect(page.getByPlaceholder('Click to add text...')).toHaveValue('Saved by shortcut')
+		await expect(texts(page).first()).toHaveText('Saved by shortcut')
 	})
 
 	test('dragging onto an empty page creates the first block', async ({ staffPage: page }) => {
@@ -43,34 +43,35 @@ test.describe('Editor UX', () => {
 		await insertBlock(page, 'Heading')
 		await page.keyboard.press('Escape')
 		const box = (await main(page).boundingBox())!
-		await inserter(page, 'Paragraph').dragTo(main(page), {
+		await inserter(page, 'Text').dragTo(main(page), {
 			targetPosition: { x: box.width / 2, y: box.height - 20 },
 		})
 		const blocks = main(page).locator('[data-block-id]')
 		await expect(blocks).toHaveCount(2)
-		await expect(blocks.last().getByPlaceholder('Click to add text...')).toBeVisible()
+		await expect(blocks.last().getByTestId('rich-text-content')).toBeVisible()
 	})
 
 	test('the first block can move down one spot', async ({ staffPage: page }) => {
 		await insertBlock(page, 'Heading')
-		await insertBlock(page, 'Paragraph')
+		await insertBlock(page, 'Text')
 		const blocks = main(page).locator('[data-block-id]')
-		await blocks.first().hover()
+		// left edge: the selected text's toolbar covers the rest of the heading
+		await blocks.first().hover({ position: { x: 20, y: 12 } })
 		const handle = (await blocks.first().getByTestId('block-drag-handle').boundingBox())!
 		const second = (await blocks.nth(1).boundingBox())!
 		// gradual path: a one-step jump leaves the hover-only toolbar before Chromium starts the drag
 		await page.mouse.move(handle.x + 8, handle.y + 8)
 		await page.mouse.down()
-		// lower half of the paragraph → after it
+		// lower half of the text → after it
 		await page.mouse.move(handle.x + 8, second.y + second.height - 4, { steps: 10 })
 		await page.mouse.up()
-		await expect(blocks.first().getByPlaceholder('Click to add text...')).toBeVisible()
+		await expect(blocks.first().getByTestId('rich-text-content')).toBeVisible()
 		await expect(blocks.last().getByPlaceholder('Click to add heading...')).toBeVisible()
 	})
 
 	test('drop indicator does not shift the blocks', async ({ staffPage: page }) => {
 		await insertBlock(page, 'Heading')
-		await insertBlock(page, 'Paragraph')
+		await insertBlock(page, 'Text')
 		await page.keyboard.press('Escape')
 		const second = main(page).locator('[data-block-id]').nth(1)
 		const before = (await second.boundingBox())!.y
@@ -85,7 +86,7 @@ test.describe('Editor UX', () => {
 
 	test('drop indicator is a 4px line with 3px space each side', async ({ staffPage: page }) => {
 		await insertBlock(page, 'Heading')
-		await insertBlock(page, 'Paragraph')
+		await insertBlock(page, 'Text')
 		await page.keyboard.press('Escape')
 		const second = main(page).locator('[data-block-id]').nth(1)
 		await inserter(page, 'List').hover()
@@ -116,13 +117,13 @@ test.describe('Editor UX', () => {
 		await insertBlock(page, 'Card')
 		const cardContent = main(page).locator('.inner-blocks-container')
 
-		await inserter(page, 'Paragraph').hover()
+		await inserter(page, 'Text').hover()
 		await page.mouse.down()
 		await cardContent.hover({ position: { x: 20, y: 30 } })
 		await cardContent.hover({ position: { x: 24, y: 34 } })
 		await expect(page.getByTestId('drop-indicator')).toHaveCount(0)
 		await page.mouse.up()
-		await expect(main(page).getByPlaceholder('Click to add text...')).toHaveCount(0)
+		await expect(texts(page)).toHaveCount(0)
 	})
 
 	test('click-insert scrolls the new block into view', async ({ staffPage: page }) => {
@@ -130,16 +131,11 @@ test.describe('Editor UX', () => {
 		await page.keyboard.press('Escape') // deselect → append at the end
 		expect(await main(page).evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
 		await main(page).evaluate((el) => el.scrollTo(0, 0))
-		await insertBlock(page, 'Paragraph')
-		await expect(main(page).getByPlaceholder('Click to add text...')).toBeInViewport()
+		await insertBlock(page, 'Text')
+		await expect(texts(page)).toBeInViewport()
 	})
 
-	test('paragraph alignment and heading level in the sidebar', async ({ staffPage: page }) => {
-		await insertBlock(page, 'Paragraph')
-		await settings(page).getByTitle('Align right').click()
-		await expect(page.getByPlaceholder('Click to add text...')).toHaveClass(/text-right/)
-		await expect(page.getByTitle('Alignment: Align right')).toBeVisible()
-
+	test('heading level in the sidebar', async ({ staffPage: page }) => {
 		await insertBlock(page, 'Heading')
 		await settings(page).getByRole('button', { name: 'H1', exact: true }).click()
 		await expect(page.getByPlaceholder('Click to add heading...')).toHaveClass(/text-4xl/)

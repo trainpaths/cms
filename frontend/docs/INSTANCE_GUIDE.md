@@ -116,7 +116,7 @@ src/blocks/callout/
   CalloutIcon.vue   inline SVG, stroke="currentColor"
   CalloutSettings.vue   optional right-sidebar panel
 ```
-- Edit side imports from **`@trainpaths/cms/editor`** (`defineBlock`, `useBlockAttribute`, `useBlockText`, `useSelection`,
+- Edit side imports from **`@trainpaths/cms/editor`** (`defineBlock`, `useBlockAttribute`, `useBlockText`, `RichTextAttribute`, `useSelection`,
   `InlineToolbar`, `ToolbarDropdown`, `SettingsSection`, `BlockList`, `MediaActions`, `MediaField`, `useAutoResize`,
   types). The View imports from **`@trainpaths/cms/site`** only: it is server-rendered and shipped to visitors, the
   editor barrel would drag the editor into the public bundle.
@@ -129,7 +129,14 @@ src/blocks/callout/
   your block. Views and
   templates get plain, already localized `attributes` and
   `page` (title/meta in the page's language).
-- Attribute values: string, number or boolean (the API rejects anything else). Repeating content = inner blocks
+- **Rich text** (paragraphs, headings, bold, italic, underline, links, alignment, dividers) in your own block:
+  attribute `body: { type: 'richText', default: '', translatable: true }`; in the Edit
+  `<RichTextAttribute :block="block" attribute="body" placeholder="…" />` (text, formatting in the block's toolbar,
+  translation, undo); in the View `<RichTextView :doc="toRichText(block.attributes.body)" />` (both from
+  `@trainpaths/cms/site`; nothing without text). The value is a typed document, `''` or a plain string (seeds may write
+  one: blank line = new paragraph), so read it only through `toRichText`. Styles: class `rich-text` (`@layer components`: plain
+  rules in the site's `style.css` win); add `rich-text-inherit` to show the block's text colour on headings too.
+- Attribute values: string, number, boolean or a rich text document (the API rejects anything else). Repeating content = inner blocks
   (`allowedBlocks` + `<BlockList>` / `<ViewBlockList>`). Images: the `mediaId` attribute (one per block), see Images.
 - Links from an attribute: `:href="safeHref(url)"` (from `@trainpaths/cms/site`), the API stores any text;
   `javascript:` and the like become `#`.
@@ -197,19 +204,16 @@ h1 itself (one h1 per page). A missing template file falls back to the default l
 ## Posts
 
 A **post** is a page of kind `post` (admin → Posts, "+ New Post"): same slugs and URL (`/{slug}`), draft/publish,
-translations and tags as a page, but a **fixed layout**: hero image, title, publish date, tags, its rich
-text (one continuous text with headings, bold, italic, underline, links, alignment and dividers), then its blocks (the
-editor offers only paragraph, heading, list, image and link blocks in a post). **Tags are the categories** post lists
+translations and tags as a page, but a **fixed layout**: hero image, title, publish date, tags, then its
+blocks (the editor offers only text, heading, list, image and link blocks in a post). **Tags are the categories** post lists
 filter by.
-- Public layout: `PostContent.vue` (props `page`: `title`, `blocks`, `media`, `heroMediaId`, `richText`, `tags`,
+- Public layout: `PostContent.vue` (props `page`: `title`, `blocks`, `media`, `heroMediaId`, `tags`,
   `publishedAt`; slots `before`/`after`), picked by `PageView` for posts. Override it for the site's own post look
   (stable). A post with a `template` in the config renders with the template instead.
-- **Rich text**: `page.richText` is a typed document (or null), already in the visitor's language. An override or
-  template that builds the post itself renders it with `<RichTextView :doc="page.richText" />` (from
-  `@trainpaths/cms/site`; nothing for null), usually above `ViewBlockList`: **without it the text doesn't show**. "Heading
-  1-3" are `h2`-`h4`. Its look: class `rich-text` (`@layer components`, so rules in the site's `style.css` win).
+- **Text**: the Text block (`RichTextView`; "Heading 1-3" are `h2`-`h4`). Its look: class `rich-text` (`@layer components`, so
+  rules in the site's `style.css` win).
 - Post lists: every published post reaches the public app with the page state (`posts`, newest first: `title`,
-  `slug`, `hero` (a `MediaRef` for `<MediaImage>`, or null), `description` (meta description, else the first paragraph of the rich text, then of the blocks), `tags`,
+  `slug`, `hero` (a `MediaRef` for `<MediaImage>`, or null), `description` (meta description, else the first paragraph of its text), `tags`,
   `publishedAt`), so lists are server-rendered without a request. Read them reactively with
   `usePublicPostsStore().posts`, select with `filterPosts(posts, { tags, limit })` (tags: any of, normalized;
   `parseTags('news, events')` for a text setting), dates with `postDate(publishedAt, tag)` (UTC: server and browser
@@ -486,6 +490,12 @@ tried again every hour; other emails go out meanwhile.
 refused instead of getting the password unencrypted. Port 465 is supported.
 
 Changes to the block authoring API that need an edit in your blocks (released as minor versions):
+- **Posts have no `richText` field any more**: the update moves each post's text into a Text block in front of its other
+  blocks. An own `PostContent.vue` or post template drops its `<RichTextView :doc="page.richText" />`; `ViewBlockList` renders it.
+- **The paragraph block is the Text block** (rich text; still named `paragraph`): its `attributes.text` is a document once it was
+  edited. A replaced view, override or template that reads it as a string renders
+  `<RichTextView :doc="toRichText(block.attributes.text, block.attributes.alignment)" />` instead (from
+  `@trainpaths/cms/site`). It brings its own horizontal padding (`px-16`), and its `<p>`s are inside a `.rich-text` element.
 - **`useAttributeFallback` → `useBlockText`** (removed; see the release notes for the version): replace
   `const text = useBlockAttribute(() => props.block, 'text', '')` + `const original = useAttributeFallback(() => props.block, 'text')`
   with `const { value: text, original } = useBlockText(() => props.block, 'text')`.

@@ -495,6 +495,7 @@
 		},
 		"errors": {
 			"load": "Seite konnte nicht geladen werden",
+			"richText": "Der Texteditor konnte nicht geladen werden. Bitte laden Sie die Seite neu.",
 			"slug": "Slug konnte nicht geändert werden",
 			"tags": "Tags konnten nicht gespeichert werden",
 			"publish": "Seite konnte nicht veröffentlicht werden",
@@ -531,7 +532,6 @@
 			"toolbar": "Textformatierung",
 			"style": "Textstil",
 			"paragraph": "Absatz",
-			"placeholder": "Text schreiben…",
 			"bold": "Fett",
 			"italic": "Kursiv",
 			"underline": "Unterstrichen",
@@ -584,8 +584,8 @@
 			"description": "Eine Aufzählung oder nummerierte Liste erstellen"
 		},
 		"paragraph": {
-			"title": "Absatz",
-			"description": "Einen Textabsatz hinzufügen"
+			"title": "Text",
+			"description": "Absätze und Überschriften mit Fett, Kursiv und Links"
 		},
 		"posts": {
 			"title": "Beiträge",

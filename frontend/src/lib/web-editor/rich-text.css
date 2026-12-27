@@ -1,5 +1,5 @@
 /*
- * A post's rich text: public site (view/RichTextView.vue) and editor (editor/richText/) use the same class, so both look
+ * Rich text (Text blocks, posts): public site (view/RichTextView.vue) and editor (editor/richText/) use the same class, so both look
  * the same. Sizes and padding follow the heading and paragraph blocks. Component layer: an instance restyles it with
  * plain `.rich-text h2 { ... }` rules in its own stylesheet.
  */
@@ -48,6 +48,16 @@
 
 		hr {
 			@apply my-32 border-0 border-t border-gray-300;
+		}
+	}
+
+	/* a text colour was chosen: from the block wrapper, headings too. !: over an instance's own heading colour */
+	.rich-text-inherit,
+	.rich-text-inherit .rich-text {
+		@apply text-inherit!;
+
+		:is(h2, h3, h4) {
+			@apply text-inherit!;
 		}
 	}
 }

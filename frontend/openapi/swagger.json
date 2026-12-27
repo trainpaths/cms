@@ -3937,14 +3937,6 @@
               "type": "string"
             },
             "nullable": true
-          },
-          "richText": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RichTextNode"
-              }
-            ],
-            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4550,14 +4542,6 @@
             "additionalProperties": {
               "type": "string"
             }
-          },
-          "richText": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RichTextNode"
-              }
-            ],
-            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4728,10 +4712,6 @@
           },
           "metaDescription": {
             "type": "string"
-          },
-          "richText": {
-            "type": "string",
-            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4757,14 +4737,6 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/PageTextSources"
-              }
-            ],
-            "nullable": true
-          },
-          "richText": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RichTextNode"
               }
             ],
             "nullable": true
@@ -4915,14 +4887,6 @@
             "additionalProperties": {
               "type": "string"
             }
-          },
-          "richText": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RichTextNode"
-              }
-            ],
-            "nullable": true
           }
         },
         "additionalProperties": false
@@ -5604,14 +5568,6 @@
             "additionalProperties": {
               "type": "string"
             },
-            "nullable": true
-          },
-          "richText": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RichTextNode"
-              }
-            ],
             "nullable": true
           }
         },

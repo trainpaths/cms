@@ -56,7 +56,6 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 	private static partial Regex NonSlugChars();
 
 	private const string HeroOnPostsOnly = "Only posts have a hero image.";
-	private const string RichTextOnPostsOnly = "Only posts have rich text.";
 
 	/// <summary>Language code (primary subtag): keys of block and page translations.</summary>
 	[GeneratedRegex("^[a-z]{2,3}$")]
@@ -99,7 +98,6 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 					Status = p.Status,
 					Kind = p.Kind,
 					HeroMediaId = p.HeroMediaId,
-					RichText = p.RichText,
 					Fields = p.Fields,
 					MetaTitle = p.MetaTitle,
 					MetaDescription = p.MetaDescription,
@@ -176,14 +174,11 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		if (tagError is not null)
 			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, tagError);
 		var kind = req.Kind ?? PageKind.Page;
-		var (translations, translationError) = NormalizeTranslations(req.Translations ?? [], kind);
+		var (translations, translationError) = NormalizeTranslations(req.Translations ?? []);
 		if (translationError is not null)
 			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, translationError);
 		if (req.HeroMediaId is not null && kind != PageKind.Post)
 			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, HeroOnPostsOnly);
-		var (richText, richTextError) = NormalizeRichText(req.RichText, kind);
-		if (richTextError is not null)
-			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, richTextError);
 		// another site's fields may not exist here: fitted away, not rejected
 		var (fields, fieldError) = PageFieldValues.Normalize(cms.PageFields,
 			(req.Fields ?? []).Where(f => cms.PageFields.Any(d => d.Key == f.Key)).ToDictionary());
@@ -192,7 +187,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 
 		var detail = await CreateDraftAsync(title, string.IsNullOrWhiteSpace(req.Slug) ? title : req.Slug, req.Blocks,
 			req.MetaTitle?.Trim() ?? "", req.MetaDescription?.Trim() ?? "", translations, tagNames, kind, req.HeroMediaId,
-			richText, fields!, staffId, ct);
+			fields!, staffId, ct);
 		var found = detail.Media.Select(m => m.Id).ToHashSet();
 		var referenced = MediaService.CollectIds(req.Blocks);
 		referenced.UnionWith(PageFieldValues.MediaIds(cms.PageFields, req.HeroMediaId, fields));
@@ -200,7 +195,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		return ServiceResult<ImportPageResult>.Ok(new ImportPageResult(detail, missing));
 	}
 
-	/// <summary>A draft copy: "{title} (copy)", a free variant of the slug, same kind, blocks, hero, rich text, meta, translations and tags.</summary>
+	/// <summary>A draft copy: "{title} (copy)", a free variant of the slug, same kind, blocks, hero, meta, translations and tags.</summary>
 	public async Task<ServiceResult<PageDetail>> DuplicateAsync(Guid id, Guid staffId, CancellationToken ct)
 	{
 		var source = await db.Pages.AsNoTracking()
@@ -215,13 +210,13 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 			title = page.Title[..(MaxTitleLength - 7)].TrimEnd() + " (copy)";
 		return ServiceResult<PageDetail>.Ok(await CreateDraftAsync(title, page.Slug, page.Blocks, page.MetaTitle,
 			page.MetaDescription, page.Translations, Tag.SplitNames(source.Tags), page.Kind, page.HeroMediaId,
-			page.RichText, new Dictionary<string, string>(page.Fields), staffId, ct));
+			new Dictionary<string, string>(page.Fields), staffId, ct));
 	}
 
 	/// <summary>Import + duplicate: inputs already validated; the slug is a free variant of <paramref name="slugSource"/>.</summary>
 	private Task<PageDetail> CreateDraftAsync(string title, string slugSource, List<Block> blocks, string metaTitle,
 		string metaDescription, Dictionary<string, PageTextTranslation> translations, List<string> tagNames, PageKind kind,
-		Guid? heroMediaId, RichTextNode? richText, Dictionary<string, string> fields, Guid staffId, CancellationToken ct) =>
+		Guid? heroMediaId, Dictionary<string, string> fields, Guid staffId, CancellationToken ct) =>
 		db.RetryLostRaceAsync(async () =>
 		{
 			var page = new Page
@@ -230,7 +225,6 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 				Slug = await UniqueSlugFromAsync(slugSource, ct),
 				Kind = kind,
 				HeroMediaId = heroMediaId,
-				RichText = richText,
 				Fields = fields,
 				Blocks = blocks,
 				Translations = translations,
@@ -296,7 +290,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		Dictionary<string, PageTextTranslation>? translations = null;
 		if (req.Translations is not null)
 		{
-			(translations, var translationError) = NormalizeTranslations(req.Translations, page.Kind);
+			(translations, var translationError) = NormalizeTranslations(req.Translations);
 			if (translationError is not null)
 				return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, translationError);
 		}
@@ -323,11 +317,6 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 			}
 		}
 
-		// a document without content removes it
-		var (richText, richTextError) = NormalizeRichText(req.RichText, page.Kind);
-		if (richTextError is not null)
-			return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, richTextError);
-
 		Dictionary<string, string>? fields = null;
 		if (req.Fields is not null)
 		{
@@ -340,7 +329,6 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		var oldLiveTitles = LiveTitles(page.PublishedTranslations);
 		if (title is not null) page.Title = title;
 		if (req.HeroMediaId is not null) page.HeroMediaId = hero;
-		if (req.RichText is not null) page.RichText = richText;
 		if (fields is not null) page.Fields = fields;
 		if (slug is not null) page.Slug = slug;
 		if (req.MetaTitle is not null) page.MetaTitle = req.MetaTitle.Trim();
@@ -362,7 +350,6 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 			page.PublishedBlocks = CloneBlocks(page.Blocks);
 			page.PublishedTranslations = new(page.Translations);
 			page.PublishedHeroMediaId = page.HeroMediaId;
-			page.PublishedRichText = page.RichText;
 			page.PublishedFields = new(page.Fields);
 			page.Status = PageStatus.Published;
 			page.PublishedAt = DateTimeOffset.UtcNow;
@@ -375,7 +362,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 
 		var contentSent = req.Title is not null || req.Blocks is not null || req.MetaTitle is not null
 			|| req.MetaDescription is not null || req.Translations is not null || req.HeroMediaId is not null
-			|| req.Fields is not null || req.RichText is not null;
+			|| req.Fields is not null;
 		if (contentSent || publish || unpublish)
 			page.HasUnpublishedChanges = page.Status == PageStatus.Published && !MatchesSnapshot(page);
 		if (contentSent || req.Slug is not null || publish || unpublish)
@@ -430,26 +417,17 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		JsonSerializer.Deserialize<List<Block>>(JsonSerializer.Serialize(blocks, BlockJson), BlockJson)!;
 
 	/// <summary>
-	/// Working copy = live snapshot (block trees compared as JSON: attribute order counts; page translations by
-	/// language, order-independent).
+	/// Working copy = live snapshot (block trees compared as JSON, page translations by language). Key order doesn't
+	/// count: jsonb reorders the keys of attributes and rich text, a tree just sent still has the editor's order.
 	/// </summary>
 	private static bool MatchesSnapshot(Page p) =>
 		p.PublishedBlocks is not null && p.Title == p.PublishedTitle && p.MetaTitle == p.PublishedMetaTitle
 		&& p.HeroMediaId == p.PublishedHeroMediaId && PageFieldValues.Same(p.Fields, p.PublishedFields)
-		&& p.MetaDescription == p.PublishedMetaDescription && RichText.Same(p.RichText, p.PublishedRichText)
+		&& p.MetaDescription == p.PublishedMetaDescription
 		&& p.Translations.Count == p.PublishedTranslations.Count
-		&& p.Translations.All(t => SameTranslation(p.PublishedTranslations.GetValueOrDefault(t.Key), t.Value))
-		&& JsonSerializer.Serialize(p.Blocks, BlockJson) == JsonSerializer.Serialize(p.PublishedBlocks, BlockJson);
-
-	/// <summary><c>==</c> with the rich text compared as JSON (a record compares its lists by reference).</summary>
-	public static bool SameTranslation(PageTextTranslation? a, PageTextTranslation? b) =>
-		a is null || b is null
-			? a == b
-			: a with { RichText = null } == b with { RichText = null } && RichText.Same(a.RichText, b.RichText);
-
-	/// <summary>The rich text as stored (null = none), or why it can't be (<see cref="RichText.Normalize"/>).</summary>
-	private static (RichTextNode? Value, string? Error) NormalizeRichText(RichTextNode? doc, PageKind kind) =>
-		doc is not null && kind != PageKind.Post ? (null, RichTextOnPostsOnly) : RichText.Normalize(doc);
+		&& p.Translations.All(t => p.PublishedTranslations.GetValueOrDefault(t.Key) == t.Value)
+		&& JsonElement.DeepEquals(JsonSerializer.SerializeToElement(p.Blocks, BlockJson),
+			JsonSerializer.SerializeToElement(p.PublishedBlocks, BlockJson));
 
 	// "de=Titel|fr=Titre": compared as a whole (any language's live title changed)
 	private static string LiveTitles(Dictionary<string, PageTextTranslation> translations) =>
@@ -457,12 +435,12 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 			.Select(t => $"{t.Key}={t.Value.Title}"));
 
 	/// <summary>
-	/// Trimmed title/meta and normalized rich text translations, entries without any text dropped, or the first error
-	/// (code not a language code, text over the default fields' limits, rich text invalid or on a page). Codes need not be configured: removing a language from the config
+	/// Trimmed title/meta translations, entries without any text dropped, or the first error
+	/// (code not a language code, text over the default fields' limits). Codes need not be configured: removing a language from the config
 	/// and adding it back keeps its text.
 	/// </summary>
 	private static (Dictionary<string, PageTextTranslation> Value, string? Error) NormalizeTranslations(
-		Dictionary<string, PageTextTranslation> raw, PageKind kind)
+		Dictionary<string, PageTextTranslation> raw)
 	{
 		var result = new Dictionary<string, PageTextTranslation>();
 		foreach (var (code, value) in raw)
@@ -471,17 +449,12 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 				return (result, $"'{code}' is not a language code.");
 			var text = new PageTextTranslation(value?.Title?.Trim() ?? "", value?.MetaTitle?.Trim() ?? "",
 				value?.MetaDescription?.Trim() ?? "");
-			var (richText, richTextError) = NormalizeRichText(value?.RichText, kind);
-			if (richTextError is not null)
-				return (result, $"{richTextError} ({code})");
-			text = text with { RichText = richText };
 			if (value?.Sources is { } hashes)
 			{
 				// a source only next to a translated field
 				var sources = new PageTextSources(text.Title.Length > 0 ? hashes.Title ?? "" : "",
-					text.MetaTitle.Length > 0 ? hashes.MetaTitle ?? "" : "", text.MetaDescription.Length > 0 ? hashes.MetaDescription ?? "" : "",
-					richText is not null && hashes.RichText is { Length: > 0 } hash ? hash : null);
-				if (new[] { sources.Title, sources.MetaTitle, sources.MetaDescription, sources.RichText }.Any(h => h?.Length > MaxSourceHashLength))
+					text.MetaTitle.Length > 0 ? hashes.MetaTitle ?? "" : "", text.MetaDescription.Length > 0 ? hashes.MetaDescription ?? "" : "");
+				if (new[] { sources.Title, sources.MetaTitle, sources.MetaDescription }.Any(h => h.Length > MaxSourceHashLength))
 					return (result, $"Translation sources ({code}) must be at most {MaxSourceHashLength} characters.");
 				if (sources != new PageTextSources())
 					text = text with { Sources = sources };
@@ -591,12 +564,31 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 
 	/// <summary>
 	/// Returns an error message for the first invalid block, or null when the tree is valid.
-	/// Also normalizes explicit JSON nulls for <c>attributes</c>/<c>innerBlocks</c> to empty collections.
+	/// Also normalizes explicit JSON nulls for <c>attributes</c>/<c>innerBlocks</c> to empty collections, and rich text
+	/// documents (<see cref="RichText.Normalize(JsonElement, RichText.Usage)"/>). Their limits count for the whole page, per language.
 	/// </summary>
 	public static string? ValidateBlocks(List<Block> blocks)
 	{
 		var count = 0;
+		// by language code, "" = the attributes themselves
+		var richText = new Dictionary<string, RichText.Usage>();
 		return Walk(blocks, 1);
+
+		string? CheckValues(Dictionary<string, JsonElement> values, string code, string label)
+		{
+			foreach (var (key, value) in values.Where(v => !IsPrimitive(v.Value)).ToList())
+			{
+				if (value.ValueKind != JsonValueKind.Object)
+					return $"{label}{key}' must be a string, number, boolean or rich text document.";
+				if (!richText.TryGetValue(code, out var usage))
+					richText[code] = usage = new RichText.Usage();
+				var (document, error) = RichText.Normalize(value, usage);
+				if (error is not null)
+					return $"{label}{key}' must be a string, number, boolean or rich text document: {error}";
+				values[key] = document;
+			}
+			return null;
+		}
 
 		string? Walk(List<Block> level, int depth)
 		{
@@ -612,11 +604,8 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 					return $"Invalid block name '{block.Name}'.";
 				block.Attributes ??= new();
 				block.InnerBlocks ??= [];
-				foreach (var (key, value) in block.Attributes)
-				{
-					if (!IsPrimitive(value))
-						return $"Attribute '{key}' of block '{block.Id}' must be a string, number or boolean.";
-				}
+				if (CheckValues(block.Attributes, "", $"Block '{block.Id}': attribute '") is { } attributeError)
+					return attributeError;
 				if (block.Translations is not null)
 				{
 					foreach (var (code, values) in block.Translations)
@@ -625,9 +614,8 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 							return $"Block '{block.Id}': '{code}' is not a language code.";
 						if (values is null)
 							return $"Block '{block.Id}': translations of '{code}' must be an object.";
-						foreach (var (key, value) in values)
-							if (!IsPrimitive(value))
-								return $"Translation '{code}.{key}' of block '{block.Id}' must be a string, number or boolean.";
+						if (CheckValues(values, code, $"Block '{block.Id}': translation '{code}.") is { } translationError)
+							return translationError;
 					}
 					// stored without empty languages; none left = no translations key
 					foreach (var code in block.Translations.Where(t => t.Value.Count == 0).Select(t => t.Key).ToList())
@@ -712,6 +700,6 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 				PageFieldValues.MediaIds(cms.PageFields, p.HeroMediaId, p.Fields), ct),
 			p.CreatedAt, p.UpdatedAt, p.PublishedAt, p.HasUnpublishedChanges, config?.Template,
 			config?.IsLocked ?? false, config?.Editable ?? true, p.MetaTitle, p.MetaDescription, p.Translations, p.Kind,
-			p.HeroMediaId, PageFieldValues.Fit(cms.PageFields, p.Fields), p.RichText);
+			p.HeroMediaId, PageFieldValues.Fit(cms.PageFields, p.Fields));
 	}
 }

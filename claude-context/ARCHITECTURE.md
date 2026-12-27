@@ -205,15 +205,9 @@ nginx, the HTML endpoint, the renderer keys and the language prefixes, for a cos
 - **Hero** = `HeroMediaId` (working copy) / `PublishedHeroMediaId` (snapshot): content like the title (publish copies
   it, `HasUnpublishedChanges` compares it), resolved into `media[]` like block images, no FK (a deleted image renders
   nothing, as in blocks). `UpdatePageRequest.heroMediaId`: id or `""` to remove; pages reject it.
-- **RichText** = `RichText` / `PublishedRichText`: one continuous text with inline formatting, a field of the post next to
-  the block list (hero, RichText, blocks), because a text of one block per paragraph has no bold or links inside a
-  sentence and is painful to write. Posts only; content like the hero, translated per language like the title (whole
-  document). Stored as a small **typed JSON document** (the editor's, Tiptap): nodes `doc`, `paragraph`, `heading`,
-  `horizontalRule`, `text`, `hardBreak`; marks `bold`, `italic`, `underline`, `link`; attributes `level` (2-4: the post
-  title is the page's only `h1`, "Heading 1" is an `h2`), `textAlign`, `href`. The API rejects anything else and the
-  public site renders it with Vue components. Rejected: an HTML string (needs a sanitizer on every write and `v-html` on
-  the public site) and a string attribute on a block (then it is a block, not a field of the post). No lists, images,
-  quotes or colours in it: those stay blocks.
+- **Text** = Text blocks (see Rich text): hero + blocks, nothing else. A new post starts with an empty one. It was a field of its
+  own next to the blocks once (`Page.RichText`, until the migration `TextBlockInPosts` moved it into the first block, with its
+  translations and their source hashes; `parsePageExport` does the same for old export files).
 - **Categories = tags** (live, no snapshot): post lists filter by them.
 - **Post lists render from the state**: every published post as a summary (`PublicPostSummary`: title, slug, hero,
   description = meta description else the first paragraph, tags, publishedAt; newest first) rides in `RenderState` /
@@ -236,20 +230,39 @@ type text/image/checkbox/select, hint, options) and gives them meaning in its te
 - Public: `PublicPage.fields`; `SiteHeader`/`SiteFooter` get the shown page as `page` (public app + admin preview).
 - Values aren't localized (one per page). Rejected: footer variants as a CMS feature (#90): too site-specific.
 
+## Rich text: a typed document inside a block
+Text with bold, links and headings lives in the **Text block** (named `paragraph`, key `text`), for pages and posts.
+- **Format**: the editor's (Tiptap) JSON document, limited to a small typed schema (`RichTextNode`): nodes `doc`, `paragraph`,
+  `heading`, `horizontalRule`, `text`, `hardBreak`; marks `bold`, `italic`, `underline`, `link`; attributes `level` (2-4: the
+  page title is the only `h1`, "Heading 1" is an `h2`), `textAlign`, `href`. The API rejects anything else and the public site
+  renders it with Vue components. Rejected: an HTML string (needs a sanitizer on every write and `v-html` on the public
+  site). No lists, images, quotes or colours in it: those stay blocks. Newsletter emails use the same format and editor.
+- **One text block**, no plain paragraph next to it: it would save visitors nothing (they never load Tiptap) and owners would
+  have to rebuild a paragraph to make one word bold.
+- **Strings stay valid.** `text` is a document or a plain string (content from before, seeds, exports, `cms.config.json`),
+  converted when read (`toRichText`: blank line = new paragraph, line break = `hardBreak`, the old `alignment` attribute = the
+  paragraphs' `textAlign`) and saved as a document on the first edit, never by opening the page. Same key on purpose: a
+  translation may still be a string while the default is a document, and the overlay stays one line.
+- Compared as text: the hash a translation records is of the string as it is, or of the document's canonical JSON
+  (`textSource`). `jsonb` reorders keys, so the editor puts documents in canonical order when it loads a page.
+
 ## Block contract (frontend ⇄ API ⇄ DB)
 ```json
 { "id": "nanoid", "name": "card", "attributes": { "title": "Hi", "level": 2, "open": true },
   "translations": { "de": { "title": "Hallo" } }, "innerBlocks": [] }
 ```
-- `translations` (optional, omitted when empty): per language code (`^[a-z]{2,3}$`), primitive values like
+- `translations` (optional, omitted when empty): per language code (`^[a-z]{2,3}$`), the same values as
   attributes. Empty languages are dropped on write; codes need not be configured (removing a language from the config
   and adding it back keeps its text). Public reads never contain it (`PublicPageService.Localize`).
 - `translationSources` (optional, same shape, string values ≤ 16 chars): per translation, the editor's hash of the
   default text it was made from (outdated check); opaque to the API, never public. Page translations carry the same in
   `sources` (`{ title, metaTitle, metaDescription }`, "" = none).
 - The backend does **not** know block types. It validates structure only (`PageService.ValidateBlocks`):
-  non-empty `id` (≤64), `name` matches `^[a-z0-9-]+$`, attribute values are string/number/boolean,
-  depth ≤ 10, ≤ 2000 blocks. Explicit JSON nulls for `attributes`/`innerBlocks` are normalized to empty.
+  non-empty `id` (≤64), `name` matches `^[a-z0-9-]+$`, attribute (and translation) values are string/number/boolean
+  or a **rich text document**, depth ≤ 10, ≤ 2000 blocks. Explicit JSON nulls for `attributes`/`innerBlocks` are normalized to empty.
+- A document (`RichTextNode`, see Rich text) is the one object allowed as a value: checked and normalized by
+  `RichText.Normalize`, its limits counted per page and language, one without content stored as `""`. Any other object
+  is a 400. `HasUnpublishedChanges` compares trees independent of key order: `jsonb` reorders the keys.
 - Adding a block type is therefore frontend-only (see `BLOCK_SYSTEM.md`).
 
 ## Draft vs live (save ≠ publish)

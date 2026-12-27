@@ -1,10 +1,10 @@
-import type { Block, PageDetail, PageTextTranslation, SiteConfigResponse } from '@trainpaths/cms/src/api/types.gen.ts'
+import type { Block, PageDetail, PageTextTranslation, RichTextNode, SiteConfigResponse } from '@trainpaths/cms/src/api/types.gen.ts'
 import { MEDIA, toRef } from './media'
 
 /** The one demo page as first seen (published) plus the site around it: main menu and site config. */
 
 type Lang = 'de' | 'fr' | 'it'
-type Texts = Partial<Record<Lang, Record<string, string>>>
+type Texts = Partial<Record<Lang, Record<string, string | RichTextNode>>>
 
 let next = 0
 function block(name: string, attributes: Block['attributes'], texts: Texts = {}, innerBlocks: Block[] = []): Block {
@@ -14,8 +14,27 @@ function block(name: string, attributes: Block['attributes'], texts: Texts = {},
 
 const heading = (text: string, level: number, texts: Texts = {}, extra: Block['attributes'] = {}) =>
 	block('heading', { text, level, ...extra }, texts)
-const paragraph = (text: string, texts: Texts = {}, extra: Block['attributes'] = {}) =>
+const paragraph = (text: string | RichTextNode, texts: Texts = {}, extra: Block['attributes'] = {}) =>
 	block('paragraph', { text, ...extra }, texts)
+/** One centered paragraph: plain runs, bold ones (`**` around) and one link to the repo (`[]` around). */
+const centered = (text: string): RichTextNode => ({
+	type: 'doc',
+	content: [
+		{
+			type: 'paragraph',
+			attrs: { textAlign: 'center' },
+			content: text
+				.split(/(\*\*.+?\*\*|\[.+?\])/)
+				.filter(Boolean)
+				.map((run): RichTextNode => {
+					if (run.startsWith('**')) return { type: 'text', text: run.slice(2, -2), marks: [{ type: 'bold' }] }
+					if (run.startsWith('['))
+						return { type: 'text', text: run.slice(1, -1), marks: [{ type: 'link', attrs: { href: REPO } }] }
+					return { type: 'text', text: run }
+				}),
+		},
+	],
+})
 const link = (label: string, url: string, texts: Texts = {}, extra: Block['attributes'] = {}) =>
 	block('link', { label, url, ...extra }, texts)
 const listItem = (text: string, de: string) => block('list-item', { text }, { de: { text: de } })
@@ -140,9 +159,15 @@ export function seedBlocks(): Block[] {
 			listItem('Your developer can add blocks of their own.', 'Dein Entwicklungsteam kann eigene Blöcke hinzufügen.'),
 		]),
 		paragraph(
-			'Paragraphs can be aligned and coloured with the site palette, like this one.',
-			{ de: { text: 'Absätze lassen sich ausrichten und mit der Farbpalette der Website einfärben, wie dieser hier.' } },
-			{ alignment: 'center', backgroundColor: 'light', textColor: 'dark', blockWidth: 'wide' },
+			centered('Text can be **bold** or contain [a link], be aligned and coloured with the site palette, like this one.'),
+			{
+				de: {
+					text: centered(
+						'Text kann **fett** sein oder [einen Link] enthalten, ausgerichtet und mit der Farbpalette der Website eingefärbt werden, wie dieser hier.',
+					),
+				},
+			},
+			{ backgroundColor: 'light', textColor: 'dark', blockWidth: 'wide' },
 		),
 		block(
 			'image',
@@ -215,7 +240,6 @@ export function seedPage(): PageDetail {
 		translations: structuredClone(translations),
 		kind: 'page',
 		heroMediaId: null,
-		richText: null,
 		fields: {},
 	}
 }

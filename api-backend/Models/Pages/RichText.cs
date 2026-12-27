@@ -32,10 +32,10 @@ public enum RichTextAlign
 }
 
 /// <summary>
-/// One node of a post's rich text; the stored value is the <c>doc</c> node. The JSON is the editor's (Tiptap) document,
+/// One node of a rich text (Text blocks, posts, newsletter emails); the stored value is the <c>doc</c> node. The JSON is the editor's (Tiptap) document,
 /// limited to these nodes, marks and attributes: anything else fails to deserialize (400). What belongs where is
-/// checked by <see cref="Services.Pages.RichText"/>. Compare documents as JSON
-/// (<see cref="Services.Pages.RichText.Same"/>): <c>==</c> compares the lists by reference.
+/// checked by <see cref="Services.Pages.RichText"/>. Compare documents as JSON:
+/// <c>==</c> compares the lists by reference.
 /// </summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RichTextNode(

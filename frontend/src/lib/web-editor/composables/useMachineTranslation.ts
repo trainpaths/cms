@@ -6,19 +6,50 @@ import { errorMessage } from '../../../api-error'
 import { useEditorStore } from '../../../stores/editor'
 import { useInstanceStore } from '../../../stores/instance'
 import { DEFAULT_LANGUAGE } from '../../../i18n/languages'
-import { blockFieldState, pageFieldState, textFields, type PageText, type TextField } from '../core/translatable'
+import { blockFieldState, pageFieldState, textFields, type PageText } from '../core/translatable'
 import type { RichTextNode } from '../core/types'
 
-const isRichText = (field: TextField) => field.blockId === null && field.key === 'richText'
+// limits of one POST /api/translate (TranslateController: 500 texts, 512 KB body)
+const MAX_TEXTS = 500
+const MAX_BYTES = 400_000
+
+/** `texts` in requests the API accepts, in order. */
+export function translateRequests(texts: string[]): string[][] {
+	const requests: string[][] = []
+	const encoder = new TextEncoder()
+	let bytes = 0
+	for (const text of texts) {
+		const size = encoder.encode(JSON.stringify(text)).length + 1
+		const current = requests.at(-1)
+		if (!current || current.length === MAX_TEXTS || bytes + size > MAX_BYTES) {
+			requests.push([text])
+			bytes = size
+		} else {
+			current.push(text)
+			bytes += size
+		}
+	}
+	return requests
+}
 
 async function translateTexts(target: string, texts: string[], format: 'text' | 'html'): Promise<string[]> {
-	return texts.length ? (await postApiTranslate({ body: { target, texts, ...(format === 'html' && { format }) } })).data.texts : []
+	const translated: string[] = []
+	// one after the other: the API already sends each to DeepL in parallel batches
+	for (const request of translateRequests(texts))
+		translated.push(
+			...(await postApiTranslate({ body: { target, texts: request, ...(format === 'html' && { format }) } })).data.texts,
+		)
+	return translated
 }
 
 /** Paragraph by paragraph as HTML (bold and links stay on their words), read back through the editor's schema. */
-async function translateRichText(target: string, doc: RichTextNode): Promise<RichTextNode | null> {
+async function translateDocs(target: string, docs: RichTextNode[]): Promise<(RichTextNode | null)[]> {
+	if (!docs.length) return []
 	const { fromHtmlParts, toHtmlParts } = await import('../editor/richText/html')
-	return fromHtmlParts(doc, await translateTexts(target, toHtmlParts(doc), 'html'))
+	const parts = docs.map(toHtmlParts)
+	const translated = await translateTexts(target, parts.flat(), 'html')
+	let next = 0
+	return docs.map((doc, i) => fromHtmlParts(doc, translated.slice(next, (next += parts[i]!.length))))
 }
 
 // one request at a time across the editor (header hint + Page tab)
@@ -61,17 +92,17 @@ export function useMachineTranslation() {
 		}
 		running.value = true
 		try {
-			const plain = fields.filter((f) => !isRichText(f))
-			const doc = fields.some(isRichText) ? store.pageRichText : null
-			const [texts, richText] = await Promise.all([
+			const plain = fields.filter((f) => !f.doc)
+			const rich = fields.filter((f) => f.doc)
+			const [texts, docs] = await Promise.all([
 				translateTexts(code, plain.map((f) => f.source), 'text'),
-				doc && translateRichText(code, doc),
+				translateDocs(code, rich.map((f) => f.doc!)),
 			])
 			// the owner may have switched language or page meanwhile: apply only to the one it was asked for
 			if (store.editLang !== code || store.pageId !== pageId) return
 			const entries = [
 				...plain.map((field, i) => ({ blockId: field.blockId, key: field.key, text: texts[i] ?? '' })),
-				...(richText ? [{ blockId: null, key: 'richText', text: richText }] : []),
+				...rich.flatMap(({ blockId, key }, i) => (docs[i] ? [{ blockId, key, text: docs[i] }] : [])),
 			].filter((entry) => !missingOnly || stillMissing(code, entry.blockId, entry.key))
 			store.applyTranslations(code, entries)
 			toast({ message: t('editor.deepl.done', entries.length), type: 'success' })

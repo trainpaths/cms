@@ -132,16 +132,18 @@ public class PageServiceTests
 	}
 
 	[Fact]
-	public void Localize_PicksTheTranslatedRichText_ElseTheDefaults()
+	public void Localize_OverlaysDocuments_AndMixesThemWithStrings()
 	{
-		static RichTextNode Doc(string text) => new(RichTextNodeType.Doc,
-			Content: [new(RichTextNodeType.Paragraph, Content: [new(RichTextNodeType.Text, Text: text)])]);
-		var page = Live([], new() { ["de"] = new PageTextTranslation(RichText: Doc("Hallo")), ["fr"] = new PageTextTranslation("À propos") })
-			with { RichText = Doc("Hello") };
+		const string doc = """{"type":"doc","content":[{"type":"paragraph"}]}""";
+		var text = Block("paragraph", new() { ["text"] = Json(doc) });
+		text.Translations = new() { ["de"] = new() { ["text"] = Json("\"Hallo\"") }, ["fr"] = new() { ["text"] = Json("\"\"") } };
+		var old = Block("paragraph", new() { ["text"] = Json("\"Hello\"") });
+		old.Translations = new() { ["de"] = new() { ["text"] = Json(doc) } };
 
-		RichText.FirstParagraph(PublicPageService.Localize(page, "de", "en").RichText).Should().Be("Hallo");
-		RichText.FirstParagraph(PublicPageService.Localize(page, "fr", "en").RichText).Should().Be("Hello");
-		RichText.FirstParagraph(PublicPageService.Localize(page, "en", "en").RichText).Should().Be("Hello");
+		var de = PublicPageService.Localize(Live([text, old]), "de", "en").Blocks;
+		de[0].Attributes["text"].GetString().Should().Be("Hallo");
+		de[1].Attributes["text"].GetRawText().Should().Be(doc);
+		PublicPageService.Localize(Live([text]), "fr", "en").Blocks[0].Attributes["text"].GetRawText().Should().Be(doc);
 	}
 
 	[Theory]
@@ -377,6 +379,68 @@ public class PageServiceTests
 	public void ValidateBlocks_RejectsNonPrimitiveAttributes() =>
 		PageService.ValidateBlocks([Block("card", new() { ["nested"] = Json("{\"a\":1}") })])
 			.Should().Contain("nested");
+
+	[Fact]
+	public void ValidateBlocks_NormalizesRichText_InAttributesAndTranslations()
+	{
+		var block = Block("paragraph", new()
+		{
+			["text"] = Json("""{ "content": [{ "content": [{ "text": "Hi", "marks": [], "type": "text" }], "attrs": { "textAlign": "left" }, "type": "paragraph" }], "type": "doc" }"""),
+			["empty"] = Json("""{ "type": "doc", "content": [{ "type": "paragraph" }] }"""),
+		});
+		block.Translations = new()
+		{
+			["de"] = new() { ["text"] = Json("""{ "type": "doc", "content": [{ "type": "horizontalRule" }] }""") },
+			["fr"] = new() { ["text"] = Json("\"Salut\"") }, // a plain string next to a document
+		};
+
+		PageService.ValidateBlocks([block]).Should().BeNull();
+		block.Attributes["text"].GetRawText().Should()
+			.Be("""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hi"}]}]}""");
+		block.Attributes["empty"].GetString().Should().Be("");
+		block.Translations["de"]["text"].GetRawText().Should().Be("""{"type":"doc","content":[{"type":"horizontalRule"}]}""");
+		block.Translations["fr"]["text"].GetString().Should().Be("Salut");
+	}
+
+	[Theory]
+	[InlineData("{}")]
+	[InlineData("null")]
+	[InlineData("""["type"]""")]
+	[InlineData("""{ "type": "doc", "content": [{ "type": "image" }] }""")]
+	[InlineData("""{ "type": "doc", "extra": 1 }""")]
+	[InlineData("""{ "type": "paragraph" }""")]
+	[InlineData("""{ "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "x", "marks": [{ "type": "link", "attrs": { "href": "javascript:alert(1)" } }] }] }] }""")]
+	public void ValidateBlocks_RejectsAnyOtherObject(string value)
+	{
+		PageService.ValidateBlocks([Block("paragraph", new() { ["text"] = Json(value) })]).Should().Contain("rich text");
+		var translated = Block("paragraph");
+		translated.Translations = new() { ["de"] = new() { ["text"] = Json(value) } };
+		PageService.ValidateBlocks([translated]).Should().Contain("de.text");
+	}
+
+	[Fact]
+	public void ValidateBlocks_RichTextLimits_CountPerPageAndLanguage()
+	{
+		var half = Json($$"""{ "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "{{new string('a', RichText.MaxTextLength / 2 + 1)}}" }] }] }""");
+		Block Text() => Block("paragraph", new() { ["text"] = half });
+
+		PageService.ValidateBlocks([Text(), Block("card", null, Text())]).Should().Contain("characters");
+		var translated = Text();
+		translated.Translations = new() { ["de"] = new() { ["text"] = half } };
+		PageService.ValidateBlocks([translated]).Should().BeNull();
+	}
+
+	[Fact]
+	public void FirstParagraph_ReadsStringsAndDocuments()
+	{
+		static Block Text(string json) => Block("paragraph", new() { ["text"] = Json(json) });
+		var heading = Text("""{ "type": "doc", "content": [{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Title" }] }] }""");
+
+		PublicPageService.FirstParagraph([Text("\"  \""), heading, Text("\"One\\r\\ntwo\\n \\nthree\"")]).Should().Be("One two");
+		PublicPageService.FirstParagraph([heading, Block("card", null, Text(
+			"""{ "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Deep" }] }] }"""))]).Should().Be("Deep");
+		PublicPageService.FirstParagraph([heading]).Should().Be("");
+	}
 
 	[Fact]
 	public void ValidateBlocks_RejectsInvalidName() =>

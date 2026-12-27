@@ -1,6 +1,14 @@
-import { test, expect, createPost, editLanguage, insertBlock, publish, type Page } from '../../fixtures/staff.fixture'
+import { test, expect, createPage, editLanguage, insertBlock, publish, texts, type Page } from '../../fixtures/staff.fixture'
 
-const text = (page: Page) => page.getByTestId('rich-text-content')
+const main = (page: Page) => page.locator('main')
+const text = (page: Page) => texts(page).first()
+
+/** A new page with one empty Text block. */
+async function createTextPage(page: Page) {
+	await createPage(page)
+	await insertBlock(page, 'Text')
+	await expect(text(page)).toBeVisible()
+}
 
 async function choose(page: Page, dropdown: 'rich-text-style' | 'rich-text-align', option: string) {
 	await page.getByTestId(dropdown).getByRole('button').first().click()
@@ -12,15 +20,11 @@ async function selectBack(page: Page, length: number) {
 	for (let i = 0; i < length; i++) await page.keyboard.press('Shift+ArrowLeft')
 }
 
-test('a post text with every format, published, looks the same on the public site', async ({
+test('a text with every format, published, looks the same on the public site', async ({
 	staffPage: page,
 	browser,
 }) => {
-	await createPost(page)
-	await expect(text(page)).toBeVisible()
-	// opening a post changes nothing
-	await expect(page.getByTestId('page-save')).toBeDisabled()
-
+	await createTextPage(page)
 	await text(page).click()
 	await page.keyboard.type('Main point')
 	await choose(page, 'rich-text-style', 'Heading 1')
@@ -44,7 +48,7 @@ test('a post text with every format, published, looks the same on the public sit
 	await page.getByTestId('rich-text-link').click()
 	await page.getByTestId('rich-text-link-input').fill('javascript:alert(1)')
 	await page.getByTestId('rich-text-link-apply').click()
-	await expect(page.getByTestId('rich-text-toolbar').getByRole('alert')).toBeVisible()
+	await expect(main(page).getByRole('alert')).toBeVisible()
 	await page.getByTestId('rich-text-link-input').fill('example.com/more')
 	await page.getByTestId('rich-text-link-input').press('Enter')
 	await expect(text(page)).toBeFocused()
@@ -63,10 +67,10 @@ test('a post text with every format, published, looks the same on the public sit
 		if (r.request().resourceType() === 'script') scripts.push(r.text())
 	})
 	await visitor.goto(`/${slug}`, { waitUntil: 'networkidle' })
-	const post = visitor.getByTestId('rich-text')
-	await expect(post.locator('h2')).toHaveText('Main point')
-	await expect(post.locator('h2')).toHaveCSS('text-align', 'center')
-	const paragraph = post.locator('p').first()
+	const published = visitor.getByTestId('rich-text')
+	await expect(published.locator('h2')).toHaveText('Main point')
+	await expect(published.locator('h2')).toHaveCSS('text-align', 'center')
+	const paragraph = published.locator('p').first()
 	await expect(paragraph).toHaveText('Plain bold italic under see more')
 	await expect(paragraph.locator('strong')).toHaveText('bold')
 	await expect(paragraph.locator('em')).toHaveText('italic')
@@ -74,8 +78,8 @@ test('a post text with every format, published, looks the same on the public sit
 	await expect(paragraph.locator('a')).toHaveText('more')
 	await expect(paragraph.locator('a')).toHaveAttribute('href', 'https://example.com/more')
 	await expect(paragraph.locator('a')).toHaveAttribute('target', '_blank')
-	await expect(post.locator('hr')).toHaveCount(1)
-	await expect(post.locator('h4')).toHaveText('After the line')
+	await expect(published.locator('hr')).toHaveCount(1)
+	await expect(published.locator('h4')).toHaveText('After the line')
 	// the editor never reaches visitors
 	expect((await Promise.all(scripts)).filter((source) => source.includes('ProseMirror'))).toHaveLength(0)
 
@@ -86,34 +90,39 @@ test('a post text with every format, published, looks the same on the public sit
 	await expect(page.getByTestId('page-publish')).toBeDisabled()
 })
 
-test('keys in the text leave the blocks alone, undo is its own', async ({ staffPage: page }) => {
-	await createPost(page)
-	await insertBlock(page, 'Paragraph')
-	const block = page.getByPlaceholder('Click to add text...')
-	await block.fill('A block')
-	await expect(page.getByTestId('sidebar-tab-block')).toHaveAttribute('aria-selected', 'true')
+test('keys in the text are its own, for the page all its typing is one undo step', async ({ staffPage: page }) => {
+	await createTextPage(page)
+	await insertBlock(page, 'Heading')
+	const heading = page.getByPlaceholder('Click to add heading...')
+	await heading.fill('A block')
 
-	// focusing the text clears the block selection
+	// focusing the text selects its block
 	await text(page).click()
-	await expect(page.getByTestId('sidebar-tab-page')).toHaveAttribute('aria-selected', 'true')
+	await expect(page.getByTestId('rich-text-toolbar')).toBeVisible()
 	await page.keyboard.type('one two')
 	for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace', 'Delete']) await page.keyboard.press(key)
-	await expect(block).toHaveValue('A block')
-	await expect(page.getByTestId('sidebar-tab-page')).toHaveAttribute('aria-selected', 'true')
+	await expect(page.locator('main [data-block-id]')).toHaveCount(2)
+	await expect(page.getByTestId('rich-text-toolbar')).toBeVisible()
 	await expect(text(page)).toHaveText('one tw')
 
 	await page.keyboard.press('Control+z')
 	await expect(text(page)).not.toHaveText('one tw')
-	await expect(block).toHaveValue('A block')
+	await expect(heading).toHaveValue('A block')
 	await page.keyboard.press('Control+Shift+z')
 	await expect(text(page)).toHaveText('one tw')
 
 	await page.keyboard.press('Control+s')
 	await expect(page.getByTestId('page-save')).toBeDisabled()
+
+	await page.getByTitle('Undo (Ctrl+Z)').click()
+	await expect(text(page)).toHaveText('')
+	await expect(heading).toHaveValue('A block')
+	await page.getByTitle('Redo (Ctrl+Shift+Z)').click()
+	await expect(text(page)).toHaveText('one tw')
 })
 
 test('pasted text keeps the formats the field knows', async ({ staffPage: page }) => {
-	await createPost(page)
+	await createTextPage(page)
 	await text(page).click()
 	await text(page).evaluate((element) => {
 		const data = new DataTransfer()
@@ -149,8 +158,7 @@ test('the text is translated per language, by DeepL with its formats', async ({ 
 			json: { texts: texts.map((t) => t.replace(/<[^>]*>|[^<]+/g, (m) => (m.startsWith('<') ? m : m.toUpperCase()))) },
 		})
 	})
-	await page.reload()
-	await createPost(page)
+	await createTextPage(page) // full page load: reads the stubbed config
 	await text(page).click()
 	await page.keyboard.type('Tom & ')
 	await page.keyboard.press('Control+b')
@@ -171,5 +179,5 @@ test('the text is translated per language, by DeepL with its formats', async ({ 
 	await page.keyboard.press('Control+End')
 	await page.keyboard.type('!')
 	await editLanguage(page, 'Deutsch')
-	await expect(page.getByTestId('rich-text-edit')).toHaveAttribute('data-outdated', 'true')
+	await expect(page.locator('main [data-outdated]')).toHaveCount(1)
 })

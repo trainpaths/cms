@@ -2,6 +2,7 @@
 // Pulls in editor code: block views, templates and overrides import from `@trainpaths/cms/site` instead.
 export { defineBlock } from './lib/web-editor/core/defineBlock'
 export { useBlockAttribute, useBlockText } from './lib/web-editor/composables/useBlockAttribute'
+export { default as RichTextAttribute } from './lib/web-editor/editor/RichTextAttribute.vue'
 export { useAutoResize } from './lib/web-editor/composables/useAutoResize'
 export { useSelection } from './lib/web-editor/composables/useSelection'
 export { default as InlineToolbar } from './lib/web-editor/editor/InlineToolbar.vue'

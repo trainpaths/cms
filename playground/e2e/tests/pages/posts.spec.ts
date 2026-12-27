@@ -1,4 +1,4 @@
-import { test, expect, createPage, createPost, insertBlock, publish, uploadImage, type Page } from '../../fixtures/staff.fixture'
+import { test, expect, createPage, createPost, insertBlock, publish, texts, uploadImage, type Page } from '../../fixtures/staff.fixture'
 
 const unique = () => crypto.randomUUID().slice(0, 8)
 
@@ -18,15 +18,18 @@ test('a post: hero, text and tags in the post layout, listed by a posts block fi
 	const tag = `e2e${unique()}`
 	const title = await createPost(page)
 
+	// a new post opens with an empty text to write in
+	await expect(texts(page)).toHaveCount(1)
+	await expect(page.getByTestId('page-save')).toBeDisabled()
+
 	// post mode: only text blocks offered, hero above the text
-	await expect(page.getByTestId('inserter-block').filter({ hasText: /^Paragraph/ })).toHaveCount(1)
+	await expect(page.getByTestId('inserter-block').filter({ hasText: /^Text/ })).toHaveCount(1)
 	await expect(page.getByTestId('inserter-block').filter({ hasText: /^Card/ })).toHaveCount(0)
 	const hero = page.getByTestId('post-hero-edit')
 	await uploadImage(hero)
 	await expect(hero.getByTestId('post-hero-image')).toBeVisible()
 
-	await insertBlock(page, 'Paragraph')
-	await page.getByPlaceholder('Click to add text...').fill('The first words of the post.')
+	await texts(page).first().fill('The first words of the post.')
 	await page.getByTestId('sidebar-tab-page').click()
 	const saved = tagsSaved(page)
 	await page.getByTestId('page-tags').getByTestId('tag-text').fill(tag)

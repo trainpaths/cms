@@ -1,33 +1,40 @@
-import { ref, watch, nextTick, onMounted, onUnmounted, type Ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 
+// between toolbar and block, px
+const GAP = 4
+
+/**
+ * Where a block's toolbar goes: above the block, below it when there is no room above. `railStyle` places a rail
+ * from there down to the block's end; the toolbar in it is `sticky`, so it stays in reach in a block taller than the
+ * canvas. Follows the toolbar's height (it wraps in a narrow canvas, a link field adds a row).
+ */
 export function useToolbarPosition(
 	wrapperRef: Ref<HTMLElement | null>,
 	toolbarRef: Ref<HTMLElement | null>,
 	isVisible: Ref<boolean>,
 ) {
-	const positionClass = ref<'-top-40' | '-bottom-40'>('-top-40')
+	const below = ref(false)
+	const height = ref(36)
+	// canvas coordinates: the toolbar itself is unzoomed (BlockWrapper)
+	const railStyle = computed(() =>
+		below.value
+			? { top: `calc(100% + ${GAP}px)` }
+			: { top: `calc(var(--canvas-unzoom, 1) * ${-(height.value + GAP)}px)`, bottom: '0' },
+	)
 
 	function recalculate() {
 		const wrapper = wrapperRef.value
 		const toolbar = toolbarRef.value
-		if (!wrapper || !toolbar) return
-
-		const scrollContainer = wrapper.closest('main')
-		if (!scrollContainer) return
+		const scrollContainer = wrapper?.closest('main')
+		if (!wrapper || !toolbar || !scrollContainer) return
+		if (toolbar.offsetHeight) height.value = toolbar.offsetHeight
 
 		const containerRect = scrollContainer.getBoundingClientRect()
 		const wrapperRect = wrapper.getBoundingClientRect()
-		const toolbarHeight = 40 // matches the -top-40/-bottom-40 offset
-
+		const needed = height.value + GAP
 		const spaceAbove = wrapperRect.top - containerRect.top
 		const spaceBelow = containerRect.bottom - wrapperRect.bottom
-
-		// prefer top, flip down if no room
-		if (spaceAbove < toolbarHeight && spaceBelow >= toolbarHeight) {
-			positionClass.value = '-bottom-40'
-		} else {
-			positionClass.value = '-top-40'
-		}
+		below.value = spaceAbove < needed && spaceBelow >= needed
 	}
 
 	let rafId: number | null = null
@@ -40,47 +47,33 @@ export function useToolbarPosition(
 	}
 
 	let scrollContainer: HTMLElement | null = null
+	let observer: ResizeObserver | null = null
 
-	function attachScrollListener() {
-		const wrapper = wrapperRef.value
-		if (!wrapper) return
-
-		scrollContainer = wrapper.closest('main')
-		if (scrollContainer) {
-			scrollContainer.addEventListener('scroll', throttledRecalculate, { passive: true })
-		}
-	}
-
-	function detachScrollListener() {
-		if (scrollContainer) {
-			scrollContainer.removeEventListener('scroll', throttledRecalculate)
-			scrollContainer = null
-		}
-		if (rafId !== null) {
-			cancelAnimationFrame(rafId)
-			rafId = null
-		}
+	function observe(visible: boolean) {
+		if (visible && toolbarRef.value) observer?.observe(toolbarRef.value)
+		else observer?.disconnect()
 	}
 
 	watch(isVisible, (visible) => {
-		if (visible) {
-			nextTick(recalculate)
-		}
+		observe(visible)
+		if (visible) void nextTick(recalculate)
 	})
 
 	onMounted(() => {
-		attachScrollListener()
+		observer = new ResizeObserver(throttledRecalculate)
+		scrollContainer = wrapperRef.value?.closest('main') ?? null
+		scrollContainer?.addEventListener('scroll', throttledRecalculate, { passive: true })
 		if (isVisible.value) {
+			observe(true)
 			recalculate()
 		}
 	})
 
 	onUnmounted(() => {
-		detachScrollListener()
+		scrollContainer?.removeEventListener('scroll', throttledRecalculate)
+		observer?.disconnect()
+		if (rafId !== null) cancelAnimationFrame(rafId)
 	})
 
-	return {
-		positionClass,
-		recalculate,
-	}
+	return { railStyle }
 }

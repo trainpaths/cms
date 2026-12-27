@@ -495,6 +495,7 @@
 		},
 		"errors": {
 			"load": "Failed to load page",
+			"richText": "Failed to load the text editor. Please reload the page.",
 			"slug": "Failed to update slug",
 			"tags": "Failed to save tags",
 			"publish": "Failed to publish page",
@@ -531,7 +532,6 @@
 			"toolbar": "Text formatting",
 			"style": "Text style",
 			"paragraph": "Paragraph",
-			"placeholder": "Write the text…",
 			"bold": "Bold",
 			"italic": "Italic",
 			"underline": "Underline",
@@ -584,8 +584,8 @@
 			"description": "Create a bulleted or numbered list"
 		},
 		"paragraph": {
-			"title": "Paragraph",
-			"description": "Add a block of text"
+			"title": "Text",
+			"description": "Paragraphs and headings with bold, italic and links"
 		},
 		"posts": {
 			"title": "Posts",

@@ -8,6 +8,7 @@ using api_backend.Models.Media;
 using api_backend.Models.Newsletter;
 using api_backend.Services.Backup;
 using api_backend.Services.Media;
+using api_backend.Services.Pages;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -123,19 +124,22 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
-	public async Task Restore_BackupFromBeforeVariants_Works()
+	public async Task Restore_BackupFromAnOlderVersion_IsMigrated()
 	{
 		Assert.SkipUnless(BackupTestHelpers.PgToolsAvailable, "pg_dump not installed (postgresql-client-19)");
 		var admin = await BackupTestHelpers.CreateStaffTokenAsync(_factory, superAdmin: true);
 		var asset = await AddPhotoAsync();
+		var post = await CreatePageAsync(admin, "Old post", asset.Id);
 
-		// the database as the previous CMS version left it
+		// the database as an older CMS version left it: no variants, no newsletter, a post's text in its own column
 		using (var scope = _factory.Services.CreateScope())
 			await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlRawAsync("""
 				ALTER TABLE media_assets DROP COLUMN "Width", DROP COLUMN "Height", DROP COLUMN "VariantWidths", DROP COLUMN "VariantsVersion";
 				DROP TABLE newsletter_emails, newsletter_subscribers, newsletter_settings;
+				ALTER TABLE pages ADD COLUMN "RichText" jsonb, ADD COLUMN "PublishedRichText" jsonb;
+				UPDATE pages SET "RichText" = {0}::jsonb WHERE "Id" = {1};
 				DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" >= '20261226162434_MediaVariants';
-				""", Ct);
+				""", ["""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Old text"}]}]}""", post], Ct);
 		var backup = (await (await Send(HttpMethod.Post, Base, admin)).Content.ReadFromJsonAsync<BackupInfo>(Ct))!;
 		foreach (var key in VariantKeys(asset))
 			_factory.BlobStorage.Blobs.TryRemove(key, out _);
@@ -146,6 +150,13 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 		var restored = await WaitForVariantsAsync(asset.Id);
 		(restored.Width, restored.Height).Should().Be((700, 100));
 		_factory.BlobStorage.Blobs.Keys.Should().Contain(VariantKeys(asset));
+		using (var scope = _factory.Services.CreateScope())
+		{
+			var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+			var blocks = (await db.Pages.AsNoTracking().SingleAsync(p => p.Id == post, Ct)).Blocks;
+			PublicPageService.FirstParagraph([blocks[0]]).Should().Be("Old text");
+			await db.Pages.Where(p => p.Id == post).ExecuteDeleteAsync(Ct);
+		}
 		await DeleteMediaAsync(asset);
 	}
 

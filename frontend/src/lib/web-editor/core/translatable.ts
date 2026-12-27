@@ -1,22 +1,25 @@
 import { getBlockType } from './blockRegistry'
-import type { BlockInstance, PageTextTranslation } from './types'
+import { isRichText, textSource } from './richText'
+import type { BlockInstance, PageTextTranslation, RichTextNode } from './types'
 
 /** Whether a block type's attribute is `translatable` (unknown block or attribute: no). */
 export const isTranslatable = (blockName: string, key: string) =>
 	!!getBlockType(blockName)?.attributes[key]?.translatable
 
-/** One translatable text field: a block attribute, or a page field (`blockId` null: title / metaTitle / metaDescription / richText). */
+/** One translatable text field: a block attribute, or a page field (`blockId` null: title / metaTitle / metaDescription). */
 export interface TextField {
 	blockId: string | null
 	key: string
-	/** The default language's value (the source); the rich text as its JSON. */
+	/** The default language's value (the source); rich text as its JSON. */
 	source: string
+	/** Rich text only: the document behind `source`. */
+	doc?: RichTextNode
 }
 
-/** Default texts of the page itself; `richText` (posts) = `richTextSource` of the document ('' or absent: none). */
-export type PageText = Pick<PageTextTranslation, 'title' | 'metaTitle' | 'metaDescription'> & { richText?: string }
+/** Default texts of the page itself. */
+export type PageText = Pick<PageTextTranslation, 'title' | 'metaTitle' | 'metaDescription'>
 type PageField = keyof PageText
-const PAGE_FIELDS: readonly PageField[] = ['title', 'metaTitle', 'metaDescription', 'richText']
+const PAGE_FIELDS: readonly PageField[] = ['title', 'metaTitle', 'metaDescription']
 
 /**
  * A field in one language: `missing` (no or an empty translation), `outdated` (translated from a default text that
@@ -45,11 +48,11 @@ function stateOf(translated: unknown, recorded: string | undefined, currentHash:
 /** State of a block's translatable attribute in language `code`. */
 export function blockFieldState(block: BlockInstance, key: string, code: string): TranslationState {
 	return stateOf(block.translations?.[code]?.[key], block.translationSources?.[code]?.[key], () =>
-		sourceHash(String(block.attributes[key] ?? '')),
+		sourceHash(textSource(block.attributes[key])),
 	)
 }
 
-/** State of a page field (title / meta / rich text) in language `code`. */
+/** State of a page field (title / meta) in language `code`. */
 export function pageFieldState(
 	page: PageText,
 	translations: Record<string, PageTextTranslation>,
@@ -57,7 +60,7 @@ export function pageFieldState(
 	code: string,
 ): TranslationState {
 	const translation = translations[code]
-	return stateOf(translation?.[key], translation?.sources?.[key] || undefined, () => sourceHash(page[key] ?? ''))
+	return stateOf(translation?.[key], translation?.sources?.[key] || undefined, () => sourceHash(page[key]))
 }
 
 /** Whether any translatable text of `block` (not its children) is outdated in `code` (editor marker). */
@@ -76,16 +79,18 @@ function eachField(
 ): void {
 	for (const key of PAGE_FIELDS) {
 		const source = page[key]
-		if (source?.trim()) visit({ blockId: null, key, source }, (code) => pageFieldState(page, translations, key, code))
+		if (source.trim()) visit({ blockId: null, key, source }, (code) => pageFieldState(page, translations, key, code))
 	}
 	const walk = (list: BlockInstance[]) => {
 		for (const block of list) {
 			for (const [key, value] of Object.entries(block.attributes)) {
-				if (typeof value !== 'string' || !value.trim() || !isTranslatable(block.name, key)) continue
+				if ((typeof value !== 'string' && !isRichText(value)) || !isTranslatable(block.name, key)) continue
+				const source = textSource(value)
+				if (!source.trim()) continue
 				// one hash per field, whatever the number of languages
 				let hash: string | undefined
-				const current = () => (hash ??= sourceHash(value))
-				visit({ blockId: block.id, key, source: value }, (code) =>
+				const current = () => (hash ??= sourceHash(source))
+				visit({ blockId: block.id, key, source, ...(isRichText(value) && { doc: value }) }, (code) =>
 					stateOf(block.translations?.[code]?.[key], block.translationSources?.[code]?.[key], current),
 				)
 			}

@@ -1,5 +1,5 @@
-import type { BlockInstance, MediaRef, RichTextNode } from '../lib/web-editor'
-import { firstParagraph } from '../lib/web-editor/core/richText'
+import type { BlockInstance, MediaRef } from '../lib/web-editor'
+import { firstParagraph, toRichText } from '../lib/web-editor/core/richText'
 import { firmName } from '../lib/siteConfig'
 import { shareImage } from '../lib/images'
 import { documentTitle, mainHeading, screenTitle } from '../lib/titles'
@@ -32,15 +32,11 @@ function* walk(blocks: BlockInstance[]): Generator<BlockInstance> {
 	}
 }
 
-function* paragraphs(blocks: BlockInstance[], richText: RichTextNode | null | undefined): Generator<string> {
-	yield firstParagraph(richText)
-	for (const block of walk(blocks)) if (block.name === 'paragraph') yield String(block.attributes.text ?? '')
-}
-
-/** First paragraph text (a post's rich text, then its blocks), whitespace collapsed, cut at a word boundary. */
-export function description(blocks: BlockInstance[], richText?: RichTextNode | null): string {
-	for (const paragraph of paragraphs(blocks, richText)) {
-		const text = paragraph.replace(/\s+/g, ' ').trim()
+/** First paragraph of the page's Text blocks, whitespace collapsed, cut at a word boundary. */
+export function description(blocks: BlockInstance[]): string {
+	for (const block of walk(blocks)) {
+		if (block.name !== 'paragraph') continue
+		const text = firstParagraph(toRichText(block.attributes.text)).replace(/\s+/g, ' ').trim()
 		if (!text) continue
 		if (text.length <= DESCRIPTION_MAX) return text
 		const cut = text.slice(0, DESCRIPTION_MAX - 1)
@@ -86,7 +82,7 @@ export function headTags(state: PublicState, t: Translate): string {
 
 	const path = pathOf(state.page.slug)
 	const url = state.baseUrl + localePath(path, state.lang)
-	const desc = state.page.metaDescription.trim() || description(state.page.blocks, state.page.richText)
+	const desc = state.page.metaDescription.trim() || description(state.page.blocks)
 	const image = previewImage(state)
 	const firm = firmName(state.config)
 	const meta = (attr: 'name' | 'property', key: string, value: string) =>

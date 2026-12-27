@@ -154,11 +154,10 @@ test.describe('Editor layout < md', () => {
 		await expect(bar.getByTitle(/^Heading level/)).toBeVisible()
 
 		await page.getByTestId('toggle-left-sidebar').click()
-		await insertBlock(page, 'Paragraph')
+		await insertBlock(page, 'Text')
+		await expect(bar.getByTestId('rich-text-bold')).toBeVisible()
 		await bar.getByTitle('Move up').click()
-		await expect(
-			main(page).locator('[data-block-id]').first().getByPlaceholder('Click to add text...'),
-		).toBeVisible()
+		await expect(main(page).locator('[data-block-id]').first().getByTestId('rich-text-content')).toBeVisible()
 
 		await bar.getByTitle('Remove').click()
 		await expect(main(page).locator('[data-block-id]')).toHaveCount(1)
