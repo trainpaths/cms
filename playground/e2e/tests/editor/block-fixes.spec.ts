@@ -1,4 +1,4 @@
-import { test, expect, createPage, insertBlock, uploadImage } from '../../fixtures/staff.fixture'
+import { test, expect, createPage, insertBlock, texts, uploadImage } from '../../fixtures/staff.fixture'
 import type { Page } from '@playwright/test'
 
 test.beforeEach(async ({ staffPage: page }) => {
@@ -12,28 +12,42 @@ const section = (page: Page, title: string) =>
 
 test.describe('Block editor fixes', () => {
 	test('only the drag handle is draggable, not the block', async ({ staffPage: page }) => {
-		await insertBlock(page, 'Paragraph')
+		await insertBlock(page, 'Text')
 		await expect(main(page).locator('[draggable="true"]')).toHaveCount(1)
 		await expect(page.getByTestId('block-drag-handle')).toHaveAttribute('draggable', 'true')
 	})
 
-	test('paragraph grows with its content', async ({ staffPage: page }) => {
-		await insertBlock(page, 'Paragraph')
-		const text = page.getByPlaceholder('Click to add text...')
+	test('a text grows with its content, its toolbar stays in reach', async ({ staffPage: page }) => {
+		await insertBlock(page, 'Text')
+		const text = texts(page).first()
 		const before = (await text.boundingBox())!.height
-		await text.fill('line\nline\nline\nline\nline')
-		await expect.poll(async () => (await text.boundingBox())!.height).toBeGreaterThan(before * 2)
+		await text.click()
+		for (let i = 0; i < 30; i++) {
+			await page.keyboard.type('line')
+			await page.keyboard.press('Enter')
+		}
+		expect((await text.boundingBox())!.height).toBeGreaterThan(before * 10)
+		// the block's top is far above the canvas now
+		expect((await text.boundingBox())!.y).toBeLessThan(0)
+		await expect(page.getByTestId('rich-text-toolbar')).toBeInViewport()
+		await main(page).evaluate((el) => el.scrollBy(0, -300))
+		await expect(page.getByTestId('rich-text-toolbar')).toBeInViewport()
 	})
 
 	test('colours: theme palette only (cms.config.json theme.colors)', async ({ staffPage: page }) => {
-		await insertBlock(page, 'Paragraph')
+		await insertBlock(page, 'Text')
 		const textColor = section(page, 'Text Color')
 		await expect(textColor.getByTestId('color-swatch')).toHaveCount(5)
 		await expect(textColor.locator('input')).toHaveCount(0)
 		await textColor.getByRole('button', { name: 'accent', exact: true }).click()
-		await expect(page.getByPlaceholder('Click to add text...')).toHaveCSS('color', 'rgb(245, 158, 11)')
+		await expect(texts(page).first()).toHaveCSS('color', 'rgb(245, 158, 11)')
+		// headings in the text have a colour of their own otherwise
+		await texts(page).first().fill('Title')
+		await page.getByTestId('rich-text-style').getByRole('button').first().click()
+		await page.getByRole('option', { name: 'Heading 1' }).click()
+		await expect(texts(page).first().locator('h2')).toHaveCSS('color', 'rgb(245, 158, 11)')
 		await textColor.getByRole('button', { name: 'None', exact: true }).click()
-		await expect(page.getByPlaceholder('Click to add text...')).not.toHaveCSS('color', 'rgb(245, 158, 11)')
+		await expect(texts(page).first()).not.toHaveCSS('color', 'rgb(245, 158, 11)')
 	})
 
 	test('card background and text colour apply to the card', async ({ staffPage: page }) => {

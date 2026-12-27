@@ -81,7 +81,7 @@ function onDrop(e: DragEvent) {
 	<div
 		ref="listEl"
 		class="flex flex-col"
-		:class="isRoot ? 'flex-1 pb-32' : ''"
+		:class="{ 'flex-1 pb-32': isRoot, 'block-dragging': dragged }"
 		@dragover="onDragOver"
 		@dragleave="onDragLeave"
 		@drop="onDrop"

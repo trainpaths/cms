@@ -25,6 +25,21 @@
 		@apply text-[11px] tracking-wide text-gray-400 uppercase;
 	}
 
+	/* placeholder of an empty rich text (class and attribute from Tiptap); absolute: one line, takes no space */
+	.is-editor-empty:first-child {
+		@apply relative;
+
+		&::before {
+			content: attr(data-placeholder);
+			@apply pointer-events-none absolute inset-x-0 truncate text-gray-400 italic;
+		}
+	}
+
+	/* a block dragged over a text goes between blocks, not into the text (Tiptap's drop line) */
+	.block-dragging :is(.prosemirror-dropcursor-block, .prosemirror-dropcursor-inline) {
+		@apply hidden;
+	}
+
 	.toolbar-input {
 		@apply rounded border-none bg-gray-800 px-10 py-6 text-sm text-white outline-hidden placeholder:text-gray-500;
 	}

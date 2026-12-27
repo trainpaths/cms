@@ -495,6 +495,7 @@
 		},
 		"errors": {
 			"load": "Impossible de charger la page",
+			"richText": "Impossible de charger l’éditeur de texte. Veuillez recharger la page.",
 			"slug": "Impossible de modifier le slug",
 			"tags": "Impossible d’enregistrer les tags",
 			"publish": "Impossible de publier la page",
@@ -584,8 +585,8 @@
 			"description": "Créer une liste à puces ou numérotée"
 		},
 		"paragraph": {
-			"title": "Paragraphe",
-			"description": "Ajouter un bloc de texte"
+			"title": "Texte",
+			"description": "Paragraphes et titres avec gras, italique et liens"
 		},
 		"posts": {
 			"title": "Articles",

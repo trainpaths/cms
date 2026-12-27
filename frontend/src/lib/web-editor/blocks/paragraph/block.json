@@ -1,8 +1,8 @@
 {
 	"name": "paragraph",
-	"title": "Paragraph",
+	"title": "Text",
 	"category": "text",
-	"description": "Add a block of text",
+	"description": "Paragraphs and headings with bold, italic, links",
 	"supports": {
 		"width": true,
 		"backgroundColor": true,

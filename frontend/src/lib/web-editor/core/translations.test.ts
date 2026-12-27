@@ -10,10 +10,10 @@ import {
 } from './translatable'
 import { registerAllBlocks } from './blockTypes'
 import type { BlockInstance, RichTextNode } from './types'
-import { richTextSource } from './richText'
+import { richTextSource, toRichText } from './richText'
 import { useEditorStore } from '../../../stores/editor'
 import { putApiPagesById } from '../../../api/sdk.gen'
-import { useBlockAttribute, useBlockText } from '../composables/useBlockAttribute'
+import { useBlockAttribute, useBlockRichText, useBlockText } from '../composables/useBlockAttribute'
 import { usePageText } from '../composables/usePageText'
 
 vi.mock('../../../api/sdk.gen', () => ({ getApiPagesById: vi.fn(), putApiPagesById: vi.fn() }))
@@ -181,6 +181,38 @@ describe('rich text in blocks', () => {
 		expect(blockFieldState(block, 'text', 'de')).toBe('ok')
 		block.attributes.text = doc('Bye')
 		expect(blockFieldState(block, 'text', 'de')).toBe('outdated')
+	})
+
+	it('useBlockRichText: converts on reading only, one step per group, typed back = the string again', () => {
+		setActivePinia(createPinia())
+		const store = useEditorStore()
+		store.pageId = 'p1'
+		store.setBlocks([text({ attributes: { text: 'Hello', alignment: 'center' }, translations: { de: { text: 'Hallo' } } })])
+		store.updateBlockAttributes('t', { blockWidth: 'wide' }) // history baseline
+		const block = () => store.findBlockById('t')!
+		const { value, original, write } = useBlockRichText(block, 'text', () => block().attributes.alignment)
+		const centered = (word: string) => toRichText(word, 'center')
+		expect(value.value).toEqual(centered('Hello'))
+		expect(original.value).toBeNull()
+		expect(block().attributes.text).toBe('Hello')
+
+		write(doc('Hello!'), 's1')
+		expect(block().attributes.text).toEqual(doc('Hello!'))
+		write(centered('Hello'), 's1')
+		expect(block().attributes.text).toBe('Hello')
+		write(null, 's1')
+		expect(block().attributes.text).toBe('')
+		store.undo()
+		expect(block().attributes.text).toBe('Hello')
+
+		store.editLang = 'de'
+		expect(value.value).toEqual(centered('Hallo'))
+		expect(original.value).toEqual(centered('Hello'))
+		write(doc('Guten Tag'), 's2')
+		expect(block().translations!.de!.text).toEqual(doc('Guten Tag'))
+		expect(block().translationSources!.de!.text).toBe(sourceHash('Hello'))
+		write(null, 's2')
+		expect(block().translations).toBeUndefined()
 	})
 
 	it('the store records and groups documents', () => {

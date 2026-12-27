@@ -1,4 +1,4 @@
-import { test, expect, createPage, insertBlock, uploadImage } from '../../fixtures/staff.fixture'
+import { test, expect, createPage, insertBlock, texts, uploadImage } from '../../fixtures/staff.fixture'
 
 test.beforeEach(async ({ staffPage: page }) => {
 	await createPage(page)
@@ -44,13 +44,19 @@ test.describe('Block operations', () => {
 		await expect(input).toHaveClass(/text-xl/)
 	})
 
-	test('paragraph text and alignment', async ({ staffPage: page }) => {
-		await insertBlock(page, 'Paragraph')
-		const text = page.getByPlaceholder('Click to add text...')
-		await text.fill('Some text')
+	test('text and its alignment, each block its own', async ({ staffPage: page }) => {
+		await insertBlock(page, 'Text')
+		await insertBlock(page, 'Text')
+		await texts(page).first().fill('Some text')
 		await page.getByTitle('Alignment: Align left').click()
 		await page.getByRole('option', { name: 'Align center' }).click()
-		await expect(text).toHaveClass(/text-center/)
+		await expect(texts(page).first().locator('p')).toHaveCSS('text-align', 'center')
+
+		// one toolbar: the selected block's
+		await texts(page).last().fill('Other text')
+		await expect(page.getByTestId('rich-text-toolbar')).toHaveCount(1)
+		await expect(page.getByTitle('Alignment: Align left')).toBeVisible()
+		await expect(texts(page)).toHaveText(['Some text', 'Other text'])
 	})
 
 	test('list with items, toggled to numbered', async ({ staffPage: page }) => {

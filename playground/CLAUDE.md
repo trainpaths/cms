@@ -60,7 +60,7 @@ e2e/tests/users/users.spec.ts         create an admin → forced password change
 e2e/tests/site/meta.spec.ts           meta title/description + firm name → rendered <head> (clears the firm name again)
 e2e/tests/editor/translations.spec.ts  German paragraph + title in the editor → /de/<slug>, /fr falls back, undo, unpublished changes
 e2e/tests/editor/deepl.spec.ts        "Translate missing fields" with /api/public/instance + /api/translate stubbed (page.route), undo
-e2e/tests/editor/rich-text.spec.ts    a post's text: every format → public page (no ProseMirror in its scripts), own keys + undo, paste
+e2e/tests/editor/rich-text.spec.ts    Text block: every format → public page (no ProseMirror in its scripts), own keys + undo, paste
                                       cleaning, translation + DeepL stub as HTML
 e2e/tests/site/languages.spec.ts      footer language switch → /de/… without a reload (+ back/forward), cms_lang redirect, German screens, per-language HTML
                                       (the only spec that sets cms_lang; its own browser context)

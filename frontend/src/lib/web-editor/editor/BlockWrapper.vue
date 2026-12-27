@@ -29,7 +29,7 @@ const isMobile = useIsMobile()
 // mobile: toolbar lives in EditorLayout's top bar (only while selected), not floating by the block
 const toolbarInBar = computed(() => isMobile.value && selected.value)
 const toolbarVisible = computed(() => !isMobile.value && (selected.value || isHovered.value))
-const { positionClass } = useToolbarPosition(wrapperRef, toolbarRef, toolbarVisible)
+const { railStyle } = useToolbarPosition(wrapperRef, toolbarRef, toolbarVisible)
 
 function onMouseEnter(e: MouseEvent) {
 	e.stopPropagation()
@@ -62,11 +62,11 @@ const hasSelectedDescendant = computed(() => {
 
 const toolbarClass = computed(() => {
 	if (toolbarInBar.value) return 'w-full rounded-none border-b border-gray-700'
-	const base = `absolute right-0 rounded-md shadow-lg ${positionClass.value}`
+	const base = 'sticky top-0 rounded-md shadow-lg'
 	if (isMobile.value) return `${base} hidden`
-	if (selected.value) return `${base} opacity-100`
-	if (isHovered.value && !hasSelectedDescendant.value) return `${base} opacity-50`
-	return `${base} opacity-0 pointer-events-none`
+	if (selected.value) return `${base} pointer-events-auto opacity-100`
+	if (isHovered.value && !hasSelectedDescendant.value) return `${base} pointer-events-auto opacity-50`
+	return `${base} opacity-0`
 })
 
 // ring = box-shadow: chrome without layout; the wrapper adds no spacing, blocks pad themselves
@@ -118,73 +118,79 @@ function onDragStart(e: DragEvent) {
 		@mouseenter="onMouseEnter"
 		@mouseleave="onMouseLeave"
 	>
-		<Teleport
-			defer
-			to="#editor-mobile-toolbar"
-			:disabled="!toolbarInBar"
+		<!-- rail as tall as the block: the sticky toolbar stays in reach in a tall one -->
+		<div
+			class="pointer-events-none absolute right-0 z-20"
+			:style="railStyle"
 		>
-			<!-- no scroll anchor: height changes with the block's inline toolbar (image width input: 36 → 44px);
-				as anchor, Chrome scrolled the canvas by that much on select -->
-			<!-- zoom: undoes a zoomed canvas (EditorLayout, `editor.canvasWidth`), so the toolbar keeps its size -->
-			<div
-				ref="toolbarRef"
-				class="font-cms z-20 flex flex-wrap items-center gap-2 bg-gray-900 p-6 text-white transition-opacity [zoom:var(--canvas-unzoom,1)] [overflow-anchor:none]"
-				:class="toolbarClass"
+			<Teleport
+				defer
+				to="#editor-mobile-toolbar"
+				:disabled="!toolbarInBar"
 			>
-				<span
-					class="drag-handle"
-					:title="$t('admin.menus.dragToMove')"
-					draggable="true"
-					data-testid="block-drag-handle"
-					@dragstart.stop="onDragStart"
-					@dragend="endDrag"
+				<!-- no scroll anchor: height changes with the block's inline toolbar (image width input: 36 → 44px);
+					as anchor, Chrome scrolled the canvas by that much on select -->
+				<!-- zoom: undoes a zoomed canvas (EditorLayout, `editor.canvasWidth`), so the toolbar keeps its size -->
+				<div
+					ref="toolbarRef"
+					class="font-cms z-20 flex flex-wrap items-center gap-2 bg-gray-900 p-6 text-white transition-opacity [zoom:var(--canvas-unzoom,1)] [overflow-anchor:none]"
+					:class="toolbarClass"
 				>
-					<Icon name="grip" />
-				</span>
-				<span class="size-20 text-gray-300">
-					<component
-						:is="blockType.icon"
-						class="h-full w-full"
-					/>
-				</span>
-				<!-- narrow canvas (column < 320px): icon only, keeps the toolbar on one row -->
-				<span class="text-md mr-6 text-gray-300 @max-xs:hidden">{{ blockLabels.title(blockType) }}</span>
-				<button
-					class="floating-toolbar-btn"
-					:title="$t('admin.moveUp')"
-					:disabled="isFirst"
-					@click.stop="store.moveBlock(block.id, 'up')"
-				>
-					&#8593;
-				</button>
-				<button
-					class="floating-toolbar-btn"
-					:title="$t('admin.moveDown')"
-					:disabled="isLast"
-					@click.stop="store.moveBlock(block.id, 'down')"
-				>
-					&#8595;
-				</button>
-				<button
-					class="floating-toolbar-btn"
-					:title="$t('admin.pages.duplicate')"
-					@click.stop="store.duplicateBlock(block.id)"
-				>
-					&#10697;
-				</button>
-				<button
-					class="floating-toolbar-btn text-red-400 hover:text-red-300"
-					:title="$t('admin.remove')"
-					@click.stop="store.removeBlock(block.id)"
-				>
-					<Icon name="trash" :size="18" />
-				</button>
-				<span
-					:id="`inline-toolbar-${block.id}`"
-					class="contents"
-				></span>
-			</div>
-		</Teleport>
+					<span
+						class="drag-handle"
+						:title="$t('admin.menus.dragToMove')"
+						draggable="true"
+						data-testid="block-drag-handle"
+						@dragstart.stop="onDragStart"
+						@dragend="endDrag"
+					>
+						<Icon name="grip" />
+					</span>
+					<span class="size-20 text-gray-300">
+						<component
+							:is="blockType.icon"
+							class="h-full w-full"
+						/>
+					</span>
+					<!-- narrow canvas (column < 320px): icon only, keeps the toolbar on one row -->
+					<span class="text-md mr-6 text-gray-300 @max-xs:hidden">{{ blockLabels.title(blockType) }}</span>
+					<button
+						class="floating-toolbar-btn"
+						:title="$t('admin.moveUp')"
+						:disabled="isFirst"
+						@click.stop="store.moveBlock(block.id, 'up')"
+					>
+						&#8593;
+					</button>
+					<button
+						class="floating-toolbar-btn"
+						:title="$t('admin.moveDown')"
+						:disabled="isLast"
+						@click.stop="store.moveBlock(block.id, 'down')"
+					>
+						&#8595;
+					</button>
+					<button
+						class="floating-toolbar-btn"
+						:title="$t('admin.pages.duplicate')"
+						@click.stop="store.duplicateBlock(block.id)"
+					>
+						&#10697;
+					</button>
+					<button
+						class="floating-toolbar-btn text-red-400 hover:text-red-300"
+						:title="$t('admin.remove')"
+						@click.stop="store.removeBlock(block.id)"
+					>
+						<Icon name="trash" :size="18" />
+					</button>
+					<span
+						:id="`inline-toolbar-${block.id}`"
+						class="contents"
+					></span>
+				</div>
+			</Teleport>
+		</div>
 
 		<div
 			class="rounded-lg transition-all duration-150"
