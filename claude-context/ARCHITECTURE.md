@@ -419,7 +419,7 @@ staff save ─► API IRenderQueue ─► RenderWorker ─POST /render─► ren
 - **Site meta** (`src/public/head.ts`): document title "{page meta title, else page title} | {firm name}", on home
   without a meta title the firm name alone (rules + h1/og:title: `src/lib/titles.ts`; separator: `site.titleSeparator`,
   a build-time define); description = page meta description, else the first
-  paragraph; og:site_name = firm name; og:image = first image, else the site's share image (resized, with its size); `<html lang>` = the
+  paragraph; og:site_name = firm name; og:image = a post's hero, else the first image, else the site's share image (resized, with its size); `<html lang>` = the
   render's language tag (the template carries the default's from `cms()`; `splice` replaces it per render); on a
   localized site canonical = the language's URL, `hreflang` alternates for every language + `x-default` (unprefixed),
   `og:locale` + `og:locale:alternate`.
