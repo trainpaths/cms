@@ -26,7 +26,7 @@ public sealed class NewsletterMailer(
 	CmsConfig cms,
 	NewsletterCache cache,
 	PublicCache publicCache,
-	PageService pages,
+	PublicPageService pages,
 	SiteConfigService siteConfig,
 	IRendererClient renderer,
 	IEmailSender sender,

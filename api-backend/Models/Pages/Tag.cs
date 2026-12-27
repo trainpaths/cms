@@ -13,6 +13,10 @@ public class Tag
 
 	/// <summary>" News " → "news". Tags are single words: whitespace inside is rejected, not joined. Mirrored by the frontend's <c>normalizeTag</c>.</summary>
 	public static string Normalize(string raw) => raw.Trim().ToLowerInvariant();
+
+	/// <summary>Sorted names of a space-separated string_agg column: queries read tags with their page, not in a second query.</summary>
+	public static List<string> SplitNames(string? joined) =>
+		(joined ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal).ToList();
 }
 
 public class PageTag

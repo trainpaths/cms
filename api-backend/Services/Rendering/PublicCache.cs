@@ -46,7 +46,7 @@ public sealed class PublicCache(CmsConfig cms)
 
 	/// <summary>Every published post, newest first (post lists on any page).</summary>
 	/// <param name="code">a configured language code (<c>CmsSiteLang.Resolve</c>)</param>
-	public async Task<List<PublicPostSummary>> PostsAsync(PageService pages, string code, CancellationToken ct) =>
+	public async Task<List<PublicPostSummary>> PostsAsync(PublicPageService pages, string code, CancellationToken ct) =>
 		(await GetAsync(code, c => $"posts:{c}", async codes => (Dictionary<string, List<PublicPostSummary>>?)
 			await pages.GetPublishedPostsAsync(codes, ct)))!;
 
