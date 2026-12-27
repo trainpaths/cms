@@ -7,7 +7,8 @@ import { DEFAULT_LANGUAGE } from '../../../i18n/languages'
 import { localeHref } from '../../../public/locale'
 
 /**
- * A post's rich text (`page.richText`) as HTML elements, server-rendered. Styles: `.rich-text` in `rich-text.css`,
+ * A rich text document as HTML elements, server-rendered. Links are rendered as they are: pass a document the API
+ * validated, or one through `toRichText`. Styles: `.rich-text` in `rich-text.css`,
  * shared with the editor. Nodes and marks it doesn't know render nothing / as plain text; no document, no element.
  */
 const props = defineProps<{ doc: RichTextNode | null | undefined }>()
