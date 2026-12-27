@@ -99,13 +99,13 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 		}).ToList());
 	}
 
-	/// <summary>Text of the first non-empty paragraph block, depth first; "" when there is none.</summary>
+	/// <summary>The first paragraph in the page's Text blocks (named <c>paragraph</c>), depth first; "" when there is none.</summary>
 	public static string FirstParagraph(List<Block> blocks)
 	{
 		foreach (var block in blocks)
 		{
 			if (block.Name == "paragraph" && block.Attributes.TryGetValue("text", out var text)
-				&& text.ValueKind == JsonValueKind.String && text.GetString()!.Trim() is { Length: > 0 } value)
+				&& RichText.FirstParagraph(text) is { Length: > 0 } value)
 				return value;
 			if (FirstParagraph(block.InnerBlocks) is { Length: > 0 } inner)
 				return inner;
@@ -115,7 +115,7 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 
 	/// <summary>
 	/// <paramref name="page"/> in language <paramref name="code"/>: block attributes overlaid with that language's
-	/// translations (non-empty strings, any other primitive), title/meta/rich text from its page translation where non-empty, the
+	/// translations (everything but empty strings: other primitives, rich text documents), title/meta/rich text from its page translation where non-empty, the
 	/// default language's everywhere else. Every block's <c>translations</c> is removed (visitors never get other
 	/// languages' text); the default (or an unknown) code just strips them.
 	/// </summary>

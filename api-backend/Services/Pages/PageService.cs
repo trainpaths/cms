@@ -430,8 +430,8 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		JsonSerializer.Deserialize<List<Block>>(JsonSerializer.Serialize(blocks, BlockJson), BlockJson)!;
 
 	/// <summary>
-	/// Working copy = live snapshot (block trees compared as JSON: attribute order counts; page translations by
-	/// language, order-independent).
+	/// Working copy = live snapshot (block trees compared as JSON, page translations by language). Key order doesn't
+	/// count: jsonb reorders the keys of attributes and rich text, a tree just sent still has the editor's order.
 	/// </summary>
 	private static bool MatchesSnapshot(Page p) =>
 		p.PublishedBlocks is not null && p.Title == p.PublishedTitle && p.MetaTitle == p.PublishedMetaTitle
@@ -439,7 +439,8 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		&& p.MetaDescription == p.PublishedMetaDescription && RichText.Same(p.RichText, p.PublishedRichText)
 		&& p.Translations.Count == p.PublishedTranslations.Count
 		&& p.Translations.All(t => SameTranslation(p.PublishedTranslations.GetValueOrDefault(t.Key), t.Value))
-		&& JsonSerializer.Serialize(p.Blocks, BlockJson) == JsonSerializer.Serialize(p.PublishedBlocks, BlockJson);
+		&& JsonElement.DeepEquals(JsonSerializer.SerializeToElement(p.Blocks, BlockJson),
+			JsonSerializer.SerializeToElement(p.PublishedBlocks, BlockJson));
 
 	/// <summary><c>==</c> with the rich text compared as JSON (a record compares its lists by reference).</summary>
 	public static bool SameTranslation(PageTextTranslation? a, PageTextTranslation? b) =>
@@ -591,12 +592,31 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 
 	/// <summary>
 	/// Returns an error message for the first invalid block, or null when the tree is valid.
-	/// Also normalizes explicit JSON nulls for <c>attributes</c>/<c>innerBlocks</c> to empty collections.
+	/// Also normalizes explicit JSON nulls for <c>attributes</c>/<c>innerBlocks</c> to empty collections, and rich text
+	/// documents (<see cref="RichText.Normalize(JsonElement, RichText.Usage)"/>). Their limits count for the whole page, per language.
 	/// </summary>
 	public static string? ValidateBlocks(List<Block> blocks)
 	{
 		var count = 0;
+		// by language code, "" = the attributes themselves
+		var richText = new Dictionary<string, RichText.Usage>();
 		return Walk(blocks, 1);
+
+		string? CheckValues(Dictionary<string, JsonElement> values, string code, string label)
+		{
+			foreach (var (key, value) in values.Where(v => !IsPrimitive(v.Value)).ToList())
+			{
+				if (value.ValueKind != JsonValueKind.Object)
+					return $"{label}{key}' must be a string, number, boolean or rich text document.";
+				if (!richText.TryGetValue(code, out var usage))
+					richText[code] = usage = new RichText.Usage();
+				var (document, error) = RichText.Normalize(value, usage);
+				if (error is not null)
+					return $"{label}{key}' must be a string, number, boolean or rich text document: {error}";
+				values[key] = document;
+			}
+			return null;
+		}
 
 		string? Walk(List<Block> level, int depth)
 		{
@@ -612,11 +632,8 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 					return $"Invalid block name '{block.Name}'.";
 				block.Attributes ??= new();
 				block.InnerBlocks ??= [];
-				foreach (var (key, value) in block.Attributes)
-				{
-					if (!IsPrimitive(value))
-						return $"Attribute '{key}' of block '{block.Id}' must be a string, number or boolean.";
-				}
+				if (CheckValues(block.Attributes, "", $"Block '{block.Id}': attribute '") is { } attributeError)
+					return attributeError;
 				if (block.Translations is not null)
 				{
 					foreach (var (code, values) in block.Translations)
@@ -625,9 +642,8 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 							return $"Block '{block.Id}': '{code}' is not a language code.";
 						if (values is null)
 							return $"Block '{block.Id}': translations of '{code}' must be an object.";
-						foreach (var (key, value) in values)
-							if (!IsPrimitive(value))
-								return $"Translation '{code}.{key}' of block '{block.Id}' must be a string, number or boolean.";
+						if (CheckValues(values, code, $"Block '{block.Id}': translation '{code}.") is { } translationError)
+							return translationError;
 					}
 					// stored without empty languages; none left = no translations key
 					foreach (var code in block.Translations.Where(t => t.Value.Count == 0).Select(t => t.Key).ToList())

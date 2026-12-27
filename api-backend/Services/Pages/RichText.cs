@@ -1,12 +1,13 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using api_backend.Models.Pages;
 using api_backend.Services.Menus;
 
 namespace api_backend.Services.Pages;
 
-/// <summary>Validation, comparison and plain text of a post's rich text (<see cref="RichTextNode"/>).</summary>
-public static class RichText
+/// <summary>Validation, comparison and plain text of rich text documents (<see cref="RichTextNode"/>).</summary>
+public static partial class RichText
 {
 	/// <summary>All nodes of a document: paragraphs, headings, dividers, text runs, line breaks.</summary>
 	public const int MaxNodes = 10_000;
@@ -15,19 +16,47 @@ public static class RichText
 	public const int MaxHrefLength = 2000;
 
 	private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+	private static readonly JsonElement Empty = JsonSerializer.SerializeToElement("");
+
+	/// <summary>What was counted towards the limits so far: pass the same one for documents that share them.</summary>
+	public sealed class Usage
+	{
+		internal int Nodes;
+		internal int Length;
+	}
+
+	/// <summary>
+	/// A document inside raw JSON (block attributes and their translations), normalized like <see cref="Normalize(RichTextNode?, Usage?)"/>;
+	/// without text or dividers = "", which counts as no text everywhere (empty attribute, missing translation).
+	/// </summary>
+	public static (JsonElement Value, string? Error) Normalize(JsonElement value, Usage usage)
+	{
+		// {} would deserialize to an empty document
+		if (value.ValueKind != JsonValueKind.Object || !value.TryGetProperty("type", out _))
+			return (default, "Not a rich text document.");
+		try
+		{
+			var (doc, error) = Normalize(value.Deserialize<RichTextNode>(Json), usage);
+			return error is not null ? (default, error) : (doc is null ? Empty : JsonSerializer.SerializeToElement(doc, Json), null);
+		}
+		catch (JsonException)
+		{
+			return (default, "Not a rich text document.");
+		}
+	}
 
 	/// <summary>
 	/// The document as it is stored, or the first error. Left alignment, empty text runs and empty lists are left
 	/// out, so equal documents have equal JSON. A document without text or dividers = null.
 	/// </summary>
-	public static (RichTextNode? Value, string? Error) Normalize(RichTextNode? doc)
+	public static (RichTextNode? Value, string? Error) Normalize(RichTextNode? doc, Usage? usage = null)
 	{
 		if (doc is null)
 			return (null, null);
 		if (doc.Type != RichTextNodeType.Doc || doc.Attrs is not null || doc.Text is not null || doc.Marks is not null)
 			return (null, "Rich text must be a document.");
 
-		var (nodes, length) = (0, 0);
+		usage ??= new Usage();
 		var content = new List<RichTextNode>();
 		foreach (var node in doc.Content ?? [])
 		{
@@ -40,7 +69,7 @@ public static class RichText
 
 		(RichTextNode? Value, string? Error) Block(RichTextNode? node)
 		{
-			if (++nodes > MaxNodes)
+			if (++usage.Nodes > MaxNodes)
 				return (null, $"Rich text may contain at most {MaxNodes} elements.");
 			if (node is null || node.Text is not null || node.Marks is not null)
 				return (null, "Rich text may only contain paragraphs, headings and dividers.");
@@ -73,14 +102,14 @@ public static class RichText
 		// null value = an empty run, left out
 		(RichTextNode? Value, string? Error) Inline(RichTextNode? node)
 		{
-			if (++nodes > MaxNodes)
+			if (++usage.Nodes > MaxNodes)
 				return (null, $"Rich text may contain at most {MaxNodes} elements.");
 			if (node is null || node.Attrs is not null || node.Content is not null
 				|| node.Type is not (RichTextNodeType.Text or RichTextNodeType.HardBreak)
 				|| node.Type == RichTextNodeType.HardBreak != node.Text is null)
 				return (null, "Rich text paragraphs and headings may only contain text and line breaks.");
-			length += node.Text?.Length ?? 0;
-			if (length > MaxTextLength)
+			usage.Length += node.Text?.Length ?? 0;
+			if (usage.Length > MaxTextLength)
 				return (null, $"Rich text must be at most {MaxTextLength} characters.");
 			foreach (var mark in node.Marks ?? [])
 				if (MarkError(mark) is { } error)
@@ -122,6 +151,23 @@ public static class RichText
 	public static string FirstParagraph(RichTextNode? doc) =>
 		(doc?.Content ?? []).Where(n => n.Type == RichTextNodeType.Paragraph).Select(PlainText)
 			.FirstOrDefault(t => t.Length > 0) ?? "";
+
+	/// <summary>
+	/// The same for a block's text attribute: a document, or a plain string (text from before the documents, seeds), whose
+	/// paragraphs are separated by blank lines. Mirrored by the frontend (<c>toRichText</c> in <c>core/richText.ts</c>).
+	/// </summary>
+	public static string FirstParagraph(JsonElement text) => text.ValueKind switch
+	{
+		JsonValueKind.String => LineBreak().Replace(BlankLine().Split(text.GetString()!.Trim())[0].Trim(), " "),
+		JsonValueKind.Object => FirstParagraph(text.Deserialize<RichTextNode>(Json)),
+		_ => "",
+	};
+
+	[GeneratedRegex(@"\n\s*\n")]
+	private static partial Regex BlankLine();
+
+	[GeneratedRegex(@"\s*\n\s*")]
+	private static partial Regex LineBreak();
 
 	// line breaks as spaces
 	private static string PlainText(RichTextNode block)

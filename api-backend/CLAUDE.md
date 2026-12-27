@@ -104,8 +104,9 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   `frontend/src/router/index.ts`; `PublicHtmlController` also uses the list to send non-screen ones to the admin SPA).
   Localized site: the language codes too (`SlugError`; generated ones get `-page`; `PageSeeder` warns about existing
   pages whose slug became a code).
-- Block validation (`ValidateBlocks`): id non-empty ≤64, name `^[a-z0-9-]+$`, attributes primitive only,
-  translations: codes `^[a-z]{2,3}$`, values primitive, empty languages dropped (none left → null; unknown codes kept),
+- Block validation (`ValidateBlocks`): id non-empty ≤64, name `^[a-z0-9-]+$`, attribute values primitive or a rich text
+  document (normalized in place by `RichText.Normalize(JsonElement, Usage)`; one `Usage` per language = limits per page),
+  translations: codes `^[a-z]{2,3}$`, the same values, empty languages dropped (none left → null; unknown codes kept),
   depth ≤10, ≤2000 blocks; null attributes/innerBlocks normalized to empty. No knowledge of block types.
 - `AppDbContext` maps `Blocks` (like every jsonb column: `HasJson()` / `HasNullableJson()`, the file-local `JsonColumn`)
   via a System.Text.Json value converter (camelCase) + ValueComparer, column type `jsonb`.

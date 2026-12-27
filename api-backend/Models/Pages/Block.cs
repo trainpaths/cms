@@ -6,7 +6,8 @@ namespace api_backend.Models.Pages;
 /// <summary>
 /// One block instance in a page's block tree. Mirrors the frontend <c>BlockInstance</c>
 /// (<c>frontend/src/lib/web-editor/core/types.ts</c>). The backend doesn't know block types:
-/// <see cref="Name"/> is opaque and <see cref="Attributes"/> only holds primitive values.
+/// <see cref="Name"/> is opaque and <see cref="Attributes"/> only holds primitive values
+/// and rich text documents (<see cref="RichTextNode"/>, checked by <see cref="Services.Pages.PageService.ValidateBlocks"/>).
 /// <see cref="Translations"/>: attribute values per language code (<c>{ "de": { "text": "Hallo" } }</c>) overlaying
 /// <see cref="Attributes"/> (the default language) on public reads; null = none (omitted from JSON).
 /// <see cref="TranslationSources"/>: same shape, an editor hash of the default text each translation was made from

@@ -8,6 +8,7 @@ using api_backend.Models.Dto;
 using api_backend.Models.Media;
 using api_backend.Models.Pages;
 using api_backend.Services.Auth.JWT;
+using api_backend.Services.Pages;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -236,6 +237,33 @@ public class PostsTests : IClassFixture<ApiFactory>
 		(await PutAsync(token, id, new JsonObject { ["title"] = "Translated post" })).HasUnpublishedChanges.Should().BeFalse();
 		(await PutAsync(token, id, new JsonObject { ["translations"] = Translations("Hallo") })).HasUnpublishedChanges.Should().BeFalse();
 		(await PutAsync(token, id, new JsonObject { ["translations"] = Translations("Guten Tag") })).HasUnpublishedChanges.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task RichTextInABlock_OnAPage_DraftAndLive_NoFalseUnpublishedChanges()
+	{
+		var token = await CreateStaffTokenAsync();
+		var created = await SendAsync(HttpMethod.Post, Base, token, new JsonObject { ["title"] = "Page with a text" });
+		var id = (await created.Content.ReadFromJsonAsync<PageDetail>(Ct))!.Id;
+		// attribute keys in another order than jsonb keeps them
+		static JsonArray Blocks(string text, string german) => new(new JsonObject
+		{
+			["id"] = "t",
+			["name"] = "paragraph",
+			["attributes"] = new JsonObject { ["textColor"] = "", ["text"] = RichDoc(text), ["blockWidth"] = "default" },
+			["translations"] = new JsonObject { ["de"] = new JsonObject { ["text"] = RichDoc(german) } },
+			["innerBlocks"] = new JsonArray(),
+		});
+
+		(await PutAsync(token, id, new JsonObject { ["blocks"] = Blocks("Hello", "Hallo"), ["status"] = "published" }))
+			.HasUnpublishedChanges.Should().BeFalse();
+		(await PutAsync(token, id, new JsonObject { ["blocks"] = Blocks("Hello", "Hallo") })).HasUnpublishedChanges.Should().BeFalse();
+		(await PutAsync(token, id, new JsonObject { ["blocks"] = Blocks("Hello", "Guten Tag") })).HasUnpublishedChanges.Should().BeTrue();
+
+		var slug = (await GetDetailAsync(token, id)).Slug;
+		var live = (await _client.GetFromJsonAsync<PublicPage>($"/api/public/pages/{slug}", Ct))!.Blocks;
+		PublicPageService.FirstParagraph(live).Should().Be("Hello");
+		live[0].Translations.Should().BeNull();
 	}
 
 	[Fact]
