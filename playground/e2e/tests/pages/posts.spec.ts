@@ -18,6 +18,10 @@ test('a post: hero, text and tags in the post layout, listed by a posts block fi
 	const tag = `e2e${unique()}`
 	const title = await createPost(page)
 
+	// a new post opens with an empty text to write in
+	await expect(texts(page)).toHaveCount(1)
+	await expect(page.getByTestId('page-save')).toBeDisabled()
+
 	// post mode: only text blocks offered, hero above the text
 	await expect(page.getByTestId('inserter-block').filter({ hasText: /^Text/ })).toHaveCount(1)
 	await expect(page.getByTestId('inserter-block').filter({ hasText: /^Card/ })).toHaveCount(0)
@@ -25,9 +29,6 @@ test('a post: hero, text and tags in the post layout, listed by a posts block fi
 	await uploadImage(hero)
 	await expect(hero.getByTestId('post-hero-image')).toBeVisible()
 
-	// a new post opens with an empty text to write in
-	await expect(texts(page)).toHaveCount(1)
-	await expect(page.getByTestId('page-save')).toBeDisabled()
 	await texts(page).first().fill('The first words of the post.')
 	await page.getByTestId('sidebar-tab-page').click()
 	const saved = tagsSaved(page)

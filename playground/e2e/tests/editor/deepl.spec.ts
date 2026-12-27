@@ -10,9 +10,7 @@ test('"Translate missing fields" fills the edited language in one undo step', as
 		const { texts } = route.request().postDataJSON() as { texts: string[] }
 		await route.fulfill({ json: { texts: texts.map((t) => t.toUpperCase()) } })
 	})
-	// the instance config loads once, at admin start
-	await page.reload()
-
+	// full page load: reads the stubbed config. No reload before it: cut off mid session refresh = logged out
 	await createPage(page, 'Machine page')
 	await insertBlock(page, 'Text')
 	const text = texts(page).first()
