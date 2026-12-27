@@ -75,8 +75,29 @@ it('textOf / textSource read strings and documents', () => {
 	expect(textOf(' One\n\ntwo ')).toBe('One two')
 	// a string's source is the string: hashes recorded before the documents stay valid
 	expect(textSource('One\n\ntwo')).toBe('One\n\ntwo')
-	expect(textSource(doc)).toBe(richTextSource(doc))
+	expect(textSource(doc)).toBe('One\ntwo\n\nthree')
+	expect(textSource(toRichText('One\ntwo\n\nthree'))).toBe('One\ntwo\n\nthree')
 	expect(textSource(undefined)).toBe('')
+})
+
+it('textSource: formatting makes no difference, words and link targets do', () => {
+	const link = (text: string, href: string, bold = false): RichTextNode => ({
+		type: 'text',
+		text,
+		marks: [...(bold ? [{ type: 'bold' } as const] : []), { type: 'link', attrs: { href } }],
+	})
+	const source = (...content: RichTextNode[]) => textSource({ type: 'doc', content })
+	const plain = source(p(t('See '), link('our team', '/team'), t('.')))
+	expect(
+		source(
+			{ type: 'heading', attrs: { level: 2, textAlign: 'center' }, content: [t('See '), link('our ', '/team', true), link('team', '/team'), t('.')] },
+			{ type: 'horizontalRule' },
+			p(),
+		),
+	).toBe(plain)
+	expect(source(p(t('See '), link('our team', '/about'), t('.')))).not.toBe(plain)
+	expect(source(p(t('See our team.')))).not.toBe(plain)
+	expect(source({ type: 'horizontalRule' })).toBe('')
 })
 
 it('cleanBlocks puts documents in the editor\'s key order, attributes and translations at every depth', () => {
