@@ -51,7 +51,10 @@ public partial class MenuService(AppDbContext db, CmsConfig cms)
 		return menu is null ? null : ToDetail(menu);
 	}
 
-	public async Task<ServiceResult<MenuDetail>> CreateAsync(CreateMenuRequest req, Guid staffId, CancellationToken ct)
+	public Task<ServiceResult<MenuDetail>> CreateAsync(CreateMenuRequest req, Guid staffId, CancellationToken ct) =>
+		db.RetryLostRaceAsync(() => TryCreateAsync(req, staffId, ct));
+
+	private async Task<ServiceResult<MenuDetail>> TryCreateAsync(CreateMenuRequest req, Guid staffId, CancellationToken ct)
 	{
 		var handle = NormalizeHandle(req.Handle);
 		if (ValidateHandle(handle) is { } error)

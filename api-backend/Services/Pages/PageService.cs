@@ -116,7 +116,10 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		return row is null ? null : await ToDetailAsync(row.Page, Tag.SplitNames(row.Tags), ct);
 	}
 
-	public async Task<ServiceResult<PageDetail>> CreateAsync(CreatePageRequest req, Guid staffId, CancellationToken ct)
+	public Task<ServiceResult<PageDetail>> CreateAsync(CreatePageRequest req, Guid staffId, CancellationToken ct) =>
+		db.RetryLostRaceAsync(() => TryCreateAsync(req, staffId, ct));
+
+	private async Task<ServiceResult<PageDetail>> TryCreateAsync(CreatePageRequest req, Guid staffId, CancellationToken ct)
 	{
 		var title = req.Title.Trim();
 		if (title.Length == 0)
@@ -216,32 +219,33 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 	}
 
 	/// <summary>Import + duplicate: inputs already validated; the slug is a free variant of <paramref name="slugSource"/>.</summary>
-	private async Task<PageDetail> CreateDraftAsync(string title, string slugSource, List<Block> blocks, string metaTitle,
+	private Task<PageDetail> CreateDraftAsync(string title, string slugSource, List<Block> blocks, string metaTitle,
 		string metaDescription, Dictionary<string, PageTextTranslation> translations, List<string> tagNames, PageKind kind,
-		Guid? heroMediaId, RichTextNode? richText, Dictionary<string, string> fields, Guid staffId, CancellationToken ct)
-	{
-		var page = new Page
+		Guid? heroMediaId, RichTextNode? richText, Dictionary<string, string> fields, Guid staffId, CancellationToken ct) =>
+		db.RetryLostRaceAsync(async () =>
 		{
-			Title = title,
-			Slug = await UniqueSlugFromAsync(slugSource, ct),
-			Kind = kind,
-			HeroMediaId = heroMediaId,
-			RichText = richText,
-			Fields = fields,
-			Blocks = blocks,
-			Translations = translations,
-			BlockCount = CountBlocks(blocks),
-			MetaTitle = metaTitle,
-			MetaDescription = metaDescription,
-			CreatedById = staffId,
-			UpdatedById = staffId,
-		};
-		db.Pages.Add(page);
-		if (tagNames.Count > 0)
-			await AddTagsAsync(page, tagNames, ct);
-		await db.SaveChangesAsync(ct);
-		return await ToDetailAsync(page, tagNames.Order(StringComparer.Ordinal).ToList(), ct);
-	}
+			var page = new Page
+			{
+				Title = title,
+				Slug = await UniqueSlugFromAsync(slugSource, ct),
+				Kind = kind,
+				HeroMediaId = heroMediaId,
+				RichText = richText,
+				Fields = fields,
+				Blocks = blocks,
+				Translations = translations,
+				BlockCount = CountBlocks(blocks),
+				MetaTitle = metaTitle,
+				MetaDescription = metaDescription,
+				CreatedById = staffId,
+				UpdatedById = staffId,
+			};
+			db.Pages.Add(page);
+			if (tagNames.Count > 0)
+				await AddTagsAsync(page, tagNames, ct);
+			await db.SaveChangesAsync(ct);
+			return await ToDetailAsync(page, tagNames.Order(StringComparer.Ordinal).ToList(), ct);
+		});
 
 	/// <summary>
 	/// Partial update of everything an editor writes (content, meta, slug, status, tags) in one SaveChanges. Everything
@@ -249,7 +253,11 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 	/// it to the live snapshot (also when already published), <c>draft</c> unpublishes (the snapshot stays). Tags alone
 	/// don't bump <c>UpdatedAt</c>: tagging isn't a content edit, and the pages list sorts by it.
 	/// </summary>
-	public async Task<ServiceResult<PageUpdate>> UpdateAsync(Guid id, UpdatePageRequest req, Guid staffId, CancellationToken ct)
+	public Task<ServiceResult<PageUpdate>> UpdateAsync(Guid id, UpdatePageRequest req, Guid staffId, CancellationToken ct) =>
+		db.RetryLostRaceAsync(() => TryUpdateAsync(id, req, staffId, ct));
+
+	private async Task<ServiceResult<PageUpdate>> TryUpdateAsync(Guid id, UpdatePageRequest req, Guid staffId,
+		CancellationToken ct)
 	{
 		var page = await db.Pages.FirstOrDefaultAsync(p => p.Id == id, ct);
 		if (page is null)
