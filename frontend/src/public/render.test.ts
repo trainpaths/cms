@@ -164,6 +164,34 @@ describe('render', () => {
 		expect(html).not.toContain('position:fixed')
 	})
 
+	it('renders Text blocks: documents, and old strings with their alignment', async () => {
+		const doc = {
+			type: 'doc',
+			content: [
+				{ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Title' }] },
+				{ type: 'paragraph', content: [{ type: 'text', text: 'bold', marks: [{ type: 'bold' }] }] },
+			],
+		}
+		const page = {
+			...state().page!,
+			blocks: [
+				block('paragraph', { text: doc, alignment: 'right', textColor: 'brand-dark' }),
+				block('paragraph', { text: 'One\ntwo\n\nThree', alignment: 'center' }),
+			],
+		}
+		const { html, head } = await render(state({ page }))
+		expect(html).toContain('<div class="rich-text py-16 rich-text-inherit"')
+		expect(html).toContain('<h2>Title</h2><p><strong>bold</strong></p>')
+		expect(html).toContain('<p class="text-center">One<br>two</p><p class="text-center">Three</p>')
+		expect(head).toContain('<meta name="description" content="bold">')
+	})
+
+	it('a Text block without text renders nothing', async () => {
+		const empty = { type: 'doc', content: [{ type: 'paragraph' }] }
+		const page = { ...state().page!, blocks: [block('paragraph', { text: '' }), block('paragraph', { text: empty }), block('paragraph', {})] }
+		expect((await render(state({ page }))).html).not.toContain('rich-text')
+	})
+
 	it('renders the not-found page as noindex', async () => {
 		const { html, head } = await render(state({ slug: 'nope', page: null }))
 		expect(html).toContain('Page not found')
@@ -501,7 +529,12 @@ describe('posts', () => {
 			},
 		],
 	}
-	const richPost = (doc: RichTextNode | null) => ({ ...state().page!, kind: 'post' as const, richText: doc })
+	const richPost = (doc: RichTextNode | null, blocks = state().page!.blocks) => ({
+		...state().page!,
+		kind: 'post' as const,
+		richText: doc,
+		blocks,
+	})
 
 	it('renders every node and mark of the rich text, before the blocks', async () => {
 		const { html, head } = await render(state({ page: richPost(richText) }))
@@ -523,7 +556,7 @@ describe('posts', () => {
 
 	it('renders no rich text element without a document, and nothing for unknown nodes', async () => {
 		for (const doc of [null, { type: 'doc' as const, content: [] }])
-			expect((await render(state({ page: richPost(doc) }))).html).not.toContain('rich-text')
+			expect((await render(state({ page: richPost(doc, []) }))).html).not.toContain('rich-text')
 		const unknown = { type: 'image', text: 'secret' } as unknown as RichTextNode
 		const { html } = await render(state({ page: richPost({ type: 'doc', content: [unknown] }) }))
 		expect(html).not.toContain('<image')
