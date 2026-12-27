@@ -12,8 +12,20 @@ public partial class CollectingEmailSender : IEmailSender
 {
 	private readonly ConcurrentQueue<EmailMessage> _messages = new();
 
+	public IReadOnlyList<EmailMessage> Messages => [.. _messages];
+
+	/// <summary>Addresses the "server" refuses.</summary>
+	public ConcurrentDictionary<string, byte> Refused { get; } = new();
+
+	/// <summary>The "server" fails for every mail from this many sent ones on.</summary>
+	public int? FailsAfter;
+
 	public Task SendAsync(EmailMessage message, CancellationToken ct = default)
 	{
+		if (Refused.ContainsKey(message.To))
+			throw new EmailRejectedException("550 no such user");
+		if (_messages.Count >= FailsAfter)
+			throw new IOException("connection lost");
 		_messages.Enqueue(message);
 		return Task.CompletedTask;
 	}

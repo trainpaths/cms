@@ -8,6 +8,8 @@ namespace api_backend.Services.Email;
 /// </summary>
 public class ConsoleEmailSender(ILogger<ConsoleEmailSender> logger) : IEmailSender
 {
+	public bool Delivers => false;
+
 	public Task SendAsync(EmailMessage message, CancellationToken ct = default)
 	{
 		logger.LogInformation(
