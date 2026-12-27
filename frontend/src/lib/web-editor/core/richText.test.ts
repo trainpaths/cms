@@ -10,6 +10,7 @@ import {
 	toRichText,
 	toRichTextLink,
 } from './richText'
+import links from './richTextLinks.json'
 import type { RichTextNode } from './types'
 
 const p = (...content: RichTextNode[]): RichTextNode => ({ type: 'paragraph', content })
@@ -96,18 +97,20 @@ it('firstParagraph skips headings and empty paragraphs', () => {
 })
 
 describe('links', () => {
-	it.each(['https://example.com/a?b#c', 'mailto:a@example.com', 'tel:+4144', '/about', '#anchor'])('accepts %s', (href) =>
-		expect(isRichTextLink(href)).toBe(true),
-	)
-	it.each(['javascript:alert(1)', 'data:text/html,x', '//evil.example', '/\\evil.example', 'about', 'https://', 'mailto:', '/a b', ''])(
-		'rejects %s',
-		(href) => expect(isRichTextLink(href)).toBe(false),
-	)
+	// the API's tests read the same list (RichTextTests)
+	it.each(links.accepted)('accepts %s', (href) => expect(isRichTextLink(href)).toBe(true))
+	it.each(links.rejected)('rejects %j', (href) => expect(isRichTextLink(href)).toBe(false))
+	it('at most 2000 characters', () => {
+		const ofLength = (length: number) => 'https://example.com/'.padEnd(length, 'a')
+		expect(isRichTextLink(ofLength(2000))).toBe(true)
+		expect(isRichTextLink(ofLength(2001))).toBe(false)
+	})
 	it('completes what the owner typed', () => {
 		expect(toRichTextLink(' example.com/a ')).toBe('https://example.com/a')
 		expect(toRichTextLink('info@example.com')).toBe('mailto:info@example.com')
 		expect(toRichTextLink('/about')).toBe('/about')
 		expect(toRichTextLink('javascript:alert(1)')).toBe('')
 		expect(toRichTextLink('hello')).toBe('')
+		expect(toRichTextLink('example.com,')).toBe('')
 	})
 })

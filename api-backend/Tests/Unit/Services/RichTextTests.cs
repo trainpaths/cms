@@ -66,22 +66,28 @@ public class RichTextTests
 	[InlineData("null")]
 	public void Normalize_RejectsAnythingElse(string node) => RichText.Normalize(Doc(node)).Error.Should().NotBeNull();
 
+	/// <summary>URLs the editor's tests read too: a link only the editor accepts would block saving the page.</summary>
+	public static IEnumerable<TheoryDataRow<string, bool>> SharedLinks()
+	{
+		var links = JsonSerializer.Deserialize<Dictionary<string, string[]>>(
+			File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "richTextLinks.json")))!;
+		return links.SelectMany(list => list.Value.Select(href => new TheoryDataRow<string, bool>(href, list.Key == "accepted")));
+	}
+
 	[Theory]
-	[InlineData("https://example.com/a?b=c#d", true)]
-	[InlineData("mailto:a@example.com", true)]
-	[InlineData("tel:+41441234567", true)]
-	[InlineData("/about", true)]
-	[InlineData("#anchor", true)]
-	[InlineData("javascript:alert(1)", false)]
+	[MemberData(nameof(SharedLinks))]
 	[InlineData("JavaScript:alert(1)", false)]
 	[InlineData(" javascript:alert(1)", false)]
-	[InlineData("data:text/html,x", false)]
-	[InlineData("//evil.example", false)]
-	[InlineData("/\\evil.example", false)]
-	[InlineData("about", false)]
-	[InlineData("mailto:", false)]
-	[InlineData("", false)]
 	public void Links(string href, bool ok) => (RichText.Normalize(Doc(Link(href))).Error is null).Should().Be(ok);
+
+	[Fact]
+	public void Links_HaveAMaximumLength_AndTheErrorNamesTheLink()
+	{
+		static string OfLength(int length) => "https://example.com/".PadRight(length, 'a');
+		RichText.Normalize(Doc(Link(OfLength(RichText.MaxHrefLength)))).Error.Should().BeNull();
+		RichText.Normalize(Doc(Link(OfLength(RichText.MaxHrefLength + 1)))).Error.Should().Contain("https://example.com/aaa").And.Contain("…");
+		RichText.Normalize(Doc(Link("https://example.com,"))).Error.Should().Contain("\"https://example.com,\"");
+	}
 
 	[Fact]
 	public void Limits()
