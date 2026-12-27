@@ -157,15 +157,18 @@ describe('rich text in blocks', () => {
 		expect(localizeBlocks([old], 'de', 'en')[0]!.attributes.text).toEqual(doc('Hallo'))
 	})
 
-	it('a document counts as one text; its hash follows the document, key order aside', () => {
+	it('a document counts as one text; its hash follows the words, not the formatting', () => {
 		const block = text({ attributes: { text: doc('Hello') }, translations: { de: { text: 'Hallo' } } })
 		expect(textFields([block], page, {}, 'fr')).toEqual([
-			{ blockId: 't', key: 'text', source: richTextSource(doc('Hello')), doc: doc('Hello') },
+			{ blockId: 't', key: 'text', source: 'Hello', doc: doc('Hello') },
 		])
+		const counted = () => translationCounts([block], page, {}, ['de']).de!.outdated
+		// recorded up to v0.8.0: with the formatting
 		block.translationSources = { de: { text: sourceHash(richTextSource(doc('Hello'))) } }
-		expect(blockFieldState(block, 'text', 'de')).toBe('ok')
-		block.attributes.text = { content: doc('Hello').content, type: 'doc' }
-		expect(blockFieldState(block, 'text', 'de')).toBe('ok')
+		expect([blockFieldState(block, 'text', 'de'), counted()]).toEqual(['ok', 0])
+		block.translationSources = { de: { text: sourceHash('Hello') } }
+		block.attributes.text = toRichText('Hello', 'center')!
+		expect([blockFieldState(block, 'text', 'de'), counted()]).toEqual(['ok', 0])
 		block.attributes.text = doc('Bye')
 		expect(blockFieldState(block, 'text', 'de')).toBe('outdated')
 	})
@@ -212,7 +215,7 @@ describe('rich text in blocks', () => {
 		store.updateBlockAttributes('t', { text: doc('later') }, 't:2')
 		store.updateBlockTranslation('t', 'de', { text: doc('H') }, 't:de')
 		store.updateBlockTranslation('t', 'de', { text: doc('Ha') }, 't:de')
-		expect(store.findBlockById('t')!.translationSources!.de!.text).toBe(sourceHash(richTextSource(doc('later'))))
+		expect(store.findBlockById('t')!.translationSources!.de!.text).toBe(sourceHash('later'))
 
 		store.undo()
 		expect(store.findBlockById('t')!.translations).toBeUndefined()

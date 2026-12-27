@@ -496,7 +496,9 @@ remaining phases (one PR each): `claude-context/localization/` (README first).
   it was made from (`sourceHash`, FNV-1a, in `translationSources` / page `sources`). A translation whose recorded hash
   differs from the current default text is *outdated*: counted next to the untranslated ones, the block gets an amber
   ring (page fields an amber border), "Translate missing fields" includes them. Editing the translation records the
-  current hash again. Translations without a hash (written before this existed) count as up to date. The hash, not a
+  current hash again. Rich text is hashed without its formatting (`textSource`: words, line breaks, link targets), since
+  every translation has its own; a hash v0.8.0 recorded with the formatting still counts.
+  Translations without a hash (written before this existed) count as up to date. The hash, not a
   copy of the old text: it only has to tell "changed", and stays tiny in the jsonb.
 - **Machine translation** (Phase 4, optional): with `DEEPL_API_KEY` set, the editor offers "Translate missing fields"
   (and "Re-translate all", behind a confirm) for the edited language: `core/translatable.ts` `textFields` collects the

@@ -119,8 +119,27 @@ export function toRichText(value: unknown, align?: unknown): RichTextNode | null
 export const textOf = (value: unknown): string =>
 	(toRichText(value)?.content ?? []).map(plainText).join(' ').replace(/\s+/g, ' ').trim()
 
-/** An attribute value as the string translations are checked against (`sourceHash`): strings as they are. */
-export const textSource = (value: unknown): string => (isRichText(value) ? richTextSource(value) : String(value ?? ''))
+/**
+ * An attribute value as the string translations are checked against (`sourceHash`): strings as they are, a document as
+ * its words, line breaks and link targets. Its formatting doesn't count: every translation has its own.
+ */
+export function textSource(value: unknown): string {
+	if (!isRichText(value)) return String(value ?? '')
+	const paragraphs = (cleanRichText(value)?.content ?? []).map((node) => {
+		let text = ''
+		let link = ''
+		// a link's target after its last run: bold inside a link splits it in several
+		for (const child of [...(node.content ?? []), null]) {
+			const href = child?.marks?.find((mark) => mark.type === 'link')?.attrs?.href ?? ''
+			if (link && href !== link) text += `<${link}>`
+			link = href
+			text += child?.type === 'hardBreak' ? '\n' : (child?.text ?? '')
+		}
+		return text
+	})
+	// as the plain string a text was before the documents (`toRichText`): their hashes stay valid
+	return paragraphs.filter((text) => text.trim()).join('\n\n')
+}
 
 /** `blocks` with every document in the editor's form: `jsonb` reorders keys, an undone edit would look unsaved. */
 export function cleanBlocks(blocks: BlockInstance[]): BlockInstance[] {
@@ -136,7 +155,7 @@ export function cleanBlocks(blocks: BlockInstance[]): BlockInstance[] {
 	}))
 }
 
-/** The document as one string ('' = none): what the outdated check hashes and compares. */
+/** The document with its formatting as one string ('' = none), to compare documents. */
 export function richTextSource(doc: RichTextNode | null | undefined): string {
 	const clean = cleanRichText(doc)
 	return clean ? JSON.stringify(clean) : ''
