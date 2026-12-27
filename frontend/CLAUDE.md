@@ -140,7 +140,7 @@ head.ts             <head> tags (canonical in the page's language; localized: hr
                     og:locale + alternates): title via lib/titles.ts documentTitle ("{metaTitle || title} | {firmName}", home without a meta
                     title: firm name alone; separator = `site.titleSeparator`, define `__CMS_TITLE_SEPARATOR__`), description (metaDescription, else the first
                     paragraph), canonical, OG/Twitter (og:title = titles.ts mainHeading, og:site_name = firm, og:image =
-                    first image, else config.shareImage; lib/images.ts shareImage), icon; serializeState
+                    a post's hero, else the first image, else config.shareImage; lib/images.ts shareImage), icon; serializeState
 entry-server.ts     render(state) → {head, html, state, tag}: page, screen (screenOf) or not-found, memory history with the
                     language base (`vite build --ssr` → dist-ssr/); `tag` → `<html lang>` (splice)
 entry-client.ts     hydrates from #__STATE__ (web history base = its language prefix); without it (shell) strips the

@@ -248,6 +248,16 @@ describe('images', () => {
 		expect(head).not.toContain('og:image:width')
 	})
 
+	it("og:image: a post's hero before the images in its text", async () => {
+		const other = { ...photo, id: 'm2', url: '/api/public/media/m2.png' }
+		const page = { ...state().page!, kind: 'post' as const, heroMediaId: 'm1', media: [other, photo] }
+		for (const blocks of [[], [block('image', { mediaId: 'm2' })]]) {
+			const { head } = await render(state({ page: { ...page, blocks } }))
+			expect(head).toContain('<meta property="og:image" content="https://site.test/api/public/media/m1-1280.webp">')
+			expect(head).toContain('summary_large_image')
+		}
+	})
+
 	it('og:image: a resized version with its size', async () => {
 		const { head } = await render(withImages([block('image', { mediaId: 'm1' })]))
 		expect(head).toContain('<meta property="og:image" content="https://site.test/api/public/media/m1-1280.webp">')
