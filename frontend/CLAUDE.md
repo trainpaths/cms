@@ -28,6 +28,8 @@ instance owns `index.html`, `public.html`, `vite.config.ts` (`plugins: [cms()]`)
                                               from lib/siteConfig.ts + SiteConfigEntry, LanguageDropdown + LANGUAGES,
                                               DEFAULT_LANGUAGE, IS_LOCALIZED, languageLabel, useLanguageSwitch,
                                               localePath, TemplateProps, types)
+./newsletter       src/newsletter/index.ts    useNewsletterSignup, useNewsletterMessages, EmailText + email helpers; apart from ./site, which
+                                              every visitor downloads
 ./style.css        src/style.css              the CMS stylesheet (Tailwind + nb-ui theme + editor CSS + cms-* tokens)
 ./cms.config.schema.json                      JSON schema of the instance config (`"$schema"` in cms.config.json)
 ./vite             vite-plugin.js (+ .d.ts)   cms(): see below
@@ -125,7 +127,9 @@ router.ts           history base = language prefix (see locale.ts); routes `home
                     navigation keeps the server state (a screen path the server answered with not-found, i.e. public
                     auth off → catch-all, same URL), later ones load the page first; unknown page, admin route or
                     deeper path → full page load; leaving a page for login/register adds `?redirect=`
-screens/            customer screens: index.ts SCREENS (slug, route name, title, account) + screenOf(state) + RouteMeta
+../newsletter/      emails: email.ts (EmailState from the API, links, logo, inline styles, text part), renderEmail.ts (POST /email),
+                    EmailText.vue, messages.ts (locales/newsletter, added on demand), useNewsletterSignup.ts (form logic of the `newsletter` block); design = components/NewsletterEmail.vue
+screens/            customer screens + the newsletter's link pages: index.ts SCREENS (slug, route name, title, account) + screenOf(state) + RouteMeta
                     `screen`; Login, Register, ForgotPassword, ResetPassword, VerifyEmail (guest), UserProfile,
                     UserPassword (account: `/user/*`)
 session.ts          useGuestScreen (target() after login, carry(path) keeps redirect, signed-in → straight on),
@@ -152,7 +156,7 @@ refresh.ts          refreshSurroundings(pinia): one `GET /api/public/state?lang=
                     config store, keeps both on failure (not awaited, no hydration mismatch)
 render.test.ts      Vitest: render output, escaping, screens, languages (vitest.config.ts: vue + nbUi only; two projects:
                     `localized` = en-US + de/fr/it like the playground, `single-language` = `*.single.test.ts`)
-server/render-server.js  renderer service: POST /render, GET /version (hash of template + SSR bundle), /health; reads
+server/render-server.js  renderer service: POST /render, POST /email (entry-server's `renderEmail`), GET /version (hash of template + SSR bundle), /health; reads
                          dist/public.html + dist-ssr/entry-server.js from the working directory (= instance app root)
 server/template.js       splice(): fills public.html placeholders (function replacers: content may contain `$&`) + sets
                          `<html lang>` to the render's tag; types in .d.ts
@@ -164,7 +168,7 @@ server/dev-ssr.js        part of cms(): dev server-renders published pages + cus
                          for publicAuth; falls through to the SPA when neither a page nor a screen with public auth on);
                          language prefixes + `cms_lang` redirect like the API; inlines the app's compiled `src/style.css`
                          as `<style data-vite-dev-id>` (styled before the JS; Vite's client adopts it, HMR works)
-server/screens.js        SCREEN_SLUGS (dev SSR; mirrors screens/index.ts and the API's PublicScreens)
+server/screens.js        SCREEN_SLUGS, screenIsOn (dev SSR; mirrors screens/index.ts and the API's PublicScreens)
 ```
 - Public code imports **directly** (`../lib/web-editor/view/ViewBlockList.vue`, `../stores/media`), type-only from the
   barrel: the barrel pulls the editor into the public bundle.
@@ -229,6 +233,7 @@ weekday for weekly + biweekly, day 1-28 for monthly), storage folder (`hostPath`
 | `/admin/pages/:id/preview` | `admin/PagePreview.vue` (draft preview, no nav; localized: language select (`?lang=`, the editor eye passes its language), the working copy localized client-side via `core/localize.ts`) | staff |
 | `/admin/media` | `admin/Media.vue` (rename + alt; library grid 3/4/6 cols; details in a fixed right sidebar on lg+, modal below; click again to close) | staff |
 | `/admin/menus` | `admin/Menus.vue` (menu list by handle, all menus with items from one `GET /api/menus` (switching applies from the list, no fetch; save replaces the entry) (new menu = handle only, normalized, immutable), tree editor `components/menus/` (item = label + optional link: typing a page's path `/slug` links that page by id, else a `/path` or http(s) URL; drag & drop of rows and of picker pages via `useMenuDrag` (module-level state): 10px `MenuDropSlot` lines between rows (no layout shift, like BlockList), row middle = nest inside (bottom shade); ↑↓⇤⇥ buttons; ops in `lib/menus/tree.ts`), published-page picker with `PageFilters` (click + or drag); explicit Save; switching menus / leaving with changes → `UnsavedChangesDialog`) | staff |
+| `/admin/newsletter` | `admin/Newsletter.vue` (only with `newsletter` in the instance config; loaded once, actions change their part): emails of the series (`components/newsletter/EmailForm.vue` = text editor inside `NewsletterEmail.vue`), settings, `SubscriberList.vue` (search, pages) | staff |
 | `/admin/configuration` | `admin/Configuration.vue` (logo, icon, share image (og:image fallback); site config shaped by `useInstanceStore().config.siteConfig`: fixed fields form, one section per group with `components/config/ConfigEntryRow.vue` rows (preset = fixed name/type, custom = name + type select, address = 4 inputs; reorder, remove unless required), "+ <preset>" / "+ Custom entry" buttons; duplicate names block saving; logo + icon via `ConfigImageField`; leave-guard when dirty) | staff |
 | `/:slug` | `public-page`: hand-off like `home` (links in SiteHeader/Footer, Pages list) | public |
 | `/:pathMatch(.*)*` | `NotFound.vue` | public |

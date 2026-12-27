@@ -29,6 +29,7 @@ with no server (changes stay in your browser).
   groups such as contact and socials, shaped by the site's developer), logo / icon / share image
 - Per site: own blocks, template pages (e.g. a legal notice built from the configuration), overrides, theme, optional
   customer accounts
+- Optional newsletter: signup block, email series, an email per new post, subscriber list
 - Staff accounts with JWT auth (access token + rotating refresh cookie), rate limiting, strict CSP
 
 ## Stack

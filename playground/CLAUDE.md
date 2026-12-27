@@ -6,7 +6,7 @@ Package internals: `frontend/CLAUDE.md`. Why instances: `claude-context/ARCHITEC
 
 ```
 cms.config.json     instance config (API; `site.lang` + `theme.colors` also read by cms() at build time; compose.yaml mounts it at /app/cms.config.json in the api container,
-                    restart the api after editing): publicAuth on (e2e uses customer accounts), site.lang en-US + localization de-CH/it-CH/fr-CH, theme.colors (primary, accent, dark, light,
+                    restart the api after editing): publicAuth on (e2e uses customer accounts), newsletter on, site.lang en-US + localization de-CH/it-CH/fr-CH, theme.colors (primary, accent, dark, light,
                     white: block-fixes.spec picks them), site config field
                     `vatId`, page field `footerNote`, the default pages
                     + `imprint` (template page) + `changelog` (template only, `editable: false`)

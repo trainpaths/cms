@@ -43,7 +43,8 @@ core/localize.ts    localizeBlocks / localizeText: mirror of the API's PageServi
 blocks/<name>/      block.json (name, title, category, description, supports, parent?) + index.ts (`export default defineBlock(meta, {icon,
                     attributes, edit, settings?})`) + <Name>Edit/View/Icon.vue [+ <Name>Settings.vue]. Picked up
                     automatically: no central list (card, heading, paragraph, image, list, list-item, link, posts:
-                    cards from `stores/posts.ts`, shared `PostsList.vue`)
+                    cards from `stores/posts.ts`, shared `PostsList.vue`,
+                    newsletter: signup form, offered only with the newsletter on)
 editor/Editor.vue   editor for ONE page: props pageId/publicBase/previewPath, emits back; loads the page
                     (cached copy from usePagesStore first, then the server copy),
                     flushes unsaved changes on leave; hosts the error toast

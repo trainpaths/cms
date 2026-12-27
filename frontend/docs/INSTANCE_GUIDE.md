@@ -52,6 +52,7 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 {
 	"$schema": "./node_modules/@trainpaths/cms/cms.config.schema.json",
 	"publicAuth": false,                 // customer accounts (/login, /register, /user/*...); off: screens + API gone
+	"newsletter": { "enabled": false },  // signup, email series, an email per new post (see Newsletter)
 	"site": {                            // set by cms() at build time: rebuild the frontend
 		"lang": "de-CH",                   // language(s), see Languages
 		"titleSeparator": "|"              // "Contact | Firm" (the default), see Page meta
@@ -247,7 +248,8 @@ import Base from '@trainpaths/cms/src/components/SiteFooter.vue'
 ```
 **Stable override points** (renamed or re-propped only in a breaking release: major, or minor while on 0.x):
 `SiteHeader.vue` (props `config`, `menu`, `page`), `SiteFooter.vue` (`config`, `page`), `NotFound.vue`, `PageContent.vue` (`title`, `blocks`, `media`, slots
-`before`/`after`), `PostContent.vue` (`page`, slots `before`/`after`; see Posts), every block's `*View.vue` / `*Edit.vue` (`block`), and nb-ui components
+`before`/`after`), `PostContent.vue` (`page`, slots `before`/`after`; see Posts), `NewsletterEmail.vue` (`email`, default slot; see
+Newsletter), every block's `*View.vue` / `*Edit.vue` (`block`), and nb-ui components
 (`src/overrides/ui/<Name>.vue`). Overriding anything else works, but may break on any upgrade.
 
 **Customer screens** (only with `publicAuth`): `/login`, `/register`, `/forgot-password`, `/reset-password`,
@@ -412,6 +414,53 @@ own `robots.txt` or `sitemap.xml` into the app's `public/`. The Vite dev server 
   `.gitignore` and `.dockerignore`. Copy archives off the server (download, or sync the folder). The api image
   ships the PostgreSQL 19 client tools for this; with a managed Postgres the DB user must own the `public` schema.
 
+## Newsletter
+
+Off by default. On: a **Newsletter** tab in the admin, a **Newsletter signup** block, and the API sends the emails itself.
+
+```jsonc
+"newsletter": {
+	"enabled": true,
+	"confirmSignup": false,  // true: a signup counts once the link in a first email was opened (double opt-in)
+	"series": true,          // the owner's emails, one after the other from the signup on
+	"postEmails": true       // an email per newly published post; the owner can switch it off in the admin
+}
+```
+
+To switch it on:
+1. The config above. Without the key nothing changes: no tab, no block, the API answers 404.
+2. Export the email renderer in `src/entry-server.ts`: `export { render, renderEmail } from '@trainpaths/cms/public/server'`.
+3. Set `SMTP_*`, `EMAIL_FROM`, `EMAIL_FROM_NAME` and `APP_BASE_URL` (the links in the emails). Without SMTP nothing is sent
+   or marked as sent, the admin says so; waiting emails go out once it is there. An SMTP login needs a server with TLS.
+4. Take the package's current `nginx.conf` if you keep your own (`/api/newsletter` allows bigger bodies).
+
+`confirmSignup: false` puts whoever types an address on the list. Many countries (e.g. Germany, Austria) expect
+proof of consent: check what applies to the site.
+
+**Behaviour**: the first email of the series goes out right after the signup, the next ones every x days (admin). A post is
+announced 5 minutes after it was published **for the first time**; publishing it again or renaming it sends nothing.
+A refused address is tried again for 3 days, then gets nothing more. Unsubscribing deletes the address. Emails, subscribers
+and settings are part of the backups: **a restore brings the backup's list back**, including people who unsubscribed
+since. Switching the newsletter off keeps the data.
+
+**What a site can change**
+- **Email design**: `src/overrides/NewsletterEmail.vue`, for all emails and around the text editor in the admin (the default slot is
+  the text: keep it). Prop `email`: `NewsletterEmailContent` (`kind` `series`|`post`|`confirm`, `subject`, `body`, `action` = button,
+  `post`, `unsubscribeUrl`, `baseUrl`, `config`, `lang`). Mail clients need tables, inline styles, px and PNG/JPEG images with
+  absolute addresses. From `@trainpaths/cms/newsletter`: `EmailText` (the rich text; `styles` replaces the inline styles
+  of single elements), `emailLinks`, `emailLogo`.
+- **Signup form**: replace `NewsletterView.vue`, add an own block named `newsletter`, or build a form anywhere with
+  `useNewsletterSignup()` from `@trainpaths/cms/newsletter` (`enabled`, `email`, `website` = hidden bot trap, `status`, `error`,
+  `confirmationNeeded`, `submit`). A block named `newsletter` is only offered in the editor while the newsletter is on.
+- **Link pages** `/newsletter-confirm`, `/newsletter-unsubscribe`: `NewsletterConfirm.vue`, `NewsletterUnsubscribe.vue` (not stable
+  override points). Both slugs are reserved, also with the newsletter off.
+- **Texts**: `newsletter.*` in `src/locales/<code>.json`. They aren't in every visitor's download: an own component that shows
+  the CMS's `newsletter.*` texts calls `useNewsletterMessages()` first (`useNewsletterSignup()` does).
+- Import from `@trainpaths/cms/newsletter` only in code that loads on demand (`defineAsyncComponent`), else every visitor downloads it.
+- **Pace** (environment of the api): `Newsletter__BatchSize` (40), `Newsletter__BatchIntervalSeconds` (60),
+  `Newsletter__PostDelayMinutes` (5); signups per visitor `RateLimiting__Newsletter__PermitLimit` (5) per
+  `RateLimiting__Newsletter__WindowSeconds` (600).
+
 ## Upgrading
 
 1. Read the release notes between your version and the target (GitHub releases of `trainpaths/cms`); a breaking
@@ -429,6 +478,9 @@ own `robots.txt` or `sitemap.xml` into the app's `public/`. The Vite dev server 
    `bump-cms` does not touch them), drop the old volume (`docker compose down`, `docker volume rm <project>_pgdata`),
    `docker compose up -d --build`, sign in as the bootstrap super admin from `.env` and restore the backup
    (Profile → Backups → upload it, then Restore; media comes back from the archive too).
+
+**SMTP login only over TLS** (since the release with the newsletter): with `SMTP_USER` set, a server that offers no TLS is
+refused instead of getting the password unencrypted. Port 465 is supported.
 
 Changes to the block authoring API that need an edit in your blocks (released as minor versions):
 - **`useAttributeFallback` → `useBlockText`** (removed; see the release notes for the version): replace
