@@ -6,7 +6,7 @@ import type { BlockInstance, PageTextTranslation, RichTextNode } from './types'
 export const isTranslatable = (blockName: string, key: string) =>
 	!!getBlockType(blockName)?.attributes[key]?.translatable
 
-/** One translatable text field: a block attribute, or a page field (`blockId` null: title / metaTitle / metaDescription / richText). */
+/** One translatable text field: a block attribute, or a page field (`blockId` null: title / metaTitle / metaDescription). */
 export interface TextField {
 	blockId: string | null
 	key: string
@@ -16,10 +16,10 @@ export interface TextField {
 	doc?: RichTextNode
 }
 
-/** Default texts of the page itself; `richText` (posts) = `richTextSource` of the document ('' or absent: none). */
-export type PageText = Pick<PageTextTranslation, 'title' | 'metaTitle' | 'metaDescription'> & { richText?: string }
+/** Default texts of the page itself. */
+export type PageText = Pick<PageTextTranslation, 'title' | 'metaTitle' | 'metaDescription'>
 type PageField = keyof PageText
-const PAGE_FIELDS: readonly PageField[] = ['title', 'metaTitle', 'metaDescription', 'richText']
+const PAGE_FIELDS: readonly PageField[] = ['title', 'metaTitle', 'metaDescription']
 
 /**
  * A field in one language: `missing` (no or an empty translation), `outdated` (translated from a default text that
@@ -52,7 +52,7 @@ export function blockFieldState(block: BlockInstance, key: string, code: string)
 	)
 }
 
-/** State of a page field (title / meta / rich text) in language `code`. */
+/** State of a page field (title / meta) in language `code`. */
 export function pageFieldState(
 	page: PageText,
 	translations: Record<string, PageTextTranslation>,
@@ -60,7 +60,7 @@ export function pageFieldState(
 	code: string,
 ): TranslationState {
 	const translation = translations[code]
-	return stateOf(translation?.[key], translation?.sources?.[key] || undefined, () => sourceHash(page[key] ?? ''))
+	return stateOf(translation?.[key], translation?.sources?.[key] || undefined, () => sourceHash(page[key]))
 }
 
 /** Whether any translatable text of `block` (not its children) is outdated in `code` (editor marker). */
@@ -79,7 +79,7 @@ function eachField(
 ): void {
 	for (const key of PAGE_FIELDS) {
 		const source = page[key]
-		if (source?.trim()) visit({ blockId: null, key, source }, (code) => pageFieldState(page, translations, key, code))
+		if (source.trim()) visit({ blockId: null, key, source }, (code) => pageFieldState(page, translations, key, code))
 	}
 	const walk = (list: BlockInstance[]) => {
 		for (const block of list) {

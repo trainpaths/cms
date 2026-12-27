@@ -6,7 +6,7 @@ using api_backend.Services.Menus;
 
 namespace api_backend.Services.Pages;
 
-/// <summary>Validation, comparison and plain text of rich text documents (<see cref="RichTextNode"/>).</summary>
+/// <summary>Validation and plain text of rich text documents (<see cref="RichTextNode"/>).</summary>
 public static partial class RichText
 {
 	/// <summary>All nodes of a document: paragraphs, headings, dividers, text runs, line breaks.</summary>
@@ -143,9 +143,6 @@ public static partial class RichText
 
 	private static bool HasContent(RichTextNode node) =>
 		node.Type == RichTextNodeType.HorizontalRule || PlainText(node).Length > 0;
-
-	public static bool Same(RichTextNode? a, RichTextNode? b) =>
-		ReferenceEquals(a, b) || JsonSerializer.Serialize(a, Json) == JsonSerializer.Serialize(b, Json);
 
 	/// <summary>Text of the first non-empty paragraph (no headings); "" when there is none.</summary>
 	public static string FirstParagraph(RichTextNode? doc) =>

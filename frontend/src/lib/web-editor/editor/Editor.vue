@@ -2,7 +2,6 @@
 import { watch, onMounted, onUnmounted } from 'vue'
 import BlockList from './BlockList.vue'
 import PostHeroEdit from './PostHeroEdit.vue'
-import PostRichTextEdit from './PostRichTextEdit.vue'
 import EditorHeader from './EditorHeader.vue'
 import EditorLayout from './EditorLayout.vue'
 import { useEditorStore } from '../../../stores/editor'
@@ -104,11 +103,8 @@ watch(
 			>
 				{{ $t('editor.translations.canvasHint', { language: languageLabel(store.editLang) }) }}
 			</p>
-			<!-- post: hero and rich text above the blocks (the rest of the post layout is fixed) -->
-			<template v-if="store.pageKind === 'post'">
-				<PostHeroEdit />
-				<PostRichTextEdit />
-			</template>
+			<!-- post: hero above the blocks (the rest of the post layout is fixed) -->
+			<PostHeroEdit v-if="store.pageKind === 'post'" />
 			<BlockList :blocks="store.blocks" />
 		</EditorLayout>
 	</div>

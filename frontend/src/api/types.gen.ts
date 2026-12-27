@@ -168,7 +168,6 @@ export type ImportPageRequest = {
     fields?: {
         [key: string]: string;
     } | null;
-    richText?: RichTextNode | null;
 };
 
 export type ImportPageResult = {
@@ -318,7 +317,6 @@ export type PageDetail = {
     fields: {
         [key: string]: string;
     };
-    richText?: RichTextNode | null;
 };
 
 export type PageFieldDef = {
@@ -360,7 +358,6 @@ export type PageTextSources = {
     title: string;
     metaTitle: string;
     metaDescription: string;
-    richText?: string | null;
 };
 
 export type PageTextTranslation = {
@@ -368,7 +365,6 @@ export type PageTextTranslation = {
     metaTitle: string;
     metaDescription: string;
     sources?: PageTextSources | null;
-    richText?: RichTextNode | null;
 };
 
 export type ProblemDetails = {
@@ -407,7 +403,6 @@ export type PublicPage = {
     fields: {
         [key: string]: string;
     };
-    richText?: RichTextNode | null;
 };
 
 export type PublicPostSummary = {
@@ -580,7 +575,6 @@ export type UpdatePageRequest = {
     fields?: {
         [key: string]: string;
     } | null;
-    richText?: RichTextNode | null;
 };
 
 export type UpdateProfileRequest = {

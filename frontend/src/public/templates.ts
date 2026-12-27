@@ -3,8 +3,7 @@ import type { MediaRef, PublicPage, SiteConfig } from '../lib/web-editor'
 
 /**
  * What a template page renders from: the public page (or the draft in the admin preview). Posts (`kind: 'post'`)
- * also carry their hero (`heroMediaId`, in `media`), rich text (`richText`, render it with `RichTextView`), tags and publish
- * date. `fields`: the instance's page field values
+ * also carry their hero (`heroMediaId`, in `media`), tags and publish date. `fields`: the instance's page field values
  * (`pageFields`; image fields' media in `media`).
  */
 export type TemplatePage = Pick<PublicPage, 'title' | 'slug' | 'blocks' | 'template'> & {
@@ -12,7 +11,6 @@ export type TemplatePage = Pick<PublicPage, 'title' | 'slug' | 'blocks' | 'templ
 	metaTitle?: string
 	kind?: PublicPage['kind']
 	heroMediaId?: string | null
-	richText?: PublicPage['richText']
 	tags?: string[]
 	publishedAt?: string | null
 	fields?: Record<string, string>

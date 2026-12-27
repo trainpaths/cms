@@ -113,8 +113,6 @@ No backend change is needed.
 - A **rich text** keeps its keys and its undo while the cursor is in it (`contenteditable`, its toolbar `data-own-keys`);
   focusing it selects its block. For the block history everything typed from focus to blur is one step
   (`updateBlockAttributes(id, attrs, group)`).
-- A post's **rich text** (`editor/PostRichTextEdit.vue`) is not a block: a field of the page above the list, with its own
-  keys and undo (`data-own-keys`); clicking into it clears the block selection.
 - Floating toolbar per block: move up/down, duplicate, remove, plus a `#inline-toolbar-{id}` teleport target. It sits above
   the block (below it without room) and is `sticky` in a rail as tall as the block: it stays in reach in a long text.
   Below 768px (`useIsMobile`) the selected block's toolbar is teleported into a sticky bar at the top of the

@@ -204,19 +204,16 @@ h1 itself (one h1 per page). A missing template file falls back to the default l
 ## Posts
 
 A **post** is a page of kind `post` (admin → Posts, "+ New Post"): same slugs and URL (`/{slug}`), draft/publish,
-translations and tags as a page, but a **fixed layout**: hero image, title, publish date, tags, its rich
-text (one continuous text with headings, bold, italic, underline, links, alignment and dividers), then its blocks (the
-editor offers only paragraph, heading, list, image and link blocks in a post). **Tags are the categories** post lists
+translations and tags as a page, but a **fixed layout**: hero image, title, publish date, tags, then its
+blocks (the editor offers only text, heading, list, image and link blocks in a post). **Tags are the categories** post lists
 filter by.
-- Public layout: `PostContent.vue` (props `page`: `title`, `blocks`, `media`, `heroMediaId`, `richText`, `tags`,
+- Public layout: `PostContent.vue` (props `page`: `title`, `blocks`, `media`, `heroMediaId`, `tags`,
   `publishedAt`; slots `before`/`after`), picked by `PageView` for posts. Override it for the site's own post look
   (stable). A post with a `template` in the config renders with the template instead.
-- **Rich text**: `page.richText` is a typed document (or null), already in the visitor's language. An override or
-  template that builds the post itself renders it with `<RichTextView :doc="page.richText" />` (from
-  `@trainpaths/cms/site`; nothing for null), usually above `ViewBlockList`: **without it the text doesn't show**. "Heading
-  1-3" are `h2`-`h4`. Its look: class `rich-text` (`@layer components`, so rules in the site's `style.css` win).
+- **Text**: the Text block (`RichTextView`; "Heading 1-3" are `h2`-`h4`). Its look: class `rich-text` (`@layer components`, so
+  rules in the site's `style.css` win).
 - Post lists: every published post reaches the public app with the page state (`posts`, newest first: `title`,
-  `slug`, `hero` (a `MediaRef` for `<MediaImage>`, or null), `description` (meta description, else the first paragraph of the rich text, then of the blocks), `tags`,
+  `slug`, `hero` (a `MediaRef` for `<MediaImage>`, or null), `description` (meta description, else the first paragraph of its text), `tags`,
   `publishedAt`), so lists are server-rendered without a request. Read them reactively with
   `usePublicPostsStore().posts`, select with `filterPosts(posts, { tags, limit })` (tags: any of, normalized;
   `parseTags('news, events')` for a text setting), dates with `postDate(publishedAt, tag)` (UTC: server and browser
@@ -493,6 +490,8 @@ tried again every hour; other emails go out meanwhile.
 refused instead of getting the password unencrypted. Port 465 is supported.
 
 Changes to the block authoring API that need an edit in your blocks (released as minor versions):
+- **Posts have no `richText` field any more**: the update moves each post's text into a Text block in front of its other
+  blocks. An own `PostContent.vue` or post template drops its `<RichTextView :doc="page.richText" />`; `ViewBlockList` renders it.
 - **The paragraph block is the Text block** (rich text; still named `paragraph`): its `attributes.text` is a document once it was
   edited. A replaced view, override or template that reads it as a string renders
   `<RichTextView :doc="toRichText(block.attributes.text, block.attributes.alignment)" />` instead (from

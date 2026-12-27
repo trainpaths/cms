@@ -132,19 +132,6 @@ public class PageServiceTests
 	}
 
 	[Fact]
-	public void Localize_PicksTheTranslatedRichText_ElseTheDefaults()
-	{
-		static RichTextNode Doc(string text) => new(RichTextNodeType.Doc,
-			Content: [new(RichTextNodeType.Paragraph, Content: [new(RichTextNodeType.Text, Text: text)])]);
-		var page = Live([], new() { ["de"] = new PageTextTranslation(RichText: Doc("Hallo")), ["fr"] = new PageTextTranslation("À propos") })
-			with { RichText = Doc("Hello") };
-
-		RichText.FirstParagraph(PublicPageService.Localize(page, "de", "en").RichText).Should().Be("Hallo");
-		RichText.FirstParagraph(PublicPageService.Localize(page, "fr", "en").RichText).Should().Be("Hello");
-		RichText.FirstParagraph(PublicPageService.Localize(page, "en", "en").RichText).Should().Be("Hello");
-	}
-
-	[Fact]
 	public void Localize_OverlaysDocuments_AndMixesThemWithStrings()
 	{
 		const string doc = """{"type":"doc","content":[{"type":"paragraph"}]}""";

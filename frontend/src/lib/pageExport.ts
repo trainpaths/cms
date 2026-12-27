@@ -1,5 +1,6 @@
 import type { ImportPageRequest } from '../api/types.gen'
-import type { BlockInstance, PageKind, PageTextTranslation, RichTextNode } from './web-editor/core/types'
+import { textBlock } from './textBlock'
+import type { BlockInstance, PageKind, PageTextTranslation } from './web-editor/core/types'
 
 /**
  * Page export file: one page's content as JSON, to keep a copy or move it to another page/site.
@@ -10,8 +11,8 @@ export const PAGE_EXPORT_FORMAT = 'cms-page'
 /**
  * 2: + `translations` (title/meta per language; block translations ride inside `blocks` in both). 1 still imports.
  * Translation source hashes (`translationSources`, `translations[code].sources`) and a post's `kind`,
- * `heroMediaId` and `richText` and page `fields` need no new version: an API that doesn't know them ignores them (a post then imports as a page;
- * fields this site doesn't declare are dropped).
+ * `heroMediaId` and page `fields` need no new version: an API that doesn't know them ignores them (a post then imports as a page;
+ * fields this site doesn't declare are dropped). Files from before posts had Text blocks: `withTextBlock`.
  */
 export const PAGE_EXPORT_VERSION = 2
 
@@ -25,7 +26,6 @@ export interface PageExportContent {
 	blocks: BlockInstance[]
 	kind?: PageKind
 	heroMediaId?: string | null
-	richText?: RichTextNode | null
 	fields?: Record<string, string>
 }
 
@@ -37,8 +37,7 @@ export interface PageExport {
 }
 
 export function toPageExport(page: PageExportContent, now = new Date()): PageExport {
-	const { title, slug, metaTitle, metaDescription, translations, tags, blocks, kind, heroMediaId, richText, fields } =
-		page
+	const { title, slug, metaTitle, metaDescription, translations, tags, blocks, kind, heroMediaId, fields } = page
 	return {
 		format: PAGE_EXPORT_FORMAT,
 		version: PAGE_EXPORT_VERSION,
@@ -51,7 +50,7 @@ export function toPageExport(page: PageExportContent, now = new Date()): PageExp
 			translations,
 			tags: [...tags],
 			blocks,
-			...(kind === 'post' && { kind, heroMediaId: heroMediaId || null, richText: richText ?? null }),
+			...(kind === 'post' && { kind, heroMediaId: heroMediaId || null }),
 			...(fields && Object.keys(fields).length > 0 && { fields: { ...fields } }),
 		},
 	}
@@ -99,7 +98,7 @@ export function parsePageExport(text: string): ImportPageRequest {
 		metaTitle: optionalString(page.metaTitle),
 		metaDescription: optionalString(page.metaDescription),
 		tags,
-		blocks: page.blocks,
+		blocks: withTextBlock(page.blocks, page),
 		// v1: none; shape checked by the API
 		...(isObject(page.translations) && {
 			translations: page.translations as Record<string, PageTextTranslation>,
@@ -107,12 +106,32 @@ export function parsePageExport(text: string): ImportPageRequest {
 		...(page.kind === 'post' && {
 			kind: 'post' as const,
 			heroMediaId: typeof page.heroMediaId === 'string' && page.heroMediaId ? page.heroMediaId : null,
-			// checked by the API
-			richText: isObject(page.richText) ? (page.richText as RichTextNode) : null,
 		}),
 		// values checked by the API
 		...(isObject(page.fields) && { fields: page.fields as Record<string, string> }),
 	}
+}
+
+/** A post's text was a field next to its blocks once (`richText`, translated in `translations`): now its first block. */
+function withTextBlock(blocks: BlockInstance[], page: Record<string, unknown>): BlockInstance[] {
+	const texts: Record<string, Record<string, unknown>> = {}
+	const hashes: Record<string, Record<string, string>> = {}
+	for (const [code, value] of Object.entries(isObject(page.translations) ? page.translations : {})) {
+		if (!isObject(value) || !isObject(value.richText)) continue
+		texts[code] = { text: value.richText }
+		const hash = isObject(value.sources) ? value.sources.richText : null
+		if (typeof hash === 'string' && hash) hashes[code] = { text: hash }
+	}
+	const translated = Object.keys(texts).length > 0
+	if (!isObject(page.richText) && !translated) return blocks
+	const text = isObject(page.richText) ? page.richText : ''
+	return [
+		textBlock(text, {
+			...(translated && { translations: texts }),
+			...(Object.keys(hashes).length > 0 && { translationSources: hashes }),
+		}),
+		...blocks,
+	]
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
