@@ -135,10 +135,10 @@ Typed client generated from the committed contract (and committed itself: instan
 - **Frontend**: tabs, ESLint (`pnpm lint`); multi-line lists end with a trailing comma.
 
 ## CI + releases (.github/workflows/)
-`ci.yml` runs on PRs + pushes to `main`. **backend**: vulnerable-package check, `dotnet test`,
+`ci.yml` runs on PRs into `dev` and `main` + pushes to `main`. **backend**: vulnerable-package check, `dotnet test`,
 OpenAPI drift check. **frontend**: `pnpm audit`, generated-client drift check, lint, typecheck, Vitest, compose stack,
 Playwright from `playground/` (with a bootstrap super admin for the editor specs), plus `test:demo` + `build:demo`.
-Dependabot opens weekly update PRs. `pages.yml`: push to `main` → `build:demo` → GitHub Pages
+Dependabot opens weekly update PRs into `dev` (its config is read from `main`). `pages.yml`: push to `main` → `build:demo` → GitHub Pages
 (https://trainpaths.github.io/cms/; repo Settings → Pages → Source "GitHub Actions").
 The backend job installs `postgresql-client-19` (backup round-trip tests).
 `release.yml` runs after a green CI run on `main` (or manually, forcing the bump): Conventional Commits since the last
@@ -152,18 +152,28 @@ and never gets the release commit: its `frontend/package.json` version is stale,
 **Breaking for instances** (config keys, override points, block contract, entry stubs) → mark the commit `!`.
 
 ## Git workflow
-- **`main`** = default + integration branch; every green push may release (see above). No deployment branch here:
-  client sites deploy from their own instance repos (`trainpaths/cms-starter` template).
-- **Before starting any work, sync with remote**: `git fetch origin --prune && git checkout main && git pull`,
-  then branch from the fresh `main`. Local refs are often stale (the user merges/pushes from elsewhere).
-- Feature branches off `main` (`feat/...`, `fix/...`) → PR into `main` → rebase-merge (`gh pr merge --rebase`, never a
-  merge commit; only when the user says so) → delete branch. The release reads each rebased commit, so keep them
-  Conventional. Put `Closes #N` in the PR body; merging into the default branch auto-closes the issue.
+- **`dev`** = integration branch, **`main`** = released state (default branch on GitHub). Every green push to `main` may release
+  (see above), so it only changes through a release PR. Client sites deploy from their own instance repos
+  (`trainpaths/cms-starter` template).
+- **Before starting any work, sync with remote**: `git fetch origin --prune && git checkout dev && git pull`,
+  then branch from the fresh `dev`. Local refs are often stale (the user merges/pushes from elsewhere).
+- **Work**: feature branches off `dev` (`feat/...`, `fix/...`) → PR into `dev` → rebase-merge (`gh pr merge --rebase`, only when
+  the user says so) → delete branch. The release reads each rebased commit, so keep them Conventional. Name the issue in
+  the PR body (`For #N`): GitHub closes issues only from the default branch, the release PR does it.
+- **Release, only when the user asks for it**: one PR `dev` → `main`, titled `Release vX.Y.Z` (the version `release.yml` will pick).
+  The body lists everything since the last release (`git log --no-merges origin/main..origin/dev`) in plain words, grouped
+  into features, fixes, dependencies/internal; what to do when upgrading an instance first; a `Closes #N` line per
+  finished issue. More work lands on `dev` while it's open → update the list.
+- **Merge the release PR with a merge commit** (`gh pr merge --merge`, only when the user says so), never rebase or squash: those
+  write the commits again under new hashes, `dev` and `main` drift apart and the next release PR conflicts. Never delete
+  `dev`. Nothing to sync back afterwards.
+- **Urgent fix**: the same way (PR into `dev`, then a release PR). `dev` holds something that can't go out yet → branch off
+  `main`, PR into `main`, then merge `main` into `dev`.
 - **Stacked PRs** (only when B really needs A's unmerged code, e.g. a migration on top of A's schema; independent work
-  branches off `main`): branch B off A, PR B into `main` too (CI only runs for PRs into `main`), say "merge #A first"
-  in B's body. A's rebase-merge rewrites its commits, so afterwards B conflicts with `main`. Then move only B's own
-  commits: `git fetch origin && git rebase --onto origin/main <A's old tip> <B>` (old tip = A's last commit as it is in
-  B's history; `git diff <A's old tip> origin/main` empty = A landed unchanged), check `git log origin/main..B` lists only
+  branches off `dev`): branch B off A, PR B into `dev` too (CI only runs for PRs into `dev` and `main`), say "merge #A first"
+  in B's body. A's rebase-merge rewrites its commits, so afterwards B conflicts with `dev`. Then move only B's own
+  commits: `git fetch origin && git rebase --onto origin/dev <A's old tip> <B>` (old tip = A's last commit as it is in
+  B's history; `git diff <A's old tip> origin/dev` empty = A landed unchanged), check `git log origin/dev..B` lists only
   B's commits, `git push --force-with-lease`, update B's body.
 - Work is tracked in GitHub issues (plan as a checkbox list; tick items off; close when done).
 

@@ -82,7 +82,7 @@ CI fails when either drifts.
 
 ## Releases
 
-Every green CI run on `main` may release: the version bump comes from the Conventional Commits since the last tag
+Work goes into `dev`, a release is a PR `dev` → `main` (merge commit). Every green CI run on `main` may release: the version bump comes from the Conventional Commits since the last tag
 (docs/chore/ci/test/style/build only → none). While on 0.x: `!` / `BREAKING CHANGE` → minor, anything else → patch;
 1.0.0 is cut by hand (Actions → Release → Run workflow → `major`). From 1.x: `!` → major, `feat` → minor, else patch.
 The release tags `vX.Y.Z` (the package version) and publishes `ghcr.io/trainpaths/cms-api:X.Y.Z`.
