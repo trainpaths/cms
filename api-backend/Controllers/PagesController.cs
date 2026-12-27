@@ -71,12 +71,13 @@ public class PagesController(PageService pages, IRenderQueue render, CmsConfig c
 		var (page, statusChanged, liveChanged, liveRenamed, postsChanged) = result.Value!;
 		if (statusChanged)
 		{
-			// a new post to announce, or one taken back / published again before everybody heard of it
-			if (postsChanged && cms.Newsletter.Enabled) newsletter.Changed();
 			// menus + footer links on every page resolve published pages only: re-render all quietly, other pages
 			// marked right away. Page(id) too: HTML stored before an unpublish must not come back on a republish.
 			render.Page(id);
 			render.Refresh();
+			// a new post to announce, or one taken back / published again before everybody heard of it. After Refresh():
+			// the mailer reads the posts from the cache it empties
+			if (postsChanged && cms.Newsletter.Enabled) newsletter.Changed();
 		}
 		else if (liveChanged)
 		{
