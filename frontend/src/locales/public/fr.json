@@ -86,6 +86,12 @@
 		},
 		"password": {
 			"title": "Changer le mot de passe"
+		},
+		"newsletterConfirm": {
+			"title": "Confirmer votre inscription"
+		},
+		"newsletterUnsubscribe": {
+			"title": "Se désinscrire de la newsletter"
 		}
 	},
 	"account": {

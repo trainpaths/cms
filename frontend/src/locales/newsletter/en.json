@@ -1,0 +1,34 @@
+{
+	"newsletter": {
+		"form": {
+			"title": "Newsletter",
+			"email": "Email address",
+			"submit": "Subscribe",
+			"submitting": "Subscribing…",
+			"done": "Thank you! You are subscribed.",
+			"confirm": "Almost done: please open the link in the email we just sent you.",
+			"invalid": "Please enter a valid email address.",
+			"failed": "That didn’t work. Please try again later."
+		},
+		"confirm": {
+			"pending": "Confirming your subscription…",
+			"done": "Thank you! You are subscribed to the newsletter.",
+			"invalid": "This link is no longer valid. Please subscribe again."
+		},
+		"unsubscribe": {
+			"question": "You will not get any more newsletter emails from us.",
+			"submit": "Unsubscribe",
+			"done": "You are unsubscribed. Your email address was deleted.",
+			"invalid": "This link is no longer valid. You may be unsubscribed already; otherwise use the link in a newer email."
+		},
+		"email": {
+			"newPost": "New post: {title}",
+			"readPost": "Read the post",
+			"confirmSubject": "Please confirm your subscription",
+			"confirmText": "Please confirm that you want to get our newsletter. If you didn’t sign up, ignore this email.",
+			"confirmButton": "Confirm subscription",
+			"website": "Website",
+			"unsubscribe": "Unsubscribe"
+		}
+	}
+}

@@ -44,7 +44,7 @@ describe('languages (vitest defines the playground list)', () => {
 })
 
 describe('messages', () => {
-	for (const area of ['public', 'admin']) {
+	for (const area of ['public', 'admin', 'newsletter']) {
 		const en = keys(files[`../locales/${area}/en.json`]!).sort()
 		for (const code of ['de', 'fr', 'it']) {
 			it(`${area}/${code}.json has exactly the English keys`, () => {
@@ -59,7 +59,8 @@ describe('messages', () => {
 			await loadAdminMessages(i18n, language.code)
 			const missing: string[] = []
 			i18n.global.setMissingHandler((_locale, key) => void missing.push(key))
-			for (const key of keys(files['../locales/admin/en.json']!).concat(keys(files['../locales/public/en.json']!))) {
+			const all = ['admin', 'public', 'newsletter'].flatMap((area) => keys(files[`../locales/${area}/en.json`]!))
+			for (const key of all) {
 				const text = i18n.global.t(key, { n: 2, count: 2, name: 'x', slug: 'x', title: 'x' }, 2)
 				expect(text, `${language.code}: ${key}`).not.toBe(key)
 			}

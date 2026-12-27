@@ -1,0 +1,34 @@
+{
+	"newsletter": {
+		"form": {
+			"title": "Newsletter",
+			"email": "E-Mail-Adresse",
+			"submit": "Anmelden",
+			"submitting": "Wird angemeldet…",
+			"done": "Vielen Dank! Sie sind angemeldet.",
+			"confirm": "Fast geschafft: Öffnen Sie bitte den Link in der E-Mail, die wir Ihnen soeben gesendet haben.",
+			"invalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+			"failed": "Das hat nicht geklappt. Bitte versuchen Sie es später noch einmal."
+		},
+		"confirm": {
+			"pending": "Ihre Anmeldung wird bestätigt…",
+			"done": "Vielen Dank! Sie sind für den Newsletter angemeldet.",
+			"invalid": "Dieser Link ist nicht mehr gültig. Bitte melden Sie sich erneut an."
+		},
+		"unsubscribe": {
+			"question": "Sie erhalten danach keine Newsletter-E-Mails mehr von uns.",
+			"submit": "Abmelden",
+			"done": "Sie sind abgemeldet. Ihre E-Mail-Adresse wurde gelöscht.",
+			"invalid": "Dieser Link ist nicht mehr gültig. Vielleicht sind Sie schon abgemeldet; sonst benutzen Sie den Link in einer neueren E-Mail."
+		},
+		"email": {
+			"newPost": "Neuer Beitrag: {title}",
+			"readPost": "Beitrag lesen",
+			"confirmSubject": "Bitte bestätigen Sie Ihre Anmeldung",
+			"confirmText": "Bitte bestätigen Sie, dass Sie unseren Newsletter erhalten möchten. Falls Sie sich nicht angemeldet haben, ignorieren Sie diese E-Mail.",
+			"confirmButton": "Anmeldung bestätigen",
+			"website": "Website",
+			"unsubscribe": "Abmelden"
+		}
+	}
+}
