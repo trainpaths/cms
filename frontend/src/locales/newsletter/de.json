@@ -13,7 +13,8 @@
 		"confirm": {
 			"pending": "Ihre Anmeldung wird bestätigt…",
 			"done": "Vielen Dank! Sie sind für den Newsletter angemeldet.",
-			"invalid": "Dieser Link ist nicht mehr gültig. Bitte melden Sie sich erneut an."
+			"invalid": "Dieser Link ist nicht mehr gültig. Bitte melden Sie sich erneut an.",
+			"retry": "Noch einmal versuchen"
 		},
 		"unsubscribe": {
 			"question": "Sie erhalten danach keine Newsletter-E-Mails mehr von uns.",
