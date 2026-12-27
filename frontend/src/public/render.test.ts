@@ -544,4 +544,14 @@ describe('posts', () => {
 		expect(html).toContain('Hero a')
 		expect(html).toContain('About c')
 	})
+
+	it('embeds the posts only in pages that show some', async () => {
+		const posts = [post('a', ['news'])]
+		const embedded = async (blocks: BlockInstance[]) =>
+			JSON.parse((await render(state({ page: { ...state().page!, blocks }, posts }))).state).posts
+		expect(await embedded([block('paragraph', { text: 'Hi' })])).toBeNull()
+		expect(await embedded([block('posts', {})])).toEqual(posts)
+		// also when none match: the visitor's browser renders the same empty list
+		expect(await embedded([block('posts', { tags: 'other' })])).toEqual(posts)
+	})
 })
