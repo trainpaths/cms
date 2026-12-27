@@ -40,7 +40,7 @@ public partial class SiteConfigService(AppDbContext db, CmsConfig cms)
 		var (fields, groups) = Resolve(cms.SiteConfigSchema(), config?.Values ?? new SiteConfigValues());
 		var footer = await FooterLinksAsync(codes, ct);
 		return codes.ToDictionary(code => code, code => new SiteConfigResponse(fields, groups, ToRef(config?.Logo),
-			ToRef(config?.Icon), ToRef(config?.ShareImage), config?.UpdatedAt, footer[code]));
+			ToRef(config?.Icon), ToRef(config?.ShareImage), config?.UpdatedAt, footer[code], cms.Newsletter.Enabled));
 	}
 
 	/// <summary>Published pages marked <c>footer</c> in the instance config, in config order, per language code.</summary>
@@ -136,7 +136,8 @@ public partial class SiteConfigService(AppDbContext db, CmsConfig cms)
 		// built from what was just written, not re-read
 		var (fields, groups) = Resolve(schema, values!);
 		return SiteConfigResult.Ok(new SiteConfigResponse(fields, groups, RefOf(req.LogoMediaId), RefOf(req.IconMediaId),
-			RefOf(req.ShareImageMediaId), config.UpdatedAt, (await FooterLinksAsync([cms.Site.Lang.DefaultCode], ct)).Values.Single()));
+			RefOf(req.ShareImageMediaId), config.UpdatedAt, (await FooterLinksAsync([cms.Site.Lang.DefaultCode], ct)).Values.Single(),
+			cms.Newsletter.Enabled));
 
 		MediaRef? RefOf(Guid? id) => id is { } mediaId ? media[mediaId] : null;
 	}

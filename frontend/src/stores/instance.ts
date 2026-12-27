@@ -16,6 +16,7 @@ export const useInstanceStore = defineStore('instance', () => {
 		siteConfig: { fields: [], groups: [] },
 		machineTranslation: false,
 		pageFields: [],
+		newsletter: false,
 	})
 
 	async function load(): Promise<void> {
@@ -29,7 +30,9 @@ export const useInstanceStore = defineStore('instance', () => {
 	// built-ins hidden by the instance config (blocks.exclude) aren't offered in the inserters; existing ones still
 	// render and edit
 	const excluded = computed(() => new Set(config.value.excludedBlocks))
-	const isOffered = (blockName: string) => !excluded.value.has(blockName)
+	// the signup form also needs the newsletter
+	const isOffered = (blockName: string) =>
+		!excluded.value.has(blockName) && (blockName !== 'newsletter' || config.value.newsletter)
 
 	return { config, load, isOffered }
 })

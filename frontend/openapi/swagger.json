@@ -1360,6 +1360,400 @@
         }
       }
     },
+    "/api/newsletter": {
+      "get": {
+        "tags": [
+          "Newsletter"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterOverview"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterOverview"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/newsletter/emails": {
+      "post": {
+        "tags": [
+          "Newsletter"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveNewsletterEmailRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveNewsletterEmailRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveNewsletterEmailRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterEmailItem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterEmailItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterEmailItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/newsletter/emails/{id}": {
+      "put": {
+        "tags": [
+          "Newsletter"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveNewsletterEmailRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveNewsletterEmailRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveNewsletterEmailRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterEmailItem"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterEmailItem"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterEmailItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Newsletter"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/newsletter/emails/order": {
+      "put": {
+        "tags": [
+          "Newsletter"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/OrderNewsletterEmailsRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/OrderNewsletterEmailsRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/OrderNewsletterEmailsRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/newsletter/emails/{id}/test": {
+      "post": {
+        "tags": [
+          "Newsletter"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterTestResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterTestResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterTestResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/newsletter/settings": {
+      "put": {
+        "tags": [
+          "Newsletter"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NewsletterSettingsDto"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NewsletterSettingsDto"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NewsletterSettingsDto"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/newsletter/subscribers": {
+      "get": {
+        "tags": [
+          "Newsletter"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterSubscriberPage"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterSubscriberPage"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterSubscriberPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/newsletter/subscribers/{id}": {
+      "delete": {
+        "tags": [
+          "Newsletter"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/pages": {
       "get": {
         "tags": [
@@ -1828,6 +2222,164 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicMenu"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/newsletter/subscribe": {
+      "post": {
+        "tags": [
+          "PublicNewsletter"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NewsletterSignupRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NewsletterSignupRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NewsletterSignupRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterSignupResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterSignupResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterSignupResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/newsletter/confirm": {
+      "post": {
+        "tags": [
+          "PublicNewsletter"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NewsletterTokenRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NewsletterTokenRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NewsletterTokenRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterTokenResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterTokenResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterTokenResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/newsletter/unsubscribe": {
+      "post": {
+        "tags": [
+          "PublicNewsletter"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterTokenResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterTokenResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsletterTokenResult"
                 }
               }
             }
@@ -3425,6 +3977,7 @@
         "required": [
           "excludedBlocks",
           "machineTranslation",
+          "newsletter",
           "pageFields",
           "publicAuth",
           "siteConfig"
@@ -3460,6 +4013,9 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          },
+          "newsletter": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -3637,6 +4193,246 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MenuItem"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewsletterEmailItem": {
+        "required": [
+          "body",
+          "id",
+          "subject",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RichTextNode"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewsletterOverview": {
+        "required": [
+          "delivers",
+          "emails",
+          "postEmails",
+          "series",
+          "settings",
+          "subscribers"
+        ],
+        "type": "object",
+        "properties": {
+          "emails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewsletterEmailItem"
+            }
+          },
+          "settings": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewsletterSettingsDto"
+              }
+            ]
+          },
+          "subscribers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "series": {
+            "type": "boolean"
+          },
+          "postEmails": {
+            "type": "boolean"
+          },
+          "delivers": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewsletterSettingsDto": {
+        "required": [
+          "intervalDays",
+          "postEmails"
+        ],
+        "type": "object",
+        "properties": {
+          "intervalDays": {
+            "type": "number",
+            "format": "double"
+          },
+          "postEmails": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewsletterSignupRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "nullable": true
+          },
+          "website": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewsletterSignupResult": {
+        "required": [
+          "confirmationNeeded"
+        ],
+        "type": "object",
+        "properties": {
+          "confirmationNeeded": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewsletterSubscriberItem": {
+        "required": [
+          "confirmed",
+          "createdAt",
+          "email",
+          "id",
+          "lang",
+          "rejected"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "lastSentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "nextEmailId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "rejected": {
+            "type": "boolean"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewsletterSubscriberPage": {
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewsletterSubscriberItem"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewsletterTestResult": {
+        "required": [
+          "sentTo"
+        ],
+        "type": "object",
+        "properties": {
+          "sentTo": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewsletterTokenRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewsletterTokenResult": {
+        "required": [
+          "found"
+        ],
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OrderNewsletterEmailsRequest": {
+        "required": [
+          "ids"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         },
@@ -4395,6 +5191,26 @@
         ],
         "type": "string"
       },
+      "SaveNewsletterEmailRequest": {
+        "required": [
+          "subject"
+        ],
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RichTextNode"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "SetStaffPasswordRequest": {
         "required": [
           "password"
@@ -4411,7 +5227,8 @@
         "required": [
           "fields",
           "footerLinks",
-          "groups"
+          "groups",
+          "newsletter"
         ],
         "type": "object",
         "properties": {
@@ -4464,6 +5281,9 @@
             "items": {
               "$ref": "#/components/schemas/FooterLink"
             }
+          },
+          "newsletter": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -4939,6 +5759,9 @@
       "name": "Menus"
     },
     {
+      "name": "Newsletter"
+    },
+    {
       "name": "Pages"
     },
     {
@@ -4949,6 +5772,9 @@
     },
     {
       "name": "PublicMenus"
+    },
+    {
+      "name": "PublicNewsletter"
     },
     {
       "name": "PublicPages"

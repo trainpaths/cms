@@ -57,6 +57,15 @@ public sealed class FakeRenderer : IRendererClient
 			  $"|alt:{string.Join(',', state.Page.Media.Select(m => m.Alt))}|lang:{state.Lang}|{Version}</html>";
 		return new RenderResult(html, Version);
 	}
+
+	public ConcurrentQueue<EmailState> Emails { get; } = new();
+
+	public Task<RenderedEmail> RenderEmailAsync(EmailState state, CancellationToken ct)
+	{
+		Emails.Enqueue(state);
+		var text = $"{state.Kind}|{state.Lang}|{state.Post?.Title}|action:{state.ActionUrl}|unsubscribe:{state.UnsubscribeUrl}";
+		return Task.FromResult(new RenderedEmail(state.Subject ?? $"{state.Kind} {state.Post?.Title}".Trim(), $"<p>{text}</p>", text));
+	}
 }
 
 public partial class RenderingTests(ApiFactory factory) : IClassFixture<ApiFactory>

@@ -75,6 +75,7 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 		shareImage: null,
 		updatedAt: null,
 		footerLinks: [{ title: 'Legal', slug: 'legal' }],
+		newsletter: false,
 	},
 	posts: [],
 	...overrides,

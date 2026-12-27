@@ -5,6 +5,7 @@ using System.Text.Json;
 using api_backend.Models.Backup;
 using api_backend.Models.Dto;
 using api_backend.Services.Media;
+using api_backend.Services.Newsletter;
 using api_backend.Services.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -23,6 +24,7 @@ public sealed class BackupService(
 	BackupLock backupLock,
 	IRenderQueue render,
 	MediaVariantQueue variants,
+	NewsletterSignal newsletter,
 	IOptions<BackupOptions> options,
 	IConfiguration config,
 	ILogger<BackupService> logger)
@@ -308,6 +310,8 @@ public sealed class BackupService(
 				render.All();
 			}
 			variants.Wake();
+			// emails, settings and subscribers are the backup's now
+			newsletter.Changed();
 			logger.LogWarning("Backup {Name} restored.", name);
 			return ServiceResult<string>.Ok(safety.Name);
 		}

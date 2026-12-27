@@ -261,5 +261,6 @@ export const SITE_CONFIG: SiteConfigResponse = {
 	icon: null,
 	shareImage: null,
 	updatedAt: CREATED,
+	newsletter: false,
 	footerLinks: [],
 }

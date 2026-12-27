@@ -98,6 +98,33 @@
 				}
 			}
 		},
+		"newsletter": {
+			"description": "Newsletter: signup block, an ordered series of emails, an email per new post; admin → Newsletter. Needs SMTP and `renderEmail` exported by src/entry-server.ts.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"enabled": {
+					"description": "Off: no tab, no block, no API; stored subscribers stay.",
+					"type": "boolean",
+					"default": false
+				},
+				"confirmSignup": {
+					"description": "Double opt-in: a signup counts once the link in a first email was opened.",
+					"type": "boolean",
+					"default": false
+				},
+				"series": {
+					"description": "The owner's emails, sent one after the other to every subscriber from the signup on.",
+					"type": "boolean",
+					"default": true
+				},
+				"postEmails": {
+					"description": "An email to every subscriber when a post is published for the first time (the owner can switch it off in the admin).",
+					"type": "boolean",
+					"default": true
+				}
+			}
+		},
 		"pages": {
 			"description": "Pages the CMS seeds, published: all on a fresh install, locked/template pages on every start when missing. Omitted: Home, Privacy Policy, Legal.",
 			"type": "array",

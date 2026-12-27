@@ -265,11 +265,9 @@ public sealed class RenderWorker(
 					new RenderState("not-found", null, menus[code], configs[code], baseUrl, code, posts[code]), ct);
 				notFound[code] = result.Html;
 				version ??= result.Version; // default language's
-				// never served with public auth off (PublicHtmlController): don't render them either
-				if (cms.PublicAuth)
-					foreach (var path in PublicScreens.All)
-						screens[RenderedScreens.Key(code, path)] =
-							(await renderer.RenderAsync(new RenderState(path, null, menus[code], configs[code], baseUrl, code, posts[code]), ct)).Html;
+				foreach (var path in PublicScreens.On(cms))
+					screens[RenderedScreens.Key(code, path)] =
+						(await renderer.RenderAsync(new RenderState(path, null, menus[code], configs[code], baseUrl, code, posts[code]), ct)).Html;
 			}
 			status.NotFoundHtml = notFound;
 			status.Screens = new RenderedScreens(screens, startedAt, version!);

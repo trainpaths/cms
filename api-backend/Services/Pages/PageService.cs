@@ -6,6 +6,7 @@ using api_backend.Models.Dto;
 using api_backend.Models.Pages;
 using api_backend.Services.Cms;
 using api_backend.Services.Media;
+using api_backend.Services.Newsletter;
 using Microsoft.EntityFrameworkCore;
 
 namespace api_backend.Services.Pages;
@@ -40,6 +41,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 	public static readonly HashSet<string> ReservedSlugs =
 	[
 		"login", "register", "forgot-password", "reset-password", "verify-email", "user",
+		"newsletter-confirm", "newsletter-unsubscribe",
 		"dashboard", "admin", "api", "health", "assets", "_diagnostics",
 	];
 
@@ -534,7 +536,16 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 					db.PageTags.Add(new PageTag { PageId = page.Id, Tag = tag });
 		}
 
-		await db.SaveChangesAsync(ct);
+		// never published before: the newsletter announces it, together with the publish or not at all
+		if (publish && oldLiveTitle is null && page.Kind == PageKind.Post && cms.Newsletter is { Enabled: true, PostEmails: true })
+		{
+			await using var transaction = await db.Database.BeginTransactionAsync(ct);
+			await db.SaveChangesAsync(ct);
+			await NewsletterSql.AnnouncePostAsync(db, page.Id, ct);
+			await transaction.CommitAsync(ct);
+		}
+		else
+			await db.SaveChangesAsync(ct);
 		if (tagRemoved)
 			await DeleteUnusedTagsAsync(ct);
 
