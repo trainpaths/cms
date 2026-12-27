@@ -78,6 +78,23 @@ describe('Text blocks in the editor store', () => {
 		expect(store.findBlockById('t')!.attributes.text).toBe('')
 	})
 
+	it('typing in a nested text is redone as typed, its neighbours untouched', async () => {
+		const list = (inner: BlockInstance[]): BlockInstance => ({ id: 'l', name: 'list', attributes: {}, innerBlocks: inner })
+		const store = await load(post({ blocks: [list([text('')]), { ...text('Other'), id: 'o' }] }))
+		for (const word of ['a', 'ab']) store.updateBlockAttributes('t', { text: doc(word) }, 'typing')
+		store.updateBlockTranslation('t', 'de', { text: doc('x') }, 'german')
+		store.updateBlockTranslation('t', 'de', { text: '' }, 'german')
+		const typed = JSON.stringify(store.blocks)
+		store.removeBlock('o')
+		store.undo()
+		expect(JSON.stringify(store.blocks)).toBe(typed)
+		store.undo()
+		store.undo()
+		expect(store.findBlockById('t')!.attributes.text).toBe('')
+		store.redo()
+		expect(store.findBlockById('t')!.attributes.text).toEqual(doc('ab'))
+	})
+
 	it('a save before the pause is over replaces the autosave; leaving the page ends it', async () => {
 		const store = await load(post({ blocks: [text('')] }))
 		store.updateBlockAttributes('t', { text: doc('a') })

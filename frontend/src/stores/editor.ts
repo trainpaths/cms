@@ -122,10 +122,16 @@ export const useEditorStore = defineStore('editor', () => {
 		),
 	)
 
-	function pushHistory({ page, group }: Omit<HistoryEntry, 'blocks'>): void {
+	/** `edited`: the only block a grouped edit changed. */
+	function pushHistory({ page, group }: Omit<HistoryEntry, 'blocks'>, edited?: BlockInstance): void {
 		const last = history.value[historyIndex.value]
 		if (group && last?.group === group && historyIndex.value === history.value.length - 1) {
-			last.blocks = cloneBlocks(blocks.value)
+			// typing: copy that block, not the whole page per keystroke
+			const copy = edited && findBlockRecursive(edited.id, last.blocks)
+			if (copy) {
+				const [own] = cloneBlocks([{ ...edited, innerBlocks: [] }])
+				copy.parent[copy.index] = { ...own!, innerBlocks: copy.block.innerBlocks }
+			} else last.blocks = cloneBlocks(blocks.value)
 			return
 		}
 		history.value = history.value.slice(0, historyIndex.value + 1)
@@ -136,8 +142,8 @@ export const useEditorStore = defineStore('editor', () => {
 		historyIndex.value = history.value.length - 1
 	}
 
-	function trackChange(step: Omit<HistoryEntry, 'blocks'> = {}): void {
-		pushHistory(step)
+	function trackChange(step: Omit<HistoryEntry, 'blocks'> = {}, edited?: BlockInstance): void {
+		pushHistory(step, edited)
 		scheduleAutosave()
 	}
 
@@ -262,7 +268,7 @@ export const useEditorStore = defineStore('editor', () => {
 		const block = findBlockById(id)
 		if (block) {
 			Object.assign(block.attributes, attrs)
-			trackChange({ group })
+			trackChange({ group }, block)
 		}
 	}
 
@@ -280,7 +286,7 @@ export const useEditorStore = defineStore('editor', () => {
 		const block = findBlockById(id)
 		if (!block) return
 		setTranslation(block, code, patch)
-		trackChange({ group })
+		trackChange({ group }, block)
 	}
 
 	function setTranslation(block: BlockInstance, code: string, patch: Record<string, AttributeValue>): void {

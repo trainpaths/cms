@@ -13,7 +13,12 @@ import { useToolbarPosition } from '../composables/useToolbarPosition'
 import { useBlockDrag } from '../composables/useBlockDrag'
 import { useIsMobile } from '../composables/useIsMobile'
 
-const props = defineProps<{ block: BlockInstance }>()
+const props = defineProps<{
+	block: BlockInstance
+	/** Position in its list (`BlockList`): no moving up from the first, down from the last */
+	first: boolean
+	last: boolean
+}>()
 const blockLabels = useBlockLabels()
 const store = useEditorStore()
 const { select, isSelected } = useSelection()
@@ -43,10 +48,6 @@ function onMouseLeave(e: MouseEvent) {
 		isHovered.value = false
 	}
 }
-
-const context = computed(() => store.getBlockContext(props.block.id))
-const isFirst = computed(() => context.value?.index === 0)
-const isLast = computed(() => !!(context.value && context.value.index === context.value.siblings.length - 1))
 
 function hasDescendant(block: BlockInstance, targetId: string): boolean {
 	for (const child of block.innerBlocks) {
@@ -157,7 +158,7 @@ function onDragStart(e: DragEvent) {
 					<button
 						class="floating-toolbar-btn"
 						:title="$t('admin.moveUp')"
-						:disabled="isFirst"
+						:disabled="first"
 						@click.stop="store.moveBlock(block.id, 'up')"
 					>
 						&#8593;
@@ -165,7 +166,7 @@ function onDragStart(e: DragEvent) {
 					<button
 						class="floating-toolbar-btn"
 						:title="$t('admin.moveDown')"
-						:disabled="isLast"
+						:disabled="last"
 						@click.stop="store.moveBlock(block.id, 'down')"
 					>
 						&#8595;
