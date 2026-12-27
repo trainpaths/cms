@@ -179,7 +179,7 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
   everything rendered on the canvas (`MediaActions`, `MediaUploadButton`: inside `.site-theme` nb-ui's `primary` would
   take the instance's colour; `MediaUploadButton` also has a public `buttonClass` prop).
 - Mutate blocks only through store actions (`updateBlockAttributes`, `addBlock`, ...): they push history (`group` = edits in a
-  row are one step) and count towards autosave (every 4 changes). Saves are serialized in `savePage`.
+  row are one step) and start the autosave wait (2 s after the last one). Saves are serialized in `savePage`.
 - The editor store is a singleton: `Editor.vue` calls `loadPage` on mount / id change and `closePage` on back.
 - SFC `<style>` blocks using `@apply` need `@reference "<relative path>/style.css";` (Tailwind v4).
 - Block colours are palette keys rendered as `var(--color-<key>)` inline on the wrappers (`core/colors.ts`) — the one

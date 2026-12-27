@@ -73,6 +73,7 @@ onMounted(() => loadRichText().catch(() => (store.errorMessage = t('editor.error
 				@ready="editor = $event"
 				@update="onUpdate"
 				@focus="onFocus"
+				@blur="store.savePage()"
 			/>
 		</template>
 		<!-- same box and line breaks as the field: no jump. No clicks: a link would leave the editor -->

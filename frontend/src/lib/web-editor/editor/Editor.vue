@@ -44,7 +44,14 @@ async function handleBack() {
 	emit('back', kind)
 }
 
+// closing or reloading the tab: a request sent now may not arrive, so the browser asks
+function warnUnsaved(e: BeforeUnloadEvent) {
+	if (store.isDirty) e.preventDefault()
+}
+onMounted(() => window.addEventListener('beforeunload', warnUnsaved))
+
 onUnmounted(() => {
+	window.removeEventListener('beforeunload', warnUnsaved)
 	// Leaving via the router (not the back button): flush pending edits.
 	if (store.isDirty) void store.savePage()
 })
