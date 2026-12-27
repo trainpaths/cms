@@ -6,7 +6,7 @@ import { errorMessage } from '../../../api-error'
 import { useEditorStore } from '../../../stores/editor'
 import { useInstanceStore } from '../../../stores/instance'
 import { DEFAULT_LANGUAGE } from '../../../i18n/languages'
-import { blockFieldState, pageFieldState, textFields, type PageText, type TextField } from '../core/translatable'
+import { blockFieldState, pageFieldState, textFields, type PageText } from '../core/translatable'
 import type { RichTextNode } from '../core/types'
 
 // limits of one POST /api/translate (TranslateController: 500 texts, 512 KB body)
@@ -72,10 +72,6 @@ export function useMachineTranslation() {
 		() => instance.config.machineTranslation && store.editLang !== DEFAULT_LANGUAGE.code,
 	)
 
-	// a post's text is a page field: only its source is in the list
-	const docOf = (field: TextField) =>
-		field.doc ?? (field.blockId === null && field.key === 'richText' ? store.pageRichText : null)
-
 	// still untranslated or outdated now (the owner may have typed one while the request ran)
 	function stillMissing(code: string, blockId: string | null, key: string): boolean {
 		if (blockId !== null) {
@@ -96,11 +92,11 @@ export function useMachineTranslation() {
 		}
 		running.value = true
 		try {
-			const plain = fields.filter((f) => !docOf(f))
-			const rich = fields.filter(docOf)
+			const plain = fields.filter((f) => !f.doc)
+			const rich = fields.filter((f) => f.doc)
 			const [texts, docs] = await Promise.all([
 				translateTexts(code, plain.map((f) => f.source), 'text'),
-				translateDocs(code, rich.map((f) => docOf(f)!)),
+				translateDocs(code, rich.map((f) => f.doc!)),
 			])
 			// the owner may have switched language or page meanwhile: apply only to the one it was asked for
 			if (store.editLang !== code || store.pageId !== pageId) return

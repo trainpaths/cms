@@ -29,7 +29,7 @@ core/colors.ts      block colours: `themeColors` (palette from `__CMS_THEME_COLO
                     skipped + dev warning once), colorValue (key → var(--color-key), legacy hex as is, else none),
                     blockColorStyle (both wrappers)
 core/translatable.ts  isTranslatable(blockName, key) (`translatable: true` in the block type), textFields(blocks, page,
-                    translations, missingIn?) = translatable fields with a default value (page title/meta/rich text first), only
+                    translations, missingIn?) = translatable fields with a default value (page title/meta first), only
                     the untranslated ones of a language with `missingIn` (+ outdated with `withOutdated`: DeepL pre-fill),
                     sourceHash (FNV-1a of a default text, recorded per translation), blockFieldState / pageFieldState
                     (missing | outdated | ok), blockOutdated (BlockWrapper amber ring), translationCounts ({missing,
@@ -74,8 +74,6 @@ editor/EditorLayout.vue   md+: flex row, left LeftSidebar | scrolling <main> (fl
                           (`*:` child) slides from its edge; container `overflow-x-clip`; off under motion-reduce
 editor/PostHeroEdit.vue   post mode (store.pageKind 'post'): hero image above the text, store.setHeroMedia; inserters offer
                           `store.offers(name)` = instance choice + POST_BLOCKS only in a post
-editor/PostRichTextEdit.vue  post mode: the rich text field between hero and blocks in store.editLang (async chunk; amber when
-                          the translation is outdated; `data-own-keys`)
 editor/richText/          everything that imports Tiptap (3, core only: no `@tiptap/vue-3`), **load it lazily only**:
                           extensions.ts (the schema = the API's node/mark list; cleanPastedHtml: pasted h1 → heading 1 = h2,
                           Google Docs wrapper), html.ts (toHtmlParts / fromHtmlParts: one HTML string per paragraph for DeepL),
@@ -136,7 +134,7 @@ composables/        usePublishState (publish rules shared by header + Page tab: 
                     (rail above / below the block for the sticky toolbar, follows its height),
                     useBlockAttribute (writable computed over one attribute; translatable ones in store.editLang) +
                     useBlockText(block, key) → {value, original} (text inputs: value + the default's text while
-                    translating, for placeholders) + useBlockRichText (value/original as documents, write(doc, step)), usePageText (title/meta in store.editLang + original), usePageRichText (the same for the rich text), useMachineTranslation
+                    translating, for placeholders) + useBlockRichText (value/original as documents, write(doc, step)), usePageText (title/meta in store.editLang + original), useMachineTranslation
                     (DeepL: available = instance machineTranslation + non-default editLang; translateMissing /
                     retranslateAll (confirm) → POST /api/translate (texts; every rich text paragraph by paragraph as `format: html`; split
                     into requests the API accepts: `translateRequests`) → store.applyTranslations; toast; errors → banner), useAutoResize (textarea grow),
@@ -158,11 +156,10 @@ web-editor.css       @apply component classes (.input-field, .field-label, .inne
 ## Editor store (lives outside the lib: `src/stores/editor.ts`)
 
 `useEditorStore`: blocks tree ops, selection, UI toggles (sidebars, `mobileView`), snapshot undo/redo (50), page state
-(pageId/Title/Slug/Status/HasUnpublishedChanges), `editLang` (reset on load), `pageTranslations` (title/meta/rich
-text per code; sent with a save only when changed) + `setPageText`, `pageRichText` (default language) + `setRichText(doc)` (the
-edited language's; counts towards autosave, not in the block history), `pageText` (the default texts translations are checked against), `updateBlockTranslation(id, code, patch)` (history +
+(pageId/Title/Slug/Status/HasUnpublishedChanges), `editLang` (reset on load), `pageTranslations` (title/meta per code; sent with a save only when
+changed) + `setPageText`, `pageText` (the default texts translations are checked against), `updateBlockTranslation(id, code, patch)` (history +
 autosave; '' removes a key, empty languages/`translations` are removed), `applyTranslations(code, entries)` (DeepL
-results: one undo step + one change; the step also restores page title/meta/rich text translations; what was edited since is
+results: one undo step + one change; the step also restores page title/meta translations; what was edited since is
 kept for the opposite undo/redo), `translationStatus`
 ({missing, outdated} per non-default code), every translation write records its source hash, saves send `pruneTranslations(blocks)`, `isDirty` (content ≠ last saved), `publishing`,
 loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/closePage. Imports the lib's
@@ -206,7 +203,7 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
   `media-upload`, `media-upload-input`, `media-choose`, `media-replace`, `media-picker`, `media-item`, `media-alt`, `media-name`, `media-details`, `media-save`, `media-delete`,
   `sidebar-tab-blocks`, `sidebar-tab-outline`, `outline-item`, `toggle-left-sidebar`, `toggle-right-sidebar`, `toggle-mobile-view`, `editor-canvas-column`,
   `sidebar-close-left`, `sidebar-close-right`, `sidebar-tab-page`, `sidebar-tab-block`, `mobile-block-toolbar`, `page-title-mobile`,
-  `color-swatch`, `rich-text-edit`, `rich-text-content`, `rich-text-toolbar`, `rich-text-{style,bold,italic,underline,link,align,divider}`,
+  `color-swatch`, `rich-text-content`, `rich-text-toolbar`, `rich-text-{style,bold,italic,underline,link,align,divider}`,
   `rich-text-link-{input,apply,remove}`; public `rich-text`.
 - Blocks use container-query variants (`@md:`), never viewport `md:` (see BLOCK_SYSTEM.md). A `@container`
   element loses its content-based width: give it an explicit width (`w-full`) inside flex/shrink-to-fit parents.

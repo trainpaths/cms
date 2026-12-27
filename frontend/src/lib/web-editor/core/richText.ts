@@ -5,10 +5,7 @@ import type { BlockInstance, RichTextMark, RichTextNode } from './types'
  * `Services/Pages/RichText.cs`). Shared by the public site, so no editor (Tiptap) code here: that is `editor/richText/`.
  */
 
-/** What a save sends for "no text": the API stores a document without content as null. */
-export const EMPTY_RICH_TEXT: RichTextNode = { type: 'doc', content: [] }
-
-/** Heading levels, "Heading 1" first: stored and rendered as h2 to h4 (the post title is the page's only h1). */
+/** Heading levels, "Heading 1" first: stored and rendered as h2 to h4 (the page title is the only h1). */
 export const HEADING_LEVELS = [2, 3, 4] as const
 
 const MARKS = ['bold', 'italic', 'underline', 'link']

@@ -529,14 +529,13 @@ describe('posts', () => {
 			},
 		],
 	}
-	const richPost = (doc: RichTextNode | null, blocks = state().page!.blocks) => ({
+	const richPost = (doc: RichTextNode) => ({
 		...state().page!,
 		kind: 'post' as const,
-		richText: doc,
-		blocks,
+		blocks: [block('paragraph', { text: doc }), ...state().page!.blocks],
 	})
 
-	it('renders every node and mark of the rich text, before the blocks', async () => {
+	it('renders every node and mark of a rich text', async () => {
 		const { html, head } = await render(state({ page: richPost(richText) }))
 		expect(html).toContain('<h2 class="text-center">One</h2><h3>Two</h3><h4>Three</h4>')
 		expect(html).toContain('<p class="text-right">Read &lt;b&gt; <strong><em><u>all</u></em></strong><br>')
@@ -544,7 +543,6 @@ describe('posts', () => {
 		expect(html).toContain('<a href="/about">about <strong>us</strong></a></p><hr>')
 		expect(html).toContain('<a href="https://x.test/a" target="_blank" rel="noopener noreferrer">Out</a>')
 		expect(html).toContain('<a href="mailto:a@x.test">Mail</a>')
-		expect(html.indexOf('data-testid="rich-text"')).toBeLessThan(html.indexOf('We build things.'))
 		expect(head).toContain('<meta name="description" content="Read &lt;b&gt; all about us">')
 	})
 
@@ -554,9 +552,7 @@ describe('posts', () => {
 		expect(html).toContain('<a href="https://x.test/a"')
 	})
 
-	it('renders no rich text element without a document, and nothing for unknown nodes', async () => {
-		for (const doc of [null, { type: 'doc' as const, content: [] }])
-			expect((await render(state({ page: richPost(doc, []) }))).html).not.toContain('rich-text')
+	it('renders nothing for unknown nodes', async () => {
 		const unknown = { type: 'image', text: 'secret' } as unknown as RichTextNode
 		const { html } = await render(state({ page: richPost({ type: 'doc', content: [unknown] }) }))
 		expect(html).not.toContain('<image')

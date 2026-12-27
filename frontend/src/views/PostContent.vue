@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 // direct imports, not the barrel: this is in the public bundle, the barrel drags in the editor
-import RichTextView from '../lib/web-editor/view/RichTextView.vue'
 import ViewBlockList from '../lib/web-editor/view/ViewBlockList.vue'
 import { useMediaStore } from '../stores/media'
 import { DEFAULT_LANGUAGE, useLanguageSwitch } from '../i18n'
@@ -11,8 +10,7 @@ import MediaImage from '../components/MediaImage.vue'
 import type { TemplatePage } from '../public/templates'
 
 /**
- * The fixed post layout (page kind `post`): hero image, title, date and tags, then the post's rich text and its
- * blocks. Public site + admin preview; instances restyle it by overriding this file (stable override point, same props).
+ * The fixed post layout (page kind `post`): hero image, title, date and tags, then its blocks. Public site + admin preview; instances restyle it by overriding this file (stable override point, same props).
  */
 const props = defineProps<{ page: TemplatePage }>()
 
@@ -66,7 +64,6 @@ const tags = computed(() => props.page.tags ?? [])
 		</div>
 		<slot name="before" />
 		<div class="mt-24 flex flex-col gap-10">
-			<RichTextView :doc="page.richText" />
 			<ViewBlockList :blocks="page.blocks" />
 		</div>
 		<slot name="after" />
