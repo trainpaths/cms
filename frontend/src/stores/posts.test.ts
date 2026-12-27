@@ -30,4 +30,21 @@ describe('public posts store', () => {
 		expect(getApiPublicPosts).toHaveBeenCalledTimes(2)
 		expect(store.posts.map((p) => p.slug)).toEqual(['b', 'a'])
 	})
+
+	it('public page without embedded posts: loads them in its language once something reads them', async () => {
+		vi.mocked(getApiPublicPosts).mockResolvedValue({ data: [post('a')] } as never)
+		const store = usePublicPostsStore()
+		store.seed(null, 'de')
+		expect(getApiPublicPosts).not.toHaveBeenCalled()
+		expect(store.posts).toEqual([])
+		await vi.waitFor(() => expect(store.posts.map((p) => p.slug)).toEqual(['a']))
+		expect(getApiPublicPosts).toHaveBeenCalledExactlyOnceWith({ query: { lang: 'de' } })
+	})
+
+	it('public page with embedded posts: no request', () => {
+		const store = usePublicPostsStore()
+		store.seed([post('a')], 'de')
+		expect(store.posts).toHaveLength(1)
+		expect(getApiPublicPosts).not.toHaveBeenCalled()
+	})
 })

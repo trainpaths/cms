@@ -32,7 +32,7 @@ export function createPublicApp(
 	usePublicPageStore(pinia).set(state.slug, state.page, language.code)
 	usePublicMenusStore(pinia).menus = { main: state.menu }
 	if (state.config) useSiteConfigStore(pinia).set(state.config)
-	usePublicPostsStore(pinia).set(state.posts ?? [])
+	usePublicPostsStore(pinia).seed(state.posts, language.code)
 
 	const router = createPublicRouter(history, pinia, i18n.global.t)
 	app.use(router)
