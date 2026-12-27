@@ -55,9 +55,9 @@ src/public/head.ts         headTags(state, t) (canonical per language, hreflang,
 ```
 Phase 2 (API): `rendered_pages` keyed `(PageId, Lang)`, `RenderState.Lang`, `RenderWorker` renders every language,
 `PublicHtmlController` prefixed routes + `cms_lang` redirect + `Vary: Cookie`, `?lang=` on `/api/public/pages/{slug}` and
-`/api/public/state` (`PageService.GetPublishedBySlugAsync(slug, lang)` ignores it until Phase 3), `CmsSiteLang.Codes /
+`/api/public/state` (`PublicPageService.GetPublishedBySlugAsync(slug, lang)` ignores it until Phase 3), `CmsSiteLang.Codes /
 DefaultCode / IsPrefix / Resolve`, language codes reserved as slugs.
-Phase 3: `Block.translations` + `Page.Translations/PublishedTranslations`, `PageService.Localize` / `LiveTitle`,
+Phase 3: `Block.translations` + `Page.Translations/PublishedTranslations`, `PublicPageService.Localize` / `LiveTitle`,
 `GetPublishedByIdsAsync(ids, codes)`, `PublicCache` per code, `?lang=` on public menus/site-config; frontend
 `translatable` attributes, `store.editLang` / `pageTranslations` / `updateBlockTranslation` / `setPageText`,
 `useBlockAttribute` per language + `useBlockText` (was `useAttributeFallback`), `usePageText`, `core/translatable.ts` (`textFields`: the

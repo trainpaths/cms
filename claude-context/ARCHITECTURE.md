@@ -108,6 +108,8 @@ Visitors get a WebP about as large as the image is shown; owners upload what the
 - nginx reaches the api through `upstream cms_api` with `resolve`: the address is looked up again every 10 s. Looked up
   only at start, a recreated api left nginx on the old address, which another container may own by then (all pages 404,
   logins sent to the wrong service). The site also starts while the api is down.
+- nginx compresses also when the host proxy sends `Via` (`gzip_proxied any`): Caddy does, and by default nginx then sends
+  everything uncompressed.
 - Every service's logs are capped (`x-logging`: 5 × 10 MB); Docker's default has no limit.
 - Hardening: every service has `no-new-privileges` and `cap_drop: [ALL]`; all processes run as non-root users (api
   1654, renderer node, frontend nginx 101, postgres 70, seaweedfs 1000). Only the postgres/seaweedfs entrypoints run
@@ -217,8 +219,10 @@ nginx, the HTML endpoint, the renderer keys and the language prefixes, for a cos
   description = meta description else the first paragraph, tags, publishedAt; newest first) rides in `RenderState` /
   `PublicStateResponse` (`posts`) and `PublicCache` (per language), so a list is server-rendered like the menu, not
   fetched. A change a card shows (post published/unpublished, live content or slug, a published post's tags) →
-  `Refresh()` (quiet re-render of everything + `data-refresh`, `PageUpdate.PostsChanged`). Fine for a site's posts
-  (hundreds); thousands would want paging in the API instead of the full list in every state.
+  `Refresh()` (quiet re-render of everything + `data-refresh`, `PageUpdate.PostsChanged`). The HTML embeds them only when
+  something on the page read them during the server render (`wasRead` in `stores/posts.ts`), else the client loads them with
+  the first navigation or when something reads them: embedded everywhere, 200 posts added 50 KB to every page. Fine for a
+  site's posts (hundreds); thousands would want paging in the API instead of the full list.
 
 ## Page fields: per-page settings declared by the instance
 Instances need per-page data the CMS has no concept for (a site's footer choice and footer image). Rather than adding
@@ -239,7 +243,7 @@ type text/image/checkbox/select, hint, options) and gives them meaning in its te
 ```
 - `translations` (optional, omitted when empty): per language code (`^[a-z]{2,3}$`), primitive values like
   attributes. Empty languages are dropped on write; codes need not be configured (removing a language from the config
-  and adding it back keeps its text). Public reads never contain it (`PageService.Localize`).
+  and adding it back keeps its text). Public reads never contain it (`PublicPageService.Localize`).
 - `translationSources` (optional, same shape, string values ≤ 16 chars): per translation, the editor's hash of the
   default text it was made from (outdated check); opaque to the API, never public. Page translations carry the same in
   `sources` (`{ title, metaTitle, metaDescription }`, "" = none).
@@ -258,7 +262,7 @@ snapshot** (`PublishedTitle`, `PublishedMetaTitle`, `PublishedMetaDescription`, 
 - Save (`PUT` with content) never touches the snapshot. Publish (`status: published`, also on an already published page
   = "publish changes") copies working copy → snapshot, sets `PublishedAt`, re-renders. Unpublish (`status: draft`) only
   flips the status: the snapshot stays (cheap, allows a later diff), a republish copies the then-saved working copy.
-- Everything public reads the snapshot: `PageService.Live` (public page/state endpoints, renderer input), menu labels
+- Everything public reads the snapshot: `PublicPageService.Live` (public page/state endpoints, renderer input), menu labels
   and footer links (`PublishedTitle`), the render worker's title check. The editor and the admin preview read the working copy.
 - `HasUnpublishedChanges` (stored bool, in `PageSummary`/`PageDetail`): published and the working copy differs from the
   snapshot (block trees compared as JSON, translations per language); recomputed on every content/status write, so
@@ -276,7 +280,7 @@ snapshot** (`PublishedTitle`, `PublishedMetaTitle`, `PublishedMetaDescription`, 
 - Editor endpoints: `[Authorize(Policy = StaffOnly)]`. Admin router: every `/admin*` route has `meta.requiresStaff`
   (`authStore.authType === 'staff'`); a customer session there → full page load to `/`.
 - Customer accounts only with `publicAuth` in the instance config (default off): otherwise the customer auth API
-  answers 404 (`PublicAuthGateAttribute`), the public site has no screens (`/login` is an unknown page) and the main
+  answers 404 (`[PublicAuthGate]`), the public site has no screens (`/login` is an unknown page) and the main
   menu seed has no Login link. Reserved slugs stay reserved either way.
 - **User management** (Profile → Users, `UserAdminService`): super admins manage admins (`/api/staff`) and customer
   logins, normal admins see and block customer logins only (`/api/customers`, 404 without `publicAuth`), deleting one
@@ -412,7 +416,7 @@ staff save ─► API IRenderQueue ─► RenderWorker ─POST /render─► ren
 ## Newsletter: optional, one due date per subscriber (issue #120)
 - **In the CMS instead of a service beside it**: a service needs its own database, backups, login check, mail sending and
   polling for posts. One image for all sites: the tables always exist, `newsletter.enabled` (default off) decides
-  whether API (`NewsletterGateAttribute`, 404), worker, admin tab, block and screens are there.
+  whether API (`[NewsletterGate]`, 404), worker, admin tab, block and screens are there.
 - **`DueAt`** (indexed, null = nothing to come) is when a subscriber's next mail is due, whatever it is. It's worked out in one SQL
   expression (`NewsletterSql.DueAt`) and nowhere else; emails already received and posts still to announce are uuid
   arrays on the subscriber's row, no row per subscriber and mail.
@@ -422,7 +426,10 @@ staff save ─► API IRenderQueue ─► RenderWorker ─POST /render─► ren
 - **Saved per batch, after sending**: a hard crash can repeat up to one batch. Saving first would lose mails instead.
 - **Posts** are queued inside the publish's transaction, only when never published before (`PublishedTitle` null).
 - **Refused vs. down**: a refused recipient pauses that address (12 h; given up after 3 days, if others got mail since). Any
-  other SMTP error stops the batch and marks nobody.
+  other SMTP error stops the batch and marks nobody. An email the renderer answers with 500 is that email's fault (a design
+  throwing on it): its readers wait an hour, the others go on. Else they would stay first in the queue and block everybody.
+- **Order**: confirm emails first (somebody is waiting), then by `DueAt`.
+- **Recalculating** writes only rows whose `DueAt` differs: it runs on every change and API start.
 - **Rendering**: the renderer turns `NewsletterEmail.vue` into HTML + text (`POST /email`), once per mail and language with a
   placeholder token; the API fills in each recipient's. The admin's editor uses the same component, so its preview
   can't drift. No renderer or SMTP: nothing is sent or marked.
@@ -461,10 +468,10 @@ remaining phases (one PR each): `claude-context/localization/` (README first).
   mismatches). Storage: a few KB per page and language; a full re-render takes N× longer.
 - **Content** (Phase 3): per-field translations on one shared block tree (`translations: { code: { attr } }` per
   block, opt-in `translatable` attributes, page title/meta per language in `pages.Translations` jsonb, published with
-  the rest), resolved by the API for public reads (`PageService.Localize`: overlay of non-empty values, else the default;
+  the rest), resolved by the API for public reads (`PublicPageService.Localize`: overlay of non-empty values, else the default;
   `translations` stripped). Layout, images, colours and link URLs stay shared (a link block's site path follows the
   page's language: `localeHref`, like router links); add/move/delete of blocks affects every language.
-  Menus and footer links show the translated live title (`PageService.LiveTitle`; `PublicCache` keyed per language; a
+  Menus and footer links show the translated live title (`PublicPageService.LiveTitle`; `PublicCache` keyed per language; a
   translated title change re-renders other pages like a rename). Editor: `store.editLang` (header select + Page tab
   "Translations" with untranslated + outdated counts); `useBlockAttribute` reads/writes the edited language for translatable
   attributes, `usePageText` for title/meta; the admin preview localizes the working copy client-side
