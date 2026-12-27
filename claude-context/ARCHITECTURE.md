@@ -241,15 +241,18 @@ type text/image/checkbox/select, hint, options) and gives them meaning in its te
 { "id": "nanoid", "name": "card", "attributes": { "title": "Hi", "level": 2, "open": true },
   "translations": { "de": { "title": "Hallo" } }, "innerBlocks": [] }
 ```
-- `translations` (optional, omitted when empty): per language code (`^[a-z]{2,3}$`), primitive values like
+- `translations` (optional, omitted when empty): per language code (`^[a-z]{2,3}$`), the same values as
   attributes. Empty languages are dropped on write; codes need not be configured (removing a language from the config
   and adding it back keeps its text). Public reads never contain it (`PublicPageService.Localize`).
 - `translationSources` (optional, same shape, string values ≤ 16 chars): per translation, the editor's hash of the
   default text it was made from (outdated check); opaque to the API, never public. Page translations carry the same in
   `sources` (`{ title, metaTitle, metaDescription }`, "" = none).
 - The backend does **not** know block types. It validates structure only (`PageService.ValidateBlocks`):
-  non-empty `id` (≤64), `name` matches `^[a-z0-9-]+$`, attribute values are string/number/boolean,
-  depth ≤ 10, ≤ 2000 blocks. Explicit JSON nulls for `attributes`/`innerBlocks` are normalized to empty.
+  non-empty `id` (≤64), `name` matches `^[a-z0-9-]+$`, attribute (and translation) values are string/number/boolean
+  or a **rich text document**, depth ≤ 10, ≤ 2000 blocks. Explicit JSON nulls for `attributes`/`innerBlocks` are normalized to empty.
+- A document (`RichTextNode`, see Rich text) is the one object allowed as a value: checked and normalized by
+  `RichText.Normalize`, its limits counted per page and language, one without content stored as `""`. Any other object
+  is a 400. `HasUnpublishedChanges` compares trees independent of key order: `jsonb` reorders the keys.
 - Adding a block type is therefore frontend-only (see `BLOCK_SYSTEM.md`).
 
 ## Draft vs live (save ≠ publish)
