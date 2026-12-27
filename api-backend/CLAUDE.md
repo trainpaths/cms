@@ -24,7 +24,7 @@ CmsConfigLoader.cs  Load (path = Cms:ConfigPath relative to the content root, de
                     site config keys camelCase + unique, defaults/required ⊆ presets) → InvalidOperationException listing problems
 SiteConfigSchema.cs SiteConfigSchema + ConfigFieldDef/ConfigGroupDef/ConfigPresetDef + CoreSiteConfig (firmName, contact): see Site config
 DefaultPages.cs     the default config's pages (see Pages)
-PublicAuthGateAttribute.cs  resource filter on CustomerAuthController: 404 unless PublicAuth (endpoints stay in OpenAPI;
+FeatureGateAttribute.cs  base + `[PublicAuthGate]`, `[NewsletterGate]`: controller answers 404 unless the config has it on (endpoints stay in OpenAPI;
                     [Authorize] middleware runs first, so protected ones answer 401 to anonymous callers)
 PublicInstanceController    GET /api/public/instance → InstanceConfig(publicAuth, excludedBlocks, siteConfig schema)
 ```
@@ -68,22 +68,22 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   `/api/tags` only lists tags in use. `PageSummary`/`PageDetail.Tags` sorted by name.
 - **Draft vs live** (why: `claude-context/ARCHITECTURE.md` → Draft vs live): `Title`/`MetaTitle`/`MetaDescription`/`Blocks` =
   working copy; `PublishedTitle`/`PublishedMetaTitle`/`PublishedMetaDescription`/`PublishedBlocks` = live snapshot (null
-  title/blocks = never published; slug + tags are live). Public readers go through `PageService.Live` (projection, never
+  title/blocks = never published; slug + tags are live). Public readers go through `PublicPageService.Live` (projection, never
   loads the working tree), menus/footer/render worker use `PublishedTitle`; `GetAsync` (editor) projects without
   `PublishedBlocks`. Translations: `Translations`/`PublishedTranslations` (jsonb `{code: PageTextTranslation(title,
   metaTitle, metaDescription)}`, empty = untranslated, normalized by `NormalizeTranslations`: code `^[a-z]{2,3}$`,
   trimmed, field limits, empty entries dropped) + per-block `Block.Translations` (see Block validation); public reads go
-  through `PageService.Localize(live, code, defaultCode)` (overlay + fallback, strips `translations`) and
+  through `PublicPageService.Localize(live, code, defaultCode)` (overlay + fallback, strips `translations`) and
   `LiveTitle` (menus, footer links); `GetPublishedByIdsAsync(ids, codes)` returns every language from one query.
   `HasUnpublishedChanges` (stored) = published && working ≠ snapshot (`MatchesSnapshot`: block JSON + translations),
   recomputed when content or status is written. Tests that publish via the DB must set `PublishedTitle`/`PublishedBlocks`.
 - Page fields (ARCHITECTURE.md → Page fields): `CmsConfig.PageFields` (`PageFieldDef`: key/label/type/hint/options;
   `Services/Cms/PageFields.cs` with `PageFieldValues` Normalize/Fit/MediaIds/Same), `Page.Fields` + `PublishedFields`
   jsonb, `PageDetail`/`PublicPage.Fields`, `UpdatePageRequest`/`ImportPageRequest.Fields`, `CmsPageConfig.Fields` seeded;
-  image values in the media refs (`ExtraMediaIds`); `InstanceConfig.PageFields`.
+  image values in the media refs (`PageFieldValues.MediaIds`); `InstanceConfig.PageFields`.
 - Posts (ARCHITECTURE.md → Posts): `Page.Kind` (`PageKind` Page|Post, string, set on create/import/duplicate only),
   `HeroMediaId`/`PublishedHeroMediaId` (snapshot like the title; `MatchesSnapshot` compares it; media refs include it;
-  pages reject a hero). `PageService.GetPublishedPostsAsync(codes)` → `PublicPostSummary` per language (two queries:
+  pages reject a hero). `PublicPageService.GetPublishedPostsAsync(codes)` → `PublicPostSummary` per language (two queries:
   live posts with string_agg tags, heroes); `PageUpdate.PostsChanged` → `PagesController` calls `Refresh()`.
 - Rich text of posts (`Models/Pages/RichText.cs`, `Services/Pages/RichText.cs`; why: ARCHITECTURE.md → Posts): `Page.RichText` +
   `PublishedRichText`, nullable jsonb, a typed Tiptap document. Unknown nodes/marks/attributes fail to deserialize (400);
@@ -96,7 +96,9 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   when null), `List<Block> InnerBlocks`).
 - `Services/Pages/PageService.cs` returns `ServiceResult<T>` (`Services/ServiceResult.cs`, `ServiceError`: NotFound |
   Conflict (slug taken) | Invalid), like the media, menu and backup services; controllers map errors to ProblemDetails
-  via `this.ToProblem(result, Titles)` (`Controllers/ServiceProblems.cs`: 404 title only, 409/400 with the detail). Status is exposed as lowercase `"draft"|"published"`.
+  via `this.ToProblem(result, Titles)` (`Controllers/ServiceProblems.cs`: 404 title only, 409/400 with the detail).
+  A write that looks something up first (slug, handle, tag) goes through `db.RetryLostRaceAsync` (`Services/WriteConflicts.cs`):
+  another request may take or delete it before the save. Status is exposed as lowercase `"draft"|"published"`.
 - Slugs: kebab-case, ≤100, generated from title when omitted (dedup `-2`, `-3`), `ReservedSlugs` rejected
   (customer screens incl. `user` for `/user/*`, admin SPA routes, API paths — keep in sync with `PublicScreens` and
   `frontend/src/router/index.ts`; `PublicHtmlController` also uses the list to send non-screen ones to the admin SPA).
@@ -202,7 +204,7 @@ Why + full flow: `claude-context/ARCHITECTURE.md` → Public pages.
 ```
 PublicHtmlController   /api/public/html      [AllowAnonymous], rate limit "pages", not in OpenAPI (nginx-facing)
   GET|HEAD /                   → home page HTML
-  GET|HEAD /{slug}             → (one query: page + current rendered row) 200 stored HTML (weak ETag, no-cache, 304) | 404 rendered not-found page
+  GET|HEAD /{slug}             → (one query: page + current rendered row, without the HTML when `If-None-Match` names it) 200 stored HTML (weak ETag, no-cache, 304) | 404 rendered not-found page
                                  | 301 → / (`home`) | X-Accel-Redirect: /index.html (ReservedSlugs → admin SPA)
                                  | X-Accel-Redirect: /public.html (no fresh HTML yet → client-rendered shell)
                                  | customer screen (PublicScreens: login, register, ...) → see below
@@ -237,7 +239,7 @@ SitemapController      /api/public           same access, rate limit, not in Ope
   throwing on its data): logged, skipped (the others still render, it's served as the shell) and recorded in
   `RenderStatus` (`MarkFailed`/`HasFailed`, per renderer version) until the page changes or the version does; widen check = one query over the queued ids (default language's rows); every page/screen/not-found rendered
   once per language (`RenderState.Lang`); full render deletes rows of unpublished pages + unconfigured languages; chunks of 20 pages:
-  `PageService.GetPublishedByIdsAsync`, existing row ids (old HTML never read: `Update` of a fresh entity), committed per
+  `PublicPageService.GetPublishedByIdsAsync`, existing row ids (old HTML never read: `Update` of a fresh entity), committed per
   chunk, row by row after an FK violation; logs the duration).
 - `Models/Rendering/RenderedPage.cs` → `rendered_pages` (PK `(PageId, Lang)`, FK `PageId` cascade; `Lang` = code): `Html`, the `Title`/`Slug` it was
   rendered with (a difference widens a one-page job to all), `RendererVersion`, `RenderedAt` (= render start, compared
@@ -382,6 +384,7 @@ ActiveStaffHandler    Scoped      authorization handler of ActiveStaffRequiremen
 AccountService        Scoped      customer email-verification + password-reset flows
 CmsConfig             Singleton   instance config (CmsConfigLoader.Load), see Instance config
 PageService           Scoped      CMS pages: CRUD (one partial update incl. status + tags), duplicate, slug rules, block validation, config page rules
+PublicPageService     Scoped      what visitors read: live snapshots by slug / ids / as post list, Localize, LiveTitle
 MediaService          Scoped      media library: upload validation, alt, delete, resolve block media refs
 MediaVariantService   Scoped      resized WebP versions: create + store, delete
 MediaVariantQueue     Singleton   one image at a time, wakes the worker
@@ -425,7 +428,9 @@ Program.cs                          # DI registration, middleware, CORS, JWT con
 AppDbContext.cs                     # DbContext: Customers, Staff, Roles, StaffRoles, RefreshTokens, VerificationTokens, Pages, MediaAssets, SiteConfig, Tags, PageTags, Menus, RenderedPages
 Models/Pages/Page.cs, Block.cs      # CMS page entity + block tree node
 Models/Dto/Pages.cs                 # page DTOs
-Services/Pages/PageService.cs       # page logic
+Services/Pages/PageService.cs       # page logic (writes, admin reads)
+Services/Pages/PublicPageService.cs # live snapshots for visitors
+Services/WriteConflicts.cs          # RetryLostRaceAsync, IsUniqueViolation
 Controllers/PagesController.cs      # staff page API
 Controllers/PublicPagesController.cs  # anonymous published-page reads
 Models/Media/MediaAsset.cs          # media entity (StorageKey, FileName, ContentType, Size, Alt, Width/Height, VariantWidths, VariantsVersion)
@@ -451,8 +456,9 @@ appsettings.Development.json        # dev overrides
 
 ## Newsletter (`Services/Newsletter/`; why: ARCHITECTURE.md → Newsletter)
 ```
-NewsletterSql       set-based writes; the only place that works out DueAt. No `{}` in its raw SQL (EF placeholders)
-NewsletterMailer    one batch: due subscribers → render once per mail + language → send → save; RescheduleAsync
+NewsletterSql       set-based writes; the only place that works out DueAt (rescheduling writes only rows that differ). No `{}` in its raw SQL (EF placeholders)
+NewsletterMailer    one batch: due subscribers (confirm emails first) → render once per mail + language (`Mail`: Confirm | Post | Series;
+                    renderer 500 = its readers wait an hour, the others go on) → send → save; RescheduleAsync
 NewsletterWorker    hosted: sleeps until the next DueAt or a NewsletterSignal (Wake / Changed); off without SMTP or renderer
 NewsletterCache     emails + settings in memory, outdated by NewsletterSignal.Changed
 NewsletterService   what the controllers call; NewsletterOptions = pace (section Newsletter)
@@ -617,6 +623,7 @@ Integration/          ApiFactory.cs (WebApplicationFactory + Testcontainers Post
                       TranslationsTests (Phase 3 content translations), TranslateTests (fake ITranslator: auth, off,
                       targets, limits, 502),
                       BackupsTests (auth, settings, names, busy 409, 503 gate, invalid uploads, newer schema refused),
+                      WriteConflictTests (same new tag / slug / handle at the same moment),
                       NewsletterTests (batches run by hand, query budgets, series order, refusals, off = 404),
                       BackupRoundTripTests (real pg tools, own DB: backup → change → restore → undo, download/upload,
                       scheduled run + retention; skipped without pg_dump)

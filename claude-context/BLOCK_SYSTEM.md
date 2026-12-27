@@ -25,7 +25,7 @@ interface BlockInstance {
 ```
 **Translations** (localized sites): one shared tree; attributes marked `translatable: true` in the block type get a
 value per language in `translations[code]` (`attributes` = the default language's). Missing or empty → the default's.
-The API resolves them for public reads (`PageService.Localize`), so views only ever see plain `attributes`.
+The API resolves them for public reads (`PublicPageService.Localize`), so views only ever see plain `attributes`.
 
 **Attributes vs inner blocks:** attributes are simple values that belong to the block (a card's `title`);
 inner blocks are structured, repeatable children with their own editing (a card's links).

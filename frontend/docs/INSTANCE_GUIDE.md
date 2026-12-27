@@ -213,8 +213,9 @@ filter by.
   `publishedAt`), so lists are server-rendered without a request. Read them reactively with
   `usePublicPostsStore().posts`, select with `filterPosts(posts, { tags, limit })` (tags: any of, normalized;
   `parseTags('news, events')` for a text setting), dates with `postDate(publishedAt, tag)` (UTC: server and browser
-  agree). In the admin (editor canvas, preview) the store isn't seeded: call `usePublicPostsStore().ensure()` in
-  `onMounted` (views too; it does nothing when seeded). Opening a page in the editor or the preview marks the list
+  agree). The HTML carries them only when something on the page read `posts` while it was rendered; read later (a search
+  opened by a click), they load by themselves. In the admin (editor canvas, preview) the store isn't seeded: call
+  `usePublicPostsStore().ensure()` in `onMounted` (views too; it does nothing when seeded). Opening a page in the editor or the preview marks the list
   stale, so posts published since appear without a reload. All from `@trainpaths/cms/site`.
 - Built-in **`posts` block**: cards (hero, date, title, description → the post), settings `tags` (any of; empty = all)
   and `limit` (0 = all). Replace its view (`src/blocks/posts/` with `block.json` + `PostsView.vue`) or write your own
@@ -398,7 +399,8 @@ own `robots.txt` or `sitemap.xml` into the app's `public/`. The Vite dev server 
   ports bypass ufw). The api port for the Vite dev proxy lives in `compose.override.yaml`, which `docker compose`
   loads automatically; servers skip it with `COMPOSE_FILE=compose.yaml` in `.env`. Serve the site through a reverse proxy on the host
   (TLS) → `127.0.0.1:FRONTEND_PORT`, which must set X-Forwarded-For (Caddy does by default): the CMS `nginx.conf`
-  trusts it from the Docker gateway (`172.16.0.0/12`) so rate limits see each visitor's IP.
+  trusts it from the Docker gateway (`172.16.0.0/12`) so rate limits see each visitor's IP. nginx compresses, the proxy
+  doesn't have to. An nginx config of your own needs `gzip_proxied any`: Caddy sends `Via`, and nginx compresses nothing then.
 - **API address**: `nginx.conf` looks `api` up through Docker's DNS while running, so the api container can be recreated
   alone. It has to be named `api` on the frontend's network. Own locations: `proxy_pass http://cms_api;`.
 - **Logs**: cap them in the compose file (`logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }`
@@ -441,7 +443,8 @@ proof of consent: check what applies to the site.
 announced 5 minutes after it was published **for the first time**; publishing it again or renaming it sends nothing.
 A refused address is tried again for 3 days, then gets nothing more. Unsubscribing deletes the address. Emails, subscribers
 and settings are part of the backups: **a restore brings the backup's list back**, including people who unsubscribed
-since. Switching the newsletter off keeps the data.
+since. Switching the newsletter off keeps the data. An email your design can't render (it throws) is logged by the api and
+tried again every hour; other emails go out meanwhile.
 
 **What a site can change**
 - **Email design**: `src/overrides/NewsletterEmail.vue`, for all emails and around the text editor in the admin (the default slot is
