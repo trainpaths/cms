@@ -94,7 +94,7 @@ public class PageServiceTests
 		result.Value!.Slug.Should().Be("de");
 	}
 
-	private static PageService.LivePage Live(List<Block> blocks, Dictionary<string, PageTextTranslation>? translations = null) =>
+	private static PublicPageService.LivePage Live(List<Block> blocks, Dictionary<string, PageTextTranslation>? translations = null) =>
 		new(Guid.NewGuid(), "about", "About", "Meta", "Desc", blocks, translations ?? [], null);
 
 	[Fact]
@@ -111,7 +111,7 @@ public class PageServiceTests
 		var group = Block("group", null, heading);
 		var page = Live([paragraph, group], new() { ["de"] = new PageTextTranslation("Über uns", "", "Beschreibung") });
 
-		var de = PageService.Localize(page, "de", "en");
+		var de = PublicPageService.Localize(page, "de", "en");
 		de.Title.Should().Be("Über uns");
 		de.MetaTitle.Should().Be("Meta"); // empty → default
 		de.MetaDescription.Should().Be("Beschreibung");
@@ -121,8 +121,8 @@ public class PageServiceTests
 		de.Blocks.Should().AllSatisfy(b => b.Translations.Should().BeNull());
 		de.Translations.Should().BeEmpty();
 
-		PageService.Localize(page, "fr", "en").Blocks[0].Attributes["text"].GetString().Should().Be("Hello");
-		var en = PageService.Localize(page, "en", "en");
+		PublicPageService.Localize(page, "fr", "en").Blocks[0].Attributes["text"].GetString().Should().Be("Hello");
+		var en = PublicPageService.Localize(page, "en", "en");
 		en.Title.Should().Be("About");
 		en.Blocks[0].Attributes["text"].GetString().Should().Be("Hello");
 		en.Blocks[0].Translations.Should().BeNull();
@@ -139,9 +139,9 @@ public class PageServiceTests
 		var page = Live([], new() { ["de"] = new PageTextTranslation(RichText: Doc("Hallo")), ["fr"] = new PageTextTranslation("À propos") })
 			with { RichText = Doc("Hello") };
 
-		RichText.FirstParagraph(PageService.Localize(page, "de", "en").RichText).Should().Be("Hallo");
-		RichText.FirstParagraph(PageService.Localize(page, "fr", "en").RichText).Should().Be("Hello");
-		RichText.FirstParagraph(PageService.Localize(page, "en", "en").RichText).Should().Be("Hello");
+		RichText.FirstParagraph(PublicPageService.Localize(page, "de", "en").RichText).Should().Be("Hallo");
+		RichText.FirstParagraph(PublicPageService.Localize(page, "fr", "en").RichText).Should().Be("Hello");
+		RichText.FirstParagraph(PublicPageService.Localize(page, "en", "en").RichText).Should().Be("Hello");
 	}
 
 	[Theory]
@@ -197,7 +197,7 @@ public class PageServiceTests
 		paragraph.TranslationSources = new() { ["de"] = new() { ["text"] = "1a2b3c4d" } };
 		var page = Live([paragraph], new() { ["de"] = new PageTextTranslation("Über uns", Sources: new PageTextSources("abc")) });
 
-		var de = PageService.Localize(page, "de", "en");
+		var de = PublicPageService.Localize(page, "de", "en");
 		de.Blocks[0].TranslationSources.Should().BeNull();
 		de.Translations.Should().BeEmpty();
 		JsonSerializer.Serialize(de.Blocks).Should().NotContain("1a2b3c4d");
@@ -312,16 +312,16 @@ public class PageServiceTests
 		var service = new PageService(db, CmsConfig.Default);
 		var page = (await service.CreateAsync(new CreatePageRequest("Visible", null, null), StaffId, Ct)).Value!;
 
-		(await service.GetPublishedBySlugAsync("visible", null, Ct)).Should().BeNull();
+		(await new PublicPageService(db, CmsConfig.Default).GetPublishedBySlugAsync("visible", null, Ct)).Should().BeNull();
 
 		var published = await service.UpdateAsync(page.Id, new UpdatePageRequest(null, null, null, Status: PageStatus.Published), StaffId, Ct);
 		published.Value!.StatusChanged.Should().BeTrue();
 		published.Value.Page.Status.Should().Be(PageStatus.Published);
 		published.Value.Page.PublishedAt.Should().NotBeNull();
-		(await service.GetPublishedBySlugAsync("visible", null, Ct)).Should().NotBeNull();
+		(await new PublicPageService(db, CmsConfig.Default).GetPublishedBySlugAsync("visible", null, Ct)).Should().NotBeNull();
 
 		await service.UpdateAsync(page.Id, new UpdatePageRequest(null, null, null, Status: PageStatus.Draft), StaffId, Ct);
-		(await service.GetPublishedBySlugAsync("visible", null, Ct)).Should().BeNull();
+		(await new PublicPageService(db, CmsConfig.Default).GetPublishedBySlugAsync("visible", null, Ct)).Should().BeNull();
 	}
 
 	[Fact]
@@ -337,7 +337,7 @@ public class PageServiceTests
 			new UpdatePageRequest("Edited", null, [paragraph, Block("heading")], MetaTitle: "Meta"), StaffId, Ct);
 		saved.Value!.Should().Be(saved.Value with { StatusChanged = false, LiveChanged = false, LiveRenamed = false });
 		saved.Value.Page.HasUnpublishedChanges.Should().BeTrue();
-		var live = (await service.GetPublishedBySlugAsync("live", null, Ct))!;
+		var live = (await new PublicPageService(db, CmsConfig.Default).GetPublishedBySlugAsync("live", null, Ct))!;
 		live.Title.Should().Be("Live");
 		live.MetaTitle.Should().BeEmpty();
 		live.Blocks.Should().ContainSingle();
@@ -352,7 +352,7 @@ public class PageServiceTests
 		var published = await service.UpdateAsync(page.Id, new UpdatePageRequest(null, null, null, Status: PageStatus.Published), StaffId, Ct);
 		published.Value!.Should().Be(published.Value with { StatusChanged = false, LiveChanged = true, LiveRenamed = true });
 		published.Value.Page.HasUnpublishedChanges.Should().BeFalse();
-		(await service.GetPublishedBySlugAsync("live", null, Ct))!.Title.Should().Be("Edited");
+		(await new PublicPageService(db, CmsConfig.Default).GetPublishedBySlugAsync("live", null, Ct))!.Title.Should().Be("Edited");
 	}
 
 	[Fact]
@@ -367,10 +367,10 @@ public class PageServiceTests
 		var unpublished = await service.UpdateAsync(page.Id, new UpdatePageRequest(null, null, null, Status: PageStatus.Draft), StaffId, Ct);
 		unpublished.Value!.StatusChanged.Should().BeTrue();
 		unpublished.Value.Page.HasUnpublishedChanges.Should().BeFalse();
-		(await service.GetPublishedBySlugAsync("page", null, Ct)).Should().BeNull();
+		(await new PublicPageService(db, CmsConfig.Default).GetPublishedBySlugAsync("page", null, Ct)).Should().BeNull();
 
 		await service.UpdateAsync(page.Id, new UpdatePageRequest(null, null, null, Status: PageStatus.Published), StaffId, Ct);
-		(await service.GetPublishedBySlugAsync("page", null, Ct))!.Title.Should().Be("Changed");
+		(await new PublicPageService(db, CmsConfig.Default).GetPublishedBySlugAsync("page", null, Ct))!.Title.Should().Be("Changed");
 	}
 
 	[Fact]

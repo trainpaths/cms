@@ -51,7 +51,7 @@ public partial class SiteConfigService(AppDbContext db, CmsConfig cms)
 				.OrderBy(p => slugs.IndexOf(p.Slug)).ToList();
 		var defaultCode = cms.Site.Lang.DefaultCode;
 		return codes.ToDictionary(code => code, code => pages
-			.Select(p => new FooterLink(PageService.LiveTitle(p.Title, p.PublishedTranslations, code, defaultCode), p.Slug))
+			.Select(p => new FooterLink(PublicPageService.LiveTitle(p.Title, p.PublishedTranslations, code, defaultCode), p.Slug))
 			.ToList());
 	}
 

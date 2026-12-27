@@ -12,7 +12,7 @@ namespace api_backend.Controllers;
 [Route("api/public/pages")]
 [AllowAnonymous]
 [EnableRateLimiting(RateLimitPolicies.Pages)]
-public class PublicPagesController(PageService pages) : ControllerBase
+public class PublicPagesController(PublicPageService pages) : ControllerBase
 {
 	/// <param name="lang">language code (unknown or missing → the default language)</param>
 	[HttpGet("{slug}")]

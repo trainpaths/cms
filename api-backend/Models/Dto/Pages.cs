@@ -109,7 +109,7 @@ public record TagUsage(string Name, int PageCount);
 
 /// <summary>
 /// <see cref="Template"/>: the instance template that renders the page instead of the default layout. Already in the
-/// requested language (<see cref="PageService.Localize"/>): no <c>translations</c> anywhere. <see cref="Kind"/> post:
+/// requested language (<see cref="PublicPageService.Localize"/>): no <c>translations</c> anywhere. <see cref="Kind"/> post:
 /// rendered with the post layout, <see cref="HeroMediaId"/> its hero (in <see cref="Media"/>). <see cref="Tags"/>: live.
 /// <see cref="Fields"/>: the instance's page field values (image fields' media in <see cref="Media"/>).
 /// <see cref="RichText"/>: a post's text above its blocks; null = none.

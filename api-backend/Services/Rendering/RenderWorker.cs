@@ -180,7 +180,7 @@ public sealed class RenderWorker(
 		// languages)
 		var cache = services.GetRequiredService<PublicCache>();
 		var (menuService, siteConfig) = (services.GetRequiredService<MenuService>(), services.GetRequiredService<SiteConfigService>());
-		var pageService = services.GetRequiredService<PageService>();
+		var pageService = services.GetRequiredService<PublicPageService>();
 		var menus = new Dictionary<string, PublicMenu?>();
 		var configs = new Dictionary<string, SiteConfigResponse>();
 		var posts = new Dictionary<string, List<PublicPostSummary>>();

@@ -164,6 +164,7 @@ builder.Services.AddSingleton(sp => CmsConfigLoader.Load(
 
 // CMS pages (block editor)
 builder.Services.AddScoped<PageService>();
+builder.Services.AddScoped<PublicPageService>();
 
 // Media library: bytes in S3-compatible storage (SeaweedFS in the compose stack)
 // Validated at host start (not eagerly) so test config overrides apply.
