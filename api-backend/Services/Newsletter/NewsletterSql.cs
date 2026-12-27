@@ -20,7 +20,8 @@ public static class NewsletterSql
 {
 	/// <summary>
 	/// The earlier of: the first pending post that is published + the delay; the next series email (at once for a new
-	/// subscriber, else the interval after the last one). LEAST ignores nulls: nothing to come = null.
+	/// subscriber, who keeps their place in the queue; else the interval after the last one). LEAST ignores nulls: nothing
+	/// to come = null.
 	/// </summary>
 	private const string DueAt = """
 		LEAST(
@@ -28,13 +29,14 @@ public static class NewsletterSql
 				(SELECT min(p."PublishedAt") + make_interval(secs => @delay) FROM pages p
 				WHERE p."Id" = ANY (s."PendingPosts") AND p."Status" = 'Published') END,
 			CASE WHEN NOT (@series <@ s."Received") THEN
-				COALESCE(s."LastSeriesAt" + make_interval(secs => @interval), @now) END)
+				COALESCE(s."LastSeriesAt" + make_interval(secs => @interval), LEAST(s."DueAt", @now)) END)
 		""";
 
 	private const string Reachable = """s."ConfirmedAt" IS NOT NULL AND s."RejectedSince" IS NULL""";
 
+	// only rows that differ: writing 20 000 unchanged ones takes half a second and 16 MB of WAL, comparing them 10 ms
 	private const string RescheduleAll = $"""
-		UPDATE newsletter_subscribers s SET "DueAt" = {DueAt} WHERE {Reachable}
+		UPDATE newsletter_subscribers s SET "DueAt" = {DueAt} WHERE {Reachable} AND s."DueAt" IS DISTINCT FROM {DueAt}
 		""";
 
 	// two statements, one round trip, one implicit transaction. No '{}' in raw SQL: EF takes braces as placeholders
