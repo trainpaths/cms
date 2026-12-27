@@ -1,0 +1,34 @@
+{
+	"newsletter": {
+		"form": {
+			"title": "Newsletter",
+			"email": "Adresse e-mail",
+			"submit": "S’inscrire",
+			"submitting": "Inscription…",
+			"done": "Merci ! Vous êtes inscrit.",
+			"confirm": "Encore une étape : ouvrez le lien dans l’e-mail que nous venons de vous envoyer.",
+			"invalid": "Veuillez saisir une adresse e-mail valide.",
+			"failed": "Cela n’a pas fonctionné. Veuillez réessayer plus tard."
+		},
+		"confirm": {
+			"pending": "Confirmation de votre inscription…",
+			"done": "Merci ! Vous êtes inscrit à la newsletter.",
+			"invalid": "Ce lien n’est plus valable. Veuillez vous réinscrire."
+		},
+		"unsubscribe": {
+			"question": "Vous ne recevrez plus d’e-mails de notre newsletter.",
+			"submit": "Se désinscrire",
+			"done": "Vous êtes désinscrit. Votre adresse e-mail a été supprimée.",
+			"invalid": "Ce lien n’est plus valable. Vous êtes peut-être déjà désinscrit ; sinon, utilisez le lien d’un e-mail plus récent."
+		},
+		"email": {
+			"newPost": "Nouvel article : {title}",
+			"readPost": "Lire l’article",
+			"confirmSubject": "Veuillez confirmer votre inscription",
+			"confirmText": "Veuillez confirmer que vous souhaitez recevoir notre newsletter. Si vous ne vous êtes pas inscrit, ignorez cet e-mail.",
+			"confirmButton": "Confirmer l’inscription",
+			"website": "Site web",
+			"unsubscribe": "Se désinscrire"
+		}
+	}
+}

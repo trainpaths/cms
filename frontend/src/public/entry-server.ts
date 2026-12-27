@@ -8,6 +8,7 @@ import { localeBase } from './locale'
 import { languageOf } from '../i18n/languages'
 import type { Rendered } from '../../server/template'
 
+export { renderEmail } from '../newsletter/renderEmail'
 export type { PublicState }
 
 /**
