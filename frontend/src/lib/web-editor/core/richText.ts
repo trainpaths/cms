@@ -24,14 +24,21 @@ export function firstParagraph(doc: RichTextNode | null | undefined): string {
 	return ''
 }
 
+/** Longest link target the API stores (`RichText.MaxHrefLength`). */
+const MAX_HREF_LENGTH = 2000
+
+// hosts .NET's Uri accepts; browsers take more (`example.com,`). No stricter either: a stored link would get lost
+const HTTP_URL =
+	/^https?:\/\/([^\s@/?#\\]*@)?(\[[\da-f:.]+\]|[\w\-\u0080-\uffff]+(\.[\w\-\u0080-\uffff]+)*\.?)(:\d*)?([/?#]|$)/i
+
 /**
  * Link targets the API accepts (`RichText.IsLink`): http(s), mailto, tel, a site path or an #anchor. Never
- * `javascript:` or `//host`.
+ * `javascript:` or `//host`. One the API refuses would block saving the whole page: `richTextLinks.json` tests both.
  */
 export function isRichTextLink(href: string): boolean {
-	if (/\s/.test(href)) return false
+	if (href.length > MAX_HREF_LENGTH || /\s/.test(href)) return false
 	if (href.startsWith('/')) return !/^\/[/\\]/.test(href)
-	return /^(https?:\/\/[^/?#]+|mailto:.|tel:.|#.)/i.test(href) && (!/^http/i.test(href) || URL.canParse(href))
+	return /^(mailto:.|tel:.|#.)/i.test(href) || (HTTP_URL.test(href) && URL.canParse(href))
 }
 
 /** What the owner typed as a link target, completed: `example.com` → https, `a@example.com` → mailto. '' = unusable. */
