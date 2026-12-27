@@ -42,7 +42,18 @@ public sealed class NewsletterMailer(
 	/// <summary>Stands for the subscriber's token in a rendered email (URL-safe: survives escaping).</summary>
 	private const string TokenPlaceholder = "NEWSLETTER-TOKEN";
 
-	private readonly Dictionary<(string Kind, Guid? Id, string Lang), RenderedEmail> _rendered = [];
+	/// <summary>What a subscriber gets next.</summary>
+	private abstract record Mail
+	{
+		/// <summary>The signup's link, before anything else.</summary>
+		public sealed record Confirm : Mail;
+
+		public sealed record Post(Guid Id, string Slug, DateTimeOffset? PublishedAt) : Mail;
+
+		public sealed record Series(NewsletterEmail Email) : Mail;
+	}
+
+	private readonly Dictionary<(Mail Mail, string Lang), RenderedEmail> _rendered = [];
 
 	private string BaseUrl => emailOptions.Value.LinkBaseUrl.TrimEnd('/');
 
@@ -55,8 +66,6 @@ public sealed class NewsletterMailer(
 	public async Task RescheduleAsync(CancellationToken ct) =>
 		await NewsletterSql.RescheduleAsync(db, RulesOf(await cache.GetAsync(db, ct), DateTimeOffset.UtcNow), ct);
 
-	private sealed record LivePost(Guid Id, string Slug, DateTimeOffset? PublishedAt);
-
 	public async Task<BatchOutcome> SendDueAsync(CancellationToken ct)
 	{
 		var now = DateTimeOffset.UtcNow;
@@ -67,18 +76,54 @@ public sealed class NewsletterMailer(
 			return new BatchOutcome(0, false, await NextDueAsync(ct));
 
 		var content = await cache.GetAsync(db, ct);
-		var rules = RulesOf(content, now);
-		var postIds = rules.Posts ? due.SelectMany(s => s.PendingPosts).Distinct().ToArray() : [];
-		var posts = postIds.Length == 0
+		var batch = new Batch(now, content, RulesOf(content, now));
+		if (batch.Rules.Posts)
+			batch.Posts = await LivePostsAsync(due, ct);
+		await SendAsync(due, batch, ct);
+
+		if (batch.Results.Count > 0)
+			await SaveAsync(batch, ct);
+		if (batch.Expired.Count > 0)
+			await db.NewsletterSubscribers.Where(s => batch.Expired.Contains(s.Id) && s.ConfirmedAt == null)
+				.ExecuteDeleteAsync(CancellationToken.None);
+		if (batch.Attempts > 0)
+			logger.LogInformation("Newsletter: sent {Count} email(s).", batch.Results.Count(r => r.Sent));
+		return new BatchOutcome(batch.Attempts, batch.Failed,
+			batch.Failed || due.Count == size ? now : await NextDueAsync(ct));
+	}
+
+	/// <summary>One batch under way: what it works with and what came of it.</summary>
+	private sealed class Batch(DateTimeOffset now, NewsletterContent content, NewsletterSql.Rules rules)
+	{
+		public DateTimeOffset Now => now;
+		public NewsletterContent Content => content;
+		public NewsletterSql.Rules Rules => rules;
+
+		/// <summary>The published ones among the posts still to announce.</summary>
+		public Dictionary<Guid, Mail.Post> Posts { get; set; } = [];
+
+		public List<SendResult> Results { get; } = [];
+
+		/// <summary>Unconfirmed signups to delete.</summary>
+		public List<Guid> Expired { get; } = [];
+		public int Attempts { get; set; }
+		public bool Failed { get; set; }
+	}
+
+	private async Task<Dictionary<Guid, Mail.Post>> LivePostsAsync(List<NewsletterSubscriber> due, CancellationToken ct)
+	{
+		var ids = due.SelectMany(s => s.PendingPosts).Distinct().ToArray();
+		return ids.Length == 0
 			? []
 			: await db.Pages.AsNoTracking()
-				.Where(p => postIds.Contains(p.Id) && p.Status == PageStatus.Published)
-				.Select(p => new LivePost(p.Id, p.Slug, p.PublishedAt))
+				.Where(p => ids.Contains(p.Id) && p.Status == PageStatus.Published)
+				.Select(p => new Mail.Post(p.Id, p.Slug, p.PublishedAt))
 				.ToDictionaryAsync(p => p.Id, ct);
+	}
 
-		var results = new List<SendResult>();
-		var expired = new List<Guid>();
-		var (attempts, failed) = (0, false);
+	/// <summary>Fills <paramref name="batch"/>. Never throws: what went out has to be saved, also on shutdown.</summary>
+	private async Task SendAsync(List<NewsletterSubscriber> due, Batch batch, CancellationToken ct)
+	{
 		IEmailSession? session = null;
 		try
 		{
@@ -86,71 +131,66 @@ public sealed class NewsletterMailer(
 			{
 				if (subscriber is { ConfirmedAt: null, ConfirmSentAt: not null })
 				{
-					expired.Add(subscriber.Id);
+					batch.Expired.Add(subscriber.Id);
 					continue;
 				}
-				var (kind, id) = Next(subscriber, content, posts, rules);
-				if (kind is null)
+				if (Next(subscriber, batch) is not { } mail)
 				{
 					// e.g. the post was taken back, or the email deleted
-					results.Add(new SendResult(subscriber.Id));
+					batch.Results.Add(new SendResult(subscriber.Id));
 					continue;
 				}
-				var post = kind == "post" ? posts[id!.Value] : null;
-				var mail = await ComposeAsync(kind, content.Emails.FirstOrDefault(e => e.Id == id), post, subscriber, ct);
+				var message = await ComposeAsync(mail, subscriber, ct);
 				session ??= await sender.OpenAsync(ct);
-				attempts++;
+				batch.Attempts++;
 				try
 				{
-					await session.SendAsync(mail, ct);
+					await session.SendAsync(message, ct);
 				}
 				catch (EmailRejectedException e)
 				{
-					results.Add(await RejectAsync(subscriber, expired, now, e.Message, ct));
+					batch.Results.Add(await RejectAsync(subscriber, batch, e.Message, ct));
 					continue;
 				}
-				results.Add(new SendResult(subscriber.Id, kind == "series" ? id : null, post?.Id, Sent: true,
-					ConfirmSent: kind == "confirm", DueAt: kind == "confirm" ? now + ConfirmLimit : null));
+				batch.Results.Add(Sent(subscriber.Id, mail, batch.Now));
 			}
 		}
-		// shutdown: what went out is still saved below
+		// shutdown: what went out is still saved
 		catch (OperationCanceledException) when (ct.IsCancellationRequested)
 		{
-			failed = true;
+			batch.Failed = true;
 		}
 		catch (Exception e)
 		{
 			logger.LogWarning("Newsletter: sending stopped, the rest is tried again: {Message}", e.Message);
-			failed = true;
+			batch.Failed = true;
 		}
 		finally
 		{
 			if (session is not null)
 				await session.DisposeAsync();
 		}
-
-		if (results.Count > 0)
-			await SaveAsync(results, rules, ct);
-		if (expired.Count > 0)
-			await db.NewsletterSubscribers.Where(s => expired.Contains(s.Id) && s.ConfirmedAt == null)
-				.ExecuteDeleteAsync(CancellationToken.None);
-		if (attempts > 0)
-			logger.LogInformation("Newsletter: sent {Count} email(s).", results.Count(r => r.Sent));
-		return new BatchOutcome(attempts, failed,
-			failed || due.Count == size ? now : await NextDueAsync(ct));
 	}
+
+	private static SendResult Sent(Guid subscriber, Mail mail, DateTimeOffset now) => mail switch
+	{
+		Mail.Confirm => new SendResult(subscriber, Sent: true, ConfirmSent: true, DueAt: now + ConfirmLimit),
+		Mail.Post post => new SendResult(subscriber, PostId: post.Id, Sent: true),
+		Mail.Series series => new SendResult(subscriber, EmailId: series.Email.Id, Sent: true),
+		_ => throw new ArgumentOutOfRangeException(nameof(mail)),
+	};
 
 	private Task<DateTimeOffset?> NextDueAsync(CancellationToken ct) =>
 		db.NewsletterSubscribers.MinAsync(s => s.DueAt, ct);
 
 	/// <summary>The mails are out: gives up only on shutdown, else they would be sent again.</summary>
-	private async Task SaveAsync(List<SendResult> results, NewsletterSql.Rules rules, CancellationToken ct)
+	private async Task SaveAsync(Batch batch, CancellationToken ct)
 	{
 		while (true)
 		{
 			try
 			{
-				await NewsletterSql.SaveAsync(db, results, rules, CancellationToken.None);
+				await NewsletterSql.SaveAsync(db, batch.Results, batch.Rules, CancellationToken.None);
 				return;
 			}
 			catch (Exception e) when (!ct.IsCancellationRequested)
@@ -161,65 +201,65 @@ public sealed class NewsletterMailer(
 		}
 	}
 
-	/// <summary>Posts before the series; the same conditions as <see cref="NewsletterSql"/>'s due time.</summary>
-	private static (string? Kind, Guid? Id) Next(NewsletterSubscriber s, NewsletterContent content,
-		Dictionary<Guid, LivePost> posts, NewsletterSql.Rules rules)
+	/// <summary>
+	/// Posts before the series; the same conditions as <see cref="NewsletterSql"/>'s due time. Null = nothing (any more).
+	/// </summary>
+	private static Mail? Next(NewsletterSubscriber s, Batch batch)
 	{
 		if (s.ConfirmedAt is null)
-			return ("confirm", null);
+			return new Mail.Confirm();
+		var rules = batch.Rules;
 		foreach (var id in s.PendingPosts)
-			if (posts.TryGetValue(id, out var post) && post.PublishedAt + rules.PostDelay <= rules.Now)
-				return ("post", id);
-		if (rules.Series.Length > 0 && (s.LastSeriesAt is null || s.LastSeriesAt + rules.Interval <= rules.Now)
-			&& content.Emails.FirstOrDefault(e => !s.Received.Contains(e.Id)) is { } email)
-			return ("series", email.Id);
-		return (null, null);
+			if (batch.Posts.TryGetValue(id, out var post) && post.PublishedAt + rules.PostDelay <= rules.Now)
+				return post;
+		return rules.Series.Length > 0 && (s.LastSeriesAt is null || s.LastSeriesAt + rules.Interval <= rules.Now)
+			&& batch.Content.NextFor(s) is { } email
+				? new Mail.Series(email)
+				: null;
 	}
 
 	/// <summary>
 	/// Tried again later, given up after three days. A server refusing everybody (relaying denied) looks the same, so
 	/// only if somebody else got a mail since.
 	/// </summary>
-	private async Task<SendResult> RejectAsync(NewsletterSubscriber s, List<Guid> expired, DateTimeOffset now, string reason,
-		CancellationToken ct)
+	private async Task<SendResult> RejectAsync(NewsletterSubscriber s, Batch batch, string reason, CancellationToken ct)
 	{
-		var since = s.RejectedSince ?? now;
-		var givenUp = now - since >= RejectedLimit
+		var since = s.RejectedSince ?? batch.Now;
+		var givenUp = batch.Now - since >= RejectedLimit
 			&& await db.NewsletterSubscribers.AnyAsync(other => other.LastSentAt > since, ct);
 		logger.LogWarning("Newsletter: subscriber {Id} refused{GivenUp}: {Reason}", s.Id, givenUp ? ", given up" : "", reason);
 		if (givenUp && s.ConfirmedAt is null)
-			expired.Add(s.Id);
-		return new SendResult(s.Id, GivenUp: givenUp, RejectedSince: since, DueAt: givenUp ? null : now + RejectedRetry);
+			batch.Expired.Add(s.Id);
+		return new SendResult(s.Id, GivenUp: givenUp, RejectedSince: since, DueAt: givenUp ? null : batch.Now + RejectedRetry);
 	}
 
-	private async Task<EmailMessage> ComposeAsync(string kind, NewsletterEmail? email, LivePost? post,
-		NewsletterSubscriber s, CancellationToken ct)
+	private async Task<EmailMessage> ComposeAsync(Mail mail, NewsletterSubscriber s, CancellationToken ct)
 	{
 		// a language taken out of the config since
 		var lang = cms.Site.Lang.Resolve(s.Lang);
-		var key = (kind, email?.Id ?? post?.Id, lang);
-		if (!_rendered.TryGetValue(key, out var rendered))
-			_rendered[key] = rendered = await RenderAsync(kind, email, post, lang, ct);
-		return Personal(rendered, s.Email, s.Token, unsubscribe: kind != "confirm");
+		if (!_rendered.TryGetValue((mail, lang), out var rendered))
+			_rendered[(mail, lang)] = rendered = await RenderAsync(mail, lang, ct);
+		return Personal(rendered, s.Email, s.Token, unsubscribe: mail is not Mail.Confirm);
 	}
 
-	private async Task<RenderedEmail> RenderAsync(string kind, NewsletterEmail? email, LivePost? post, string lang,
-		CancellationToken ct)
+	private async Task<RenderedEmail> RenderAsync(Mail mail, string lang, CancellationToken ct)
 	{
 		var config = await publicCache.SiteConfigAsync(siteConfig, lang, ct);
 		var site = BaseUrl + (lang == cms.Site.Lang.DefaultCode ? "" : $"/{lang}");
-		var summary = post is null ? null : await SummaryAsync(post, lang, ct);
-		return await renderer.RenderEmailAsync(new EmailState(kind, lang, BaseUrl, config, email?.Subject, email?.Body, summary,
-			kind switch
-			{
-				"confirm" => $"{site}/newsletter-confirm?token={TokenPlaceholder}",
-				"post" => $"{site}/{post!.Slug}",
-				_ => null,
-			},
-			kind == "confirm" ? null : $"{site}/newsletter-unsubscribe?token={TokenPlaceholder}"), ct);
+		var unsubscribe = $"{site}/newsletter-unsubscribe?token={TokenPlaceholder}";
+		return await renderer.RenderEmailAsync(mail switch
+		{
+			Mail.Confirm => new EmailState("confirm", lang, BaseUrl, config,
+				ActionUrl: $"{site}/newsletter-confirm?token={TokenPlaceholder}"),
+			Mail.Post post => new EmailState("post", lang, BaseUrl, config, Post: await SummaryAsync(post, lang, ct),
+				ActionUrl: $"{site}/{post.Slug}", UnsubscribeUrl: unsubscribe),
+			Mail.Series { Email: var email } => new EmailState("series", lang, BaseUrl, config, email.Subject, email.Body,
+				UnsubscribeUrl: unsubscribe),
+			_ => throw new ArgumentOutOfRangeException(nameof(mail)),
+		}, ct);
 	}
 
-	private async Task<PublicPostSummary> SummaryAsync(LivePost post, string lang, CancellationToken ct) =>
+	private async Task<PublicPostSummary> SummaryAsync(Mail.Post post, string lang, CancellationToken ct) =>
 		(await publicCache.PostsAsync(pages, lang, ct)).FirstOrDefault(p => p.Slug == post.Slug)
 		?? throw new InvalidOperationException($"Post {post.Slug} changed while it was being announced.");
 
@@ -237,7 +277,7 @@ public sealed class NewsletterMailer(
 	/// <summary>One series email to the owner; its unsubscribe link leads nowhere.</summary>
 	public async Task SendTestAsync(NewsletterEmail email, string to, CancellationToken ct)
 	{
-		var rendered = await RenderAsync("series", email, null, cms.Site.Lang.DefaultCode, ct);
+		var rendered = await RenderAsync(new Mail.Series(email), cms.Site.Lang.DefaultCode, ct);
 		await sender.SendAsync(Personal(rendered with { Subject = $"[Test] {rendered.Subject}" }, to, "test", unsubscribe: true), ct);
 	}
 }

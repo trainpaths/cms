@@ -175,9 +175,9 @@ public sealed partial class NewsletterService(
 			? []
 			: await query.OrderByDescending(s => s.CreatedAt).ThenBy(s => s.Id)
 				.Skip((Math.Clamp(page, 1, 1_000_000) - 1) * PageSize).Take(PageSize).ToListAsync(ct);
-		var emails = (await cache.GetAsync(db, ct)).Emails;
+		var content = await cache.GetAsync(db, ct);
 		return new NewsletterSubscriberPage(rows.Select(s => new NewsletterSubscriberItem(s.Id, s.Email, s.Lang, s.CreatedAt,
-			s.ConfirmedAt is not null, s.LastSentAt, emails.FirstOrDefault(e => !s.Received.Contains(e.Id))?.Id,
+			s.ConfirmedAt is not null, s.LastSentAt, content.NextFor(s)?.Id,
 			s.RejectedSince is not null, s.DueAt)).ToList(), total);
 	}
 
