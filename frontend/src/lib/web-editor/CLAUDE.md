@@ -185,7 +185,8 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
 - Tailwind v3→v4 renames were applied during the port (`outline-none`→`outline-hidden`, `shadow-sm`→`shadow-xs`);
   write v4 class names.
 - Wrappers add no spacing; each block pads its own root, same class in Edit and View (edit/view parity).
-- Image `width` is a percent number (1–100); `blocks/image/width.ts` also reads legacy `"70%"` strings. The image
+- Image `width` is a percent number (1–100); `blocks/image/width.ts` also reads legacy `"70%"` strings (views
+  import no editor store: `useImageWidth.ts` is apart). The image
   toolbar has only the width (number inputs in `.toolbar-input` have no spinners); upload/choose live in the empty
   placeholder, replace in the settings panel (`MediaField`). Link toolbar: URL input `w-160`.
 - Images reference media by id in the `mediaId` attribute (image + card; `media/useMediaImage`). Alt text
