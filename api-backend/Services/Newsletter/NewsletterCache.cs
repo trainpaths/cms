@@ -4,7 +4,12 @@ using Microsoft.EntityFrameworkCore;
 namespace api_backend.Services.Newsletter;
 
 /// <summary>Emails of the series (in order) + owner settings. Shared between requests: treat as immutable.</summary>
-public sealed record NewsletterContent(IReadOnlyList<NewsletterEmail> Emails, NewsletterSettings Settings);
+public sealed record NewsletterContent(IReadOnlyList<NewsletterEmail> Emails, NewsletterSettings Settings)
+{
+	/// <summary>The first email of the series <paramref name="subscriber"/> hasn't had; null = had them all.</summary>
+	public NewsletterEmail? NextFor(NewsletterSubscriber subscriber) =>
+		Emails.FirstOrDefault(e => !subscriber.Received.Contains(e.Id));
+}
 
 /// <summary>
 /// Keeps <see cref="NewsletterContent"/> in memory: a handful of rows read by every batch, changed only in the admin and by a
