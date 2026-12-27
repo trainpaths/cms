@@ -65,7 +65,7 @@ public class StaffAuthService(
 		{
 			await Db.SaveChangesAsync(ct);
 		}
-		catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+		catch (DbUpdateException ex) when (ex.IsUniqueViolation())
 		{
 			return ServiceResult<UserInfo>.Fail(ServiceError.Conflict);
 		}

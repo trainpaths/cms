@@ -10,12 +10,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace api_backend.Services.Site;
 
-public record SiteConfigResult(SiteConfigResponse? Value, string? Error = null)
-{
-	public static SiteConfigResult Ok(SiteConfigResponse value) => new(value);
-	public static SiteConfigResult Invalid(string detail) => new(null, detail);
-}
-
 /// <summary>
 /// Reads and replaces the singleton <see cref="SiteConfig"/> row (created on first save). Its shape is the instance
 /// config's <see cref="SiteConfigSchema"/>: reads fit stored values to it (the schema may have changed since they
@@ -99,12 +93,12 @@ public partial class SiteConfigService(AppDbContext db, CmsConfig cms)
 			: new ConfigEntry(e.Id, e.Key, label, type, e.Value, null, e.Title);
 	}
 
-	public async Task<SiteConfigResult> UpdateAsync(UpdateSiteConfigRequest req, Guid staffId, CancellationToken ct)
+	public async Task<ServiceResult<SiteConfigResponse>> UpdateAsync(UpdateSiteConfigRequest req, Guid staffId, CancellationToken ct)
 	{
 		var schema = cms.SiteConfigSchema();
 		var (values, error) = Normalize(schema, req);
 		if (error is not null)
-			return SiteConfigResult.Invalid(error);
+			return ServiceResult<SiteConfigResponse>.Fail(ServiceError.Invalid, error);
 
 		// one media query: validates all three ids and gives the response's refs
 		var mediaIds = new[] { req.LogoMediaId, req.IconMediaId, req.ShareImageMediaId }.OfType<Guid>().Distinct().ToList();
@@ -115,7 +109,7 @@ public partial class SiteConfigService(AppDbContext db, CmsConfig cms)
 				.ToDictionaryAsync(m => m.Id, MediaService.ToRef, ct);
 		foreach (var (id, label) in new[] { (req.LogoMediaId, "Logo"), (req.IconMediaId, "Icon"), (req.ShareImageMediaId, "Share image") })
 			if (id is { } mediaId && !media.ContainsKey(mediaId))
-				return SiteConfigResult.Invalid($"{label} media not found.");
+				return ServiceResult<SiteConfigResponse>.Fail(ServiceError.Invalid, $"{label} media not found.");
 
 		var config = await db.SiteConfig.FirstOrDefaultAsync(m => m.Id == SiteConfig.SingletonId, ct);
 		if (config is null)
@@ -135,7 +129,7 @@ public partial class SiteConfigService(AppDbContext db, CmsConfig cms)
 
 		// built from what was just written, not re-read
 		var (fields, groups) = Resolve(schema, values!);
-		return SiteConfigResult.Ok(new SiteConfigResponse(fields, groups, RefOf(req.LogoMediaId), RefOf(req.IconMediaId),
+		return ServiceResult<SiteConfigResponse>.Ok(new SiteConfigResponse(fields, groups, RefOf(req.LogoMediaId), RefOf(req.IconMediaId),
 			RefOf(req.ShareImageMediaId), config.UpdatedAt, (await FooterLinksAsync([cms.Site.Lang.DefaultCode], ct)).Values.Single(),
 			cms.Newsletter.Enabled));
 
