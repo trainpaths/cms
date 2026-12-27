@@ -10,7 +10,7 @@ export function useKeyboardNav() {
 		// confirm dialogs etc.: focus is on their buttons, Backspace must not delete the block
 		if ((e.target as HTMLElement)?.closest?.('[role="dialog"], [role="alertdialog"]')) return
 
-		// a post's rich text (+ its toolbar), any contenteditable: arrows, Backspace and undo are the text's
+		// rich text (+ its toolbar), any contenteditable: arrows, Backspace and undo are the text's
 		const target = e.target as HTMLElement | null
 		const ownKeys = !!target?.isContentEditable || !!target?.closest?.('[data-own-keys]')
 

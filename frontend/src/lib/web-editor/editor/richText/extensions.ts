@@ -5,8 +5,9 @@ import { StarterKit } from '@tiptap/starter-kit'
 import { HEADING_LEVELS, isRichTextLink } from '../../core/richText'
 
 /**
- * The schema of a post's rich text: exactly the nodes, marks and attributes the API accepts (`core/richText.ts`).
- * Everything under `editor/richText/` is one lazy chunk, loaded when a post is opened; never import it statically.
+ * The schema of rich text: exactly the nodes, marks and attributes the API accepts (`core/richText.ts`).
+ * Everything under `editor/richText/` is one lazy chunk, loaded with the first text on a canvas (`loadRichText`);
+ * never import it statically.
  */
 export const richTextExtensions: Extensions = [
 	StarterKit.configure({
