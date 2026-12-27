@@ -521,7 +521,8 @@
 			"retranslateMessage": "Ogni testo tradotto in questa lingua viene sostituito da una nuova traduzione DeepL.",
 			"done": "{n} campo tradotto da DeepL, da verificare | {n} campi tradotti da DeepL, da verificare",
 			"nothing": "Niente da tradurre",
-			"failed": "Traduzione non riuscita"
+			"failed": "Traduzione non riuscita",
+			"tooLong": "{n} testo non è stato tradotto: un paragrafo supera i {max} caratteri, dividilo | {n} testi non sono stati tradotti: un paragrafo supera i {max} caratteri, dividilo"
 		},
 		"post": {
 			"addHero": "Aggiungi un’immagine principale",

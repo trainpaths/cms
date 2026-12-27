@@ -9,7 +9,8 @@ import { DEFAULT_LANGUAGE } from '../../../i18n/languages'
 import { blockFieldState, pageFieldState, textFields, type PageText } from '../core/translatable'
 import type { RichTextNode } from '../core/types'
 
-// limits of one POST /api/translate (TranslateController: 500 texts, 512 KB body)
+// limits of one POST /api/translate (TranslateController: 500 texts, 20,000 characters each, 512 KB body)
+export const MAX_TEXT_LENGTH = 20_000
 const MAX_TEXTS = 500
 const MAX_BYTES = 400_000
 
@@ -32,24 +33,44 @@ export function translateRequests(texts: string[]): string[][] {
 	return requests
 }
 
-async function translateTexts(target: string, texts: string[], format: 'text' | 'html'): Promise<string[]> {
+interface Translated<T> {
+	/** In order; undefined = not translated */
+	results: (T | undefined)[]
+	/** Texts the API would refuse, never sent */
+	tooLong: number
+	/** Why the rest is missing: results from before it are kept (they are paid for) */
+	error?: unknown
+}
+
+/** Each entry = the parts of one text: translated as a whole or not at all. */
+async function translateParts(target: string, texts: string[][], format: 'text' | 'html'): Promise<Translated<string[]>> {
+	const fits = texts.map((parts) => parts.every((part) => part.length <= MAX_TEXT_LENGTH))
 	const translated: string[] = []
-	// one after the other: the API already sends each to DeepL in parallel batches
-	for (const request of translateRequests(texts))
-		translated.push(
-			...(await postApiTranslate({ body: { target, texts: request, ...(format === 'html' && { format }) } })).data.texts,
-		)
-	return translated
+	let error: unknown
+	try {
+		// one after the other: the API already sends each to DeepL in parallel batches
+		for (const request of translateRequests(texts.filter((_, i) => fits[i]).flat()))
+			translated.push(
+				...(await postApiTranslate({ body: { target, texts: request, ...(format === 'html' && { format }) } })).data.texts,
+			)
+	} catch (err: unknown) {
+		error = err
+	}
+	let next = 0
+	const results = texts.map((parts, i) => {
+		if (!fits[i]) return undefined
+		const own = translated.slice(next, (next += parts.length))
+		return own.length === parts.length ? own : undefined
+	})
+	return { results, tooLong: fits.filter((ok) => !ok).length, error }
 }
 
 /** Paragraph by paragraph as HTML (bold and links stay on their words), read back through the editor's schema. */
-async function translateDocs(target: string, docs: RichTextNode[]): Promise<(RichTextNode | null)[]> {
-	if (!docs.length) return []
+async function translateDocs(target: string, docs: RichTextNode[]): Promise<Translated<RichTextNode | null>> {
+	if (!docs.length) return { results: [], tooLong: 0 }
 	const { fromHtmlParts, toHtmlParts } = await import('../editor/richText/html')
-	const parts = docs.map(toHtmlParts)
-	const translated = await translateTexts(target, parts.flat(), 'html')
-	let next = 0
-	return docs.map((doc, i) => fromHtmlParts(doc, translated.slice(next, (next += parts[i]!.length))))
+	const translated = await translateParts(target, docs.map(toHtmlParts), 'html')
+	return { ...translated, results: translated.results.map((parts, i) => parts && fromHtmlParts(docs[i]!, parts)) }
 }
 
 // one request at a time across the editor (header hint + Page tab)
@@ -95,17 +116,29 @@ export function useMachineTranslation() {
 			const plain = fields.filter((f) => !f.doc)
 			const rich = fields.filter((f) => f.doc)
 			const [texts, docs] = await Promise.all([
-				translateTexts(code, plain.map((f) => f.source), 'text'),
+				translateParts(code, plain.map((f) => [f.source]), 'text'),
 				translateDocs(code, rich.map((f) => f.doc!)),
 			])
 			// the owner may have switched language or page meanwhile: apply only to the one it was asked for
 			if (store.editLang !== code || store.pageId !== pageId) return
 			const entries = [
-				...plain.map((field, i) => ({ blockId: field.blockId, key: field.key, text: texts[i] ?? '' })),
-				...rich.flatMap(({ blockId, key }, i) => (docs[i] ? [{ blockId, key, text: docs[i] }] : [])),
+				...plain.flatMap(({ blockId, key }, i) => {
+					const text = texts.results[i]?.[0]
+					return text ? [{ blockId, key, text }] : []
+				}),
+				...rich.flatMap(({ blockId, key }, i) => {
+					const text = docs.results[i]
+					return text ? [{ blockId, key, text }] : []
+				}),
 			].filter((entry) => !missingOnly || stillMissing(code, entry.blockId, entry.key))
-			store.applyTranslations(code, entries)
-			toast({ message: t('editor.deepl.done', entries.length), type: 'success' })
+			const failure = texts.error ?? docs.error
+			const tooLong = texts.tooLong + docs.tooLong
+			if (entries.length) store.applyTranslations(code, entries)
+			if (entries.length || (!failure && !tooLong))
+				toast({ message: t('editor.deepl.done', entries.length), type: 'success' })
+			if (failure) store.errorMessage = errorMessage(failure, t('editor.deepl.failed'))
+			else if (tooLong)
+				store.errorMessage = t('editor.deepl.tooLong', { n: tooLong, max: MAX_TEXT_LENGTH }, tooLong)
 		} catch (err: unknown) {
 			store.errorMessage = errorMessage(err, t('editor.deepl.failed'))
 		} finally {

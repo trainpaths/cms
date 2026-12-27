@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { translateRequests, useMachineTranslation } from './useMachineTranslation'
+import { MAX_TEXT_LENGTH, translateRequests, useMachineTranslation } from './useMachineTranslation'
 import { useEditorStore } from '../../../stores/editor'
 import { useInstanceStore } from '../../../stores/instance'
 import { registerAllBlocks } from '../core/blockTypes'
@@ -119,6 +119,37 @@ describe('useMachineTranslation', () => {
 		expect(store.findBlockById('c')!.translations!.de!.text).toEqual(doc('<THREE>'))
 		store.undo() // all of it is one step
 		for (const id of ['a', 'b', 'c']) expect(store.findBlockById(id)!.translations).toBeUndefined()
+	})
+
+	it('skips a text with a too long paragraph, says so, translates the rest', async () => {
+		const store = load()
+		store.updateBlockAttributes('a', { text: doc('Short', 'x'.repeat(MAX_TEXT_LENGTH)) }) // + `<>` of the mock
+		store.updateBlockAttributes('b', { text: doc('Two') })
+		vi.mocked(postApiTranslate).mockImplementation((async ({ body }: { body: { texts: string[] } }) => ({
+			data: { texts: body.texts.map((text) => text.toUpperCase()) },
+		})) as never)
+		await useMachineTranslation().translateMissing()
+		expect(vi.mocked(postApiTranslate).mock.calls.map(([options]) => options!.body!.texts)).toEqual([['About'], ['<Two>']])
+		expect(store.findBlockById('a')!.translations).toBeUndefined()
+		expect(store.findBlockById('b')!.translations!.de!.text).toEqual(doc('<TWO>'))
+		expect(store.errorMessage).toBe('editor.deepl.tooLong')
+	})
+
+	it('a failed request keeps what the ones before it returned, whole texts only', async () => {
+		const store = load()
+		const words = Array.from({ length: 499 }, (_, i) => `w${i}`)
+		store.updateBlockAttributes('a', { text: doc(...words) })
+		store.updateBlockAttributes('b', { text: doc('Two', 'Three') }) // half of it in the second request
+		vi.mocked(postApiTranslate).mockImplementation((async ({ body }: { body: { texts: string[] } }) => {
+			if (body.texts.includes('<Three>')) throw new Error('quota')
+			return { data: { texts: body.texts } }
+		}) as never)
+		await useMachineTranslation().translateMissing()
+		expect(store.pageTranslations.de!.title).toBe('About')
+		expect(store.findBlockById('a')!.translations!.de!.text).toEqual(doc(...words.map((word) => `<${word}>`)))
+		expect(store.findBlockById('b')!.translations).toBeUndefined()
+		expect(store.errorMessage).toBeTruthy()
+		expect(toast).toHaveBeenCalledOnce()
 	})
 
 	it('splits what the API would refuse: 500 texts, 512 KB', () => {

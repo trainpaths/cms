@@ -504,9 +504,9 @@ remaining phases (one PR each): `claude-context/localization/` (README first).
 - **Machine translation** (Phase 4, optional): with `DEEPL_API_KEY` set, the editor offers "Translate missing fields"
   (and "Re-translate all", behind a confirm) for the edited language: `core/translatable.ts` `textFields` collects the
   default-language text of every untranslated or outdated translatable field (+ title/meta), one `POST /api/translate` (staff,
-  ≤500 texts, ≤10 000 chars each, source = default language), results land in the working copy as one change and one
+  ≤500 texts, ≤20 000 chars each (ours, so one always fits a DeepL request; the editor skips a longer paragraph's text and says so, and keeps what came back when a request fails), source = default language), results land in the working copy as one change and one
   undo step (`applyTranslations`). Nothing is saved or published by itself: the owner reviews, saves, publishes.
-  `ITranslator` seam → `DeepLTranslator` (free keys `:fx` → api-free.deepl.com; batches of ≤ 50 texts and ≤ 100 KB, 3 in parallel; `EN-US`/`EN-GB`,
+  `ITranslator` seam → `DeepLTranslator` (free keys `:fx` → api-free.deepl.com; batches of ≤ 50 texts and ≤ 120 KB as escaped JSON, 3 in parallel; `EN-US`/`EN-GB`,
   `PT-PT`/`PT-BR` targets; no Swiss German at DeepL → `ß` replaced by `ss` for `de-CH`; empty texts never sent).
   **Privacy**: page text leaves the server to DeepL. The Pro API doesn't keep texts; the free API may use them to
   improve its models. Site owners must know before a key is set. Cost = characters translated (only missing fields by

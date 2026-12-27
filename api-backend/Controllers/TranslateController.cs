@@ -22,7 +22,8 @@ public class TranslateController(ITranslator translator, IOptions<TranslationOpt
 {
 	public const long MaxBodyBytes = 512 * 1024;
 	public const int MaxTexts = 500;
-	public const int MaxTextLength = 10_000;
+	/// <summary>Always fits one DeepL request (<see cref="DeepLTranslator.BatchBytes"/>): 6 bytes per character at most, as JSON.</summary>
+	public const int MaxTextLength = 20_000;
 
 	[HttpPost]
 	[RequestSizeLimit(MaxBodyBytes)]
