@@ -158,8 +158,7 @@ test('the text is translated per language, by DeepL with its formats', async ({ 
 			json: { texts: texts.map((t) => t.replace(/<[^>]*>|[^<]+/g, (m) => (m.startsWith('<') ? m : m.toUpperCase()))) },
 		})
 	})
-	await page.reload()
-	await createTextPage(page)
+	await createTextPage(page) // full page load: reads the stubbed config
 	await text(page).click()
 	await page.keyboard.type('Tom & ')
 	await page.keyboard.press('Control+b')
