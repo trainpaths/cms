@@ -1,5 +1,5 @@
 import type { BlockInstance, MediaRef, RichTextNode } from '../lib/web-editor'
-import { firstParagraph } from '../lib/web-editor/core/richText'
+import { firstParagraph, toRichText } from '../lib/web-editor/core/richText'
 import { firmName } from '../lib/siteConfig'
 import { shareImage } from '../lib/images'
 import { documentTitle, mainHeading, screenTitle } from '../lib/titles'
@@ -34,7 +34,7 @@ function* walk(blocks: BlockInstance[]): Generator<BlockInstance> {
 
 function* paragraphs(blocks: BlockInstance[], richText: RichTextNode | null | undefined): Generator<string> {
 	yield firstParagraph(richText)
-	for (const block of walk(blocks)) if (block.name === 'paragraph') yield String(block.attributes.text ?? '')
+	for (const block of walk(blocks)) if (block.name === 'paragraph') yield firstParagraph(toRichText(block.attributes.text))
 }
 
 /** First paragraph text (a post's rich text, then its blocks), whitespace collapsed, cut at a word boundary. */

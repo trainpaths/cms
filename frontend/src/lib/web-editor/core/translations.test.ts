@@ -9,7 +9,8 @@ import {
 	translationCounts,
 } from './translatable'
 import { registerAllBlocks } from './blockTypes'
-import type { BlockInstance } from './types'
+import type { BlockInstance, RichTextNode } from './types'
+import { richTextSource } from './richText'
 import { useEditorStore } from '../../../stores/editor'
 import { putApiPagesById } from '../../../api/sdk.gen'
 import { useBlockAttribute, useBlockText } from '../composables/useBlockAttribute'
@@ -148,6 +149,63 @@ describe('translationCounts / pruneTranslations', () => {
 		])[0]!
 		expect(withSources.translationSources).toEqual({ de: { text: 'aaaaaaaa' } }) // none without a translation
 		expect(blocks[0]!.translations!.de).toHaveProperty('level') // input untouched
+	})
+})
+
+describe('rich text in blocks', () => {
+	const doc = (text: string): RichTextNode => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+	const text = (patch: Partial<BlockInstance>): BlockInstance => ({ id: 't', name: 'paragraph', attributes: {}, innerBlocks: [], ...patch })
+	const page = { title: '', metaTitle: '', metaDescription: '' }
+
+	it('localizeBlocks mixes strings and documents, other objects are ignored', () => {
+		const block = text({
+			attributes: { text: doc('Hello') },
+			translations: { de: { text: 'Hallo' }, fr: { text: '' }, it: { text: { a: 1 } } },
+		})
+		const localized = (code: string) => localizeBlocks([block], code, 'en')[0]!.attributes.text
+		expect(localized('de')).toBe('Hallo')
+		expect(localized('fr')).toEqual(doc('Hello'))
+		expect(localized('it')).toEqual(doc('Hello'))
+		const old = text({ attributes: { text: 'Hello' }, translations: { de: { text: doc('Hallo') } } })
+		expect(localizeBlocks([old], 'de', 'en')[0]!.attributes.text).toEqual(doc('Hallo'))
+	})
+
+	it('a document counts as one text; its hash follows the document, key order aside', () => {
+		const block = text({ attributes: { text: doc('Hello') }, translations: { de: { text: 'Hallo' } } })
+		expect(textFields([block], page, {}, 'fr')).toEqual([
+			{ blockId: 't', key: 'text', source: richTextSource(doc('Hello')), doc: doc('Hello') },
+		])
+		block.translationSources = { de: { text: sourceHash(richTextSource(doc('Hello'))) } }
+		expect(blockFieldState(block, 'text', 'de')).toBe('ok')
+		block.attributes.text = { content: doc('Hello').content, type: 'doc' }
+		expect(blockFieldState(block, 'text', 'de')).toBe('ok')
+		block.attributes.text = doc('Bye')
+		expect(blockFieldState(block, 'text', 'de')).toBe('outdated')
+	})
+
+	it('the store records and groups documents', () => {
+		setActivePinia(createPinia())
+		const store = useEditorStore()
+		store.pageId = 'p1'
+		store.setBlocks([text({ attributes: { text: 'Hello' } })])
+		store.updateBlockAttributes('t', { blockWidth: 'wide' }) // history baseline
+		for (const word of ['a', 'ab', 'abc']) store.updateBlockAttributes('t', { text: doc(word) }, 't:1')
+		store.updateBlockAttributes('t', { text: doc('later') }, 't:2')
+		store.updateBlockTranslation('t', 'de', { text: doc('H') }, 't:de')
+		store.updateBlockTranslation('t', 'de', { text: doc('Ha') }, 't:de')
+		expect(store.findBlockById('t')!.translationSources!.de!.text).toBe(sourceHash(richTextSource(doc('later'))))
+
+		store.undo()
+		expect(store.findBlockById('t')!.translations).toBeUndefined()
+		store.undo()
+		expect(store.findBlockById('t')!.attributes.text).toEqual(doc('abc'))
+		// typing on after an undo is a new step, not an edit of the old one
+		store.updateBlockAttributes('t', { text: doc('abcd') }, 't:1')
+		expect(store.canRedo).toBe(false)
+		store.undo()
+		expect(store.findBlockById('t')!.attributes.text).toEqual(doc('abc'))
+		store.undo()
+		expect(store.findBlockById('t')!.attributes.text).toBe('Hello')
 	})
 })
 

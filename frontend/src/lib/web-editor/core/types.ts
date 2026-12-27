@@ -1,7 +1,9 @@
 import type { Component } from 'vue'
+import type { RichTextNode } from '../../../api/types.gen'
 
 export interface AttributeDefinition {
-	type: 'string' | 'number' | 'boolean'
+	/** `richText`: a document (`RichTextNode`), '' = no text, or a plain string: read it with `toRichText`. */
+	type: 'string' | 'number' | 'boolean' | 'richText'
 	default: string | number | boolean
 	/**
 	 * Text that differs per language (a value per language in `BlockInstance.translations`, the default language's in
@@ -10,7 +12,7 @@ export interface AttributeDefinition {
 	translatable?: boolean
 }
 
-export type TranslationValue = string | number | boolean
+export type AttributeValue = string | number | boolean | RichTextNode
 
 export interface BlockSupports {
 	width?: boolean

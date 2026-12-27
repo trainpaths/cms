@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { cleanRichText, firstParagraph, isRichTextLink, richTextSource, toRichTextLink } from './richText'
+import {
+	cleanBlocks,
+	cleanRichText,
+	firstParagraph,
+	isRichTextLink,
+	richTextSource,
+	textOf,
+	textSource,
+	toRichText,
+	toRichTextLink,
+} from './richText'
 import type { RichTextNode } from './types'
 
 const p = (...content: RichTextNode[]): RichTextNode => ({ type: 'paragraph', content })
@@ -36,6 +46,47 @@ describe('cleanRichText', () => {
 		expect(cleanRichText({ type: 'doc', content: [{ type: 'horizontalRule' }] })).not.toBeNull()
 		expect(richTextSource({ type: 'doc', content: [p()] })).toBe('')
 	})
+})
+
+describe('toRichText', () => {
+	it('converts a plain string: blank line = paragraph, line break = hardBreak', () => {
+		expect(toRichText('One\r\ntwo\n \n\nThree\n')).toEqual({
+			type: 'doc',
+			content: [p(t('One'), { type: 'hardBreak' }, t('two')), p(t('Three'))],
+		})
+		expect(toRichText('Hi', 'left')).toEqual({ type: 'doc', content: [p(t('Hi'))] })
+	})
+
+	it('the old alignment counts for strings, a document has its own', () => {
+		const centered = { type: 'doc', content: [{ ...p(t('Hi')), attrs: { textAlign: 'center' } }] }
+		expect(toRichText('Hi', 'center')).toEqual(centered)
+		expect(toRichText(centered, 'right')).toEqual(centered)
+	})
+
+	it.each([undefined, null, '', ' \n\n ', 3, { type: 'paragraph' }, { type: 'doc' }])('no text: %j', (value) =>
+		expect(toRichText(value)).toBeNull(),
+	)
+})
+
+it('textOf / textSource read strings and documents', () => {
+	const doc: RichTextNode = { type: 'doc', content: [p(t('One'), { type: 'hardBreak' }, t('two')), p(t('three'))] }
+	expect(textOf(doc)).toBe('One two three')
+	expect(textOf(' One\n\ntwo ')).toBe('One two')
+	// a string's source is the string: hashes recorded before the documents stay valid
+	expect(textSource('One\n\ntwo')).toBe('One\n\ntwo')
+	expect(textSource(doc)).toBe(richTextSource(doc))
+	expect(textSource(undefined)).toBe('')
+})
+
+it('cleanBlocks puts documents in the editor\'s key order, attributes and translations at every depth', () => {
+	// as jsonb returns it: shorter keys first
+	const stored = { type: 'doc', content: [{ type: 'paragraph', content: [{ text: 'x', type: 'text', marks: [{ type: 'bold' }] }] }] }
+	const block = { id: 'a', name: 'paragraph', attributes: { text: stored, n: 1 }, translations: { de: { text: stored } }, innerBlocks: [] }
+	const [outer] = cleanBlocks([{ id: 'b', name: 'card', attributes: { title: 'T' }, innerBlocks: [block] }])
+	const clean = JSON.stringify(cleanRichText(stored as RichTextNode))
+	expect(outer!.attributes).toEqual({ title: 'T' })
+	expect(JSON.stringify(outer!.innerBlocks[0]!.attributes)).toBe(`{"text":${clean},"n":1}`)
+	expect(JSON.stringify(outer!.innerBlocks[0]!.translations)).toBe(`{"de":{"text":${clean}}}`)
 })
 
 it('firstParagraph skips headings and empty paragraphs', () => {
