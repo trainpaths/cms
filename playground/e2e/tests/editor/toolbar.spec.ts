@@ -42,6 +42,31 @@ test.beforeEach(async ({ staffPage: page }) => {
 	await expect(toolbar(page)).toBeVisible()
 })
 
+test("icon, the block's own controls, then the common buttons at the far right", async ({ staffPage: page }) => {
+	const bar = toolbar(page)
+	// the block's name is only the icon's tooltip
+	await expect(bar.getByTitle('Text', { exact: true })).toHaveText('')
+
+	const inOrder = [
+		bar.getByTestId('block-drag-handle'),
+		bar.getByTitle('Text', { exact: true }),
+		bar.getByTestId('rich-text-align'),
+		bar.getByTestId('rich-text-style'),
+		bar.getByTestId('rich-text-divider'),
+		...['Move up', 'Move down', 'Duplicate', 'Remove'].map((title) => bar.getByTitle(title, { exact: true })),
+	]
+	const lefts = await Promise.all(inOrder.map(async (item) => (await edges(item)).left))
+	expect(lefts).toEqual([...lefts].sort((a, b) => a - b))
+
+	// link row: below, the common buttons stay in the first
+	await bar.getByTestId('rich-text-link').click()
+	await expect(async () => {
+		const [remove, input] = [await edges(inOrder.at(-1)!), await edges(bar.getByTestId('rich-text-link-input'))]
+		expect(input.top).toBeGreaterThanOrEqual(remove.bottom)
+		expect((await edges(bar)).right - remove.right).toBeLessThan(12)
+	}).toPass()
+})
+
 test('toolbar ends at 70% of a wide block', async ({ staffPage: page }) => {
 	await expect.poll(() => rightEdgeShare(page)).toBeCloseTo(0.7, 2)
 	await expectInCanvas(page, toolbar(page))
@@ -85,14 +110,25 @@ for (const [name, width, height] of [
 			await button.click()
 			const menu = page.getByTestId(id).getByRole('listbox')
 			await expectInCanvas(page, menu)
-			// no room on the right: aligned to the button's right edge
-			if (name === 'phone' && id === 'rich-text-align')
-				expect((await edges(menu)).right).toBeCloseTo((await edges(button)).right, 0)
 			await button.click()
 			await expect(menu).toHaveCount(0)
 		}
 	})
 }
+
+test('a toolbar menu without room on the right ends at its button', async ({ staffPage: page }) => {
+	await page.setViewportSize({ width: 340, height: 700 })
+	await expect(page.getByTestId('sidebar-close-right')).toHaveCount(0)
+	await page.getByTestId('sidebar-close-left').click()
+	const align = page.getByTestId('rich-text-align')
+	// to the end of its row
+	await align.evaluate((el) => Object.assign(el.style, { order: '1', marginLeft: 'auto' }))
+	const button = align.getByRole('button').first()
+	await button.click()
+	const menu = align.getByRole('listbox')
+	expect((await edges(menu)).right).toBeCloseTo((await edges(button)).right, 0)
+	await expectInCanvas(page, menu)
+})
 
 test('a toolbar menu opens upwards at the bottom of the canvas', async ({ staffPage: page }) => {
 	await blocks(page)

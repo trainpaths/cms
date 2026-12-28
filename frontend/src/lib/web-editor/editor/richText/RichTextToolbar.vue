@@ -9,7 +9,7 @@ import AlignIcon from './AlignIcon.vue'
 import { alignOptions, type Align } from './align'
 
 /**
- * Formatting of one `RichTextField`: text style, bold / italic / underline, link, alignment, divider. Two rows (buttons,
+ * Formatting of one `RichTextField`: alignment, text style, bold / italic / underline, link, divider. Two rows (buttons,
  * link target) for a dark, wrapping flex parent: `RichTextEditor` or the block toolbar.
  */
 const props = defineProps<{ editor: Editor }>()
@@ -123,15 +123,28 @@ function removeLink() {
 </script>
 
 <template>
-	<!-- mousedown.prevent: the text keeps focus and selection -->
+	<!-- mousedown.prevent: the text keeps focus and selection.
+		phone: own row below the block toolbar's icon and buttons, else three rows -->
 	<div
-		class="flex flex-wrap items-center gap-2"
+		class="flex flex-wrap items-center gap-2 max-[480px]:order-1 max-[480px]:w-full"
 		role="toolbar"
 		:aria-label="$t('editor.richText.toolbar')"
 		data-own-keys
 		data-testid="rich-text-toolbar"
 		@mousedown.prevent
 	>
+		<ToolbarDropdown
+			:model-value="active.align"
+			:options="aligns"
+			:title="$t('editor.align.title')"
+			show-labels
+			data-testid="rich-text-align"
+			@update:model-value="setAlign"
+		>
+			<template #default="{ value }">
+				<AlignIcon :align="value" />
+			</template>
+		</ToolbarDropdown>
 		<ToolbarDropdown
 			:model-value="active.style"
 			:options="styles"
@@ -170,18 +183,6 @@ function removeLink() {
 		>
 			<LinkIcon class="size-16" />
 		</button>
-		<ToolbarDropdown
-			:model-value="active.align"
-			:options="aligns"
-			:title="$t('editor.align.title')"
-			show-labels
-			data-testid="rich-text-align"
-			@update:model-value="setAlign"
-		>
-			<template #default="{ value }">
-				<AlignIcon :align="value" />
-			</template>
-		</ToolbarDropdown>
 		<button
 			type="button"
 			class="rich-text-btn"
@@ -193,9 +194,10 @@ function removeLink() {
 			<span class="block w-16 border-t-2 border-current"></span>
 		</button>
 	</div>
+	<!-- order-last: own row below the block toolbar's buttons, which follow in the DOM -->
 	<form
 		v-if="linkOpen"
-		class="mt-6 flex w-full flex-wrap items-center gap-6"
+		class="order-last mt-6 flex w-full flex-wrap items-center gap-6"
 		data-own-keys
 		@submit.prevent="applyLink"
 		@keydown.esc.stop="toggleLink"
