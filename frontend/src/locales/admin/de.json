@@ -194,7 +194,19 @@
 			"titlePlaceholder": "Titel des Beitrags…",
 			"empty": "Noch keine Beiträge.",
 			"emptyHint": "Schreiben Sie den ersten Beitrag: Titelbild, Text und Tags.",
-			"noMatch": "Keine passenden Beiträge."
+			"noMatch": "Keine passenden Beiträge.",
+			"newExternal": "+ Externer Beitrag",
+			"external": "Extern",
+			"externalTitle": "Neuer externer Beitrag",
+			"externalHint": "Eine Karte in den Beitragslisten, die auf eine andere Website führt. Sie hat keine eigene Seite.",
+			"link": "Link",
+			"linkRule": "Bitte die ganze Adresse eingeben, mit https://",
+			"title": "Titel",
+			"titleRequired": "Ein Titel ist nötig.",
+			"description": "Beschreibung",
+			"image": "Bild",
+			"openLink": "Link öffnen",
+			"shown": "In den Beitragslisten sichtbar"
 		},
 		"pageExport": {
 			"invalidJson": "Die Datei ist kein gültiges JSON.",

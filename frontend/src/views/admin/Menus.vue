@@ -49,7 +49,7 @@ const showNewMenu = ref(false)
 const newHandlePreview = computed(() => normalizeHandle(newHandle.value))
 const editor = ref<HTMLElement | null>(null)
 
-const published = computed(() => pages.items.filter((p) => p.status === 'published'))
+const published = computed(() => pages.items.filter((p) => p.status === 'published' && !p.externalUrl))
 const { search, tag, sort, filtered } = usePageFilter(published)
 
 const snapshot = () => JSON.stringify(items.value)

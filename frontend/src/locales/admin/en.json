@@ -194,7 +194,19 @@
 			"titlePlaceholder": "Post title...",
 			"empty": "No posts yet.",
 			"emptyHint": "Write the first post: a hero image, text and tags.",
-			"noMatch": "No posts match."
+			"noMatch": "No posts match.",
+			"newExternal": "+ External Post",
+			"external": "External",
+			"externalTitle": "New external post",
+			"externalHint": "A card in the post lists that leads to another website. It has no page of its own.",
+			"link": "Link",
+			"linkRule": "Enter the whole address, starting with https://",
+			"title": "Title",
+			"titleRequired": "A title is required.",
+			"description": "Description",
+			"image": "Image",
+			"openLink": "Open link",
+			"shown": "Shown in the post lists"
 		},
 		"pageExport": {
 			"invalidJson": "The file is not valid JSON.",

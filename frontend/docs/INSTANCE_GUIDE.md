@@ -215,9 +215,14 @@ filter by.
   (stable). A post with a `template` in the config renders with the template instead.
 - **Text**: the Text block (`RichTextView`; "Heading 1-3" are `h2`-`h4`). Its look: class `rich-text` (`@layer components`, so
   rules in the site's `style.css` win).
+- **External posts** ("+ External Post"): a card that leads to another website. No page, no editor, no footer: image, link, title,
+  description, published and tags are edited in a modal in the posts list. They are in the same post lists with
+  `externalUrl` set, and `/{slug}` answers 404: **a list of your own must link to `post.externalUrl` when there is one**
+  (new tab: `target="_blank" rel="noopener"`). The built-in `posts` block and the new-post email do. The modal edits the default
+  language's title and description.
 - Post lists: every published post reaches the public app with the page state (`posts`, newest first: `title`,
   `slug`, `hero` (a `MediaRef` for `<MediaImage>`, or null), `description` (meta description, else the first paragraph of its text, 200 characters at most), `tags`,
-  `publishedAt`), so lists are server-rendered without a request. Read them reactively with
+  `publishedAt`, `externalUrl` (external posts, else null)), so lists are server-rendered without a request. Read them reactively with
   `usePublicPostsStore().posts`, select with `filterPosts(posts, { tags, limit })` (tags: any of, normalized;
   `parseTags('news, events')` for a text setting), dates with `postDate(publishedAt, tag)` (UTC: server and browser
   agree). The HTML carries them only when something on the page read `posts` while it was rendered; read later (a search

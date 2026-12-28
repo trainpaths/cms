@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { BlockInstance } from '../../core/types'
+import type { BlockInstance, PublicPostSummary } from '../../core/types'
+import { safeHref } from '../../core/links'
 import { usePublicPostsStore } from '../../../../stores/posts'
 import { filterPosts, parseTags, postDate } from '../../../posts'
 import { DEFAULT_LANGUAGE, useLanguageSwitch } from '../../../../i18n'
@@ -24,6 +25,10 @@ const languageSwitch = useLanguageSwitch()
 // two columns from @md on, three from @3xl (768px)
 const { contentWidth } = usePageImages()
 const sizes = columnSizes(contentWidth, contentWidth && contentWidth > 768 ? 1 / 3 : 1 / 2, 496)
+const linkOf = (post: PublicPostSummary) =>
+	post.externalUrl
+		? { href: safeHref(post.externalUrl), target: '_blank', rel: 'noopener' }
+		: { to: { name: 'public-page', params: { slug: post.slug } } }
 const tag = computed(() => languageSwitch?.current.value.tag ?? DEFAULT_LANGUAGE.tag)
 </script>
 
@@ -34,10 +39,10 @@ const tag = computed(() => languageSwitch?.current.value.tag ?? DEFAULT_LANGUAGE
 		data-testid="posts"
 	>
 		<component
-			:is="linked ? 'RouterLink' : 'div'"
+			:is="!linked ? 'div' : post.externalUrl ? 'a' : 'RouterLink'"
 			v-for="post in posts"
 			:key="post.slug"
-			v-bind="linked ? { to: { name: 'public-page', params: { slug: post.slug } } } : {}"
+			v-bind="linked ? linkOf(post) : {}"
 			class="flex flex-col overflow-hidden rounded-lg bg-white text-inherit no-underline shadow-xs hover:shadow-md"
 			data-testid="posts-card"
 		>
@@ -53,7 +58,14 @@ const tag = computed(() => languageSwitch?.current.value.tag ?? DEFAULT_LANGUAGE
 					class="text-xs text-gray-500"
 					>{{ postDate(post.publishedAt, tag) }}</span
 				>
-				<h3 class="m-0 text-lg font-semibold text-gray-900">{{ post.title }}</h3>
+				<h3 class="m-0 text-lg font-semibold text-gray-900">
+					{{ post.title }}
+					<span
+						v-if="post.externalUrl"
+						aria-hidden="true"
+						>↗</span
+					>
+				</h3>
 				<p
 					v-if="post.description"
 					class="m-0 line-clamp-3 text-sm text-gray-600"

@@ -441,7 +441,8 @@ export const useEditorStore = defineStore('editor', () => {
 		savedTranslations = JSON.stringify(page.translations)
 		editLang.value = DEFAULT_LANGUAGE.code
 		pageLocked.value = page.locked
-		pageEditable.value = page.editable
+		// an external post has no content: its settings are in the posts list
+		pageEditable.value = page.editable && !page.externalUrl
 		pageTags.value = page.tags
 		pageKind.value = page.kind ?? 'page'
 		pageTemplate.value = page.template || null

@@ -194,7 +194,19 @@
 			"titlePlaceholder": "Titre de l’article…",
 			"empty": "Aucun article pour l’instant.",
 			"emptyHint": "Écrivez le premier article : image principale, texte et tags.",
-			"noMatch": "Aucun article ne correspond."
+			"noMatch": "Aucun article ne correspond.",
+			"newExternal": "+ Article externe",
+			"external": "Externe",
+			"externalTitle": "Nouvel article externe",
+			"externalHint": "Une carte dans les listes d'articles qui mène à un autre site web. Elle n'a pas de page propre.",
+			"link": "Lien",
+			"linkRule": "Saisissez l'adresse complète, avec https://",
+			"title": "Titre",
+			"titleRequired": "Un titre est requis.",
+			"description": "Description",
+			"image": "Image",
+			"openLink": "Ouvrir le lien",
+			"shown": "Visible dans les listes d'articles"
 		},
 		"pageExport": {
 			"invalidJson": "Le fichier n’est pas un JSON valide.",

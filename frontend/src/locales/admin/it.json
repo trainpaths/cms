@@ -194,7 +194,19 @@
 			"titlePlaceholder": "Titolo dell’articolo…",
 			"empty": "Ancora nessun articolo.",
 			"emptyHint": "Scrivi il primo articolo: immagine principale, testo e tag.",
-			"noMatch": "Nessun articolo corrisponde."
+			"noMatch": "Nessun articolo corrisponde.",
+			"newExternal": "+ Articolo esterno",
+			"external": "Esterno",
+			"externalTitle": "Nuovo articolo esterno",
+			"externalHint": "Una scheda negli elenchi degli articoli che porta a un altro sito web. Non ha una pagina propria.",
+			"link": "Link",
+			"linkRule": "Inserisci l'indirizzo completo, con https://",
+			"title": "Titolo",
+			"titleRequired": "Il titolo è obbligatorio.",
+			"description": "Descrizione",
+			"image": "Immagine",
+			"openLink": "Apri il link",
+			"shown": "Visibile negli elenchi degli articoli"
 		},
 		"pageExport": {
 			"invalidJson": "Il file non è un JSON valido.",

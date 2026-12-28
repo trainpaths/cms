@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '../../i18n'
 import { Badge, Button, EmptyState, Icon, Input, Loading, useConfirm, useToast } from '@trainpaths/nb-ui'
@@ -21,6 +21,7 @@ import PageFilters from '../../components/PageFilters.vue'
 import PageEditDialog from '../../components/PageEditDialog.vue'
 import { PageExportError, pageExportFileName, parsePageExport, toPageExport } from '../../lib/pageExport'
 import { saveJson } from '../../lib/download'
+import { linkHost } from '../../lib/externalLink'
 import { textBlock } from '../../lib/textBlock'
 import ActionMenu, { type ActionItem } from '../../components/ActionMenu.vue'
 
@@ -45,6 +46,7 @@ const tagsStore = useTagsStore()
 const ownItems = computed(() => pages.items.filter((p) => p.editable && (p.kind ?? 'page') === props.kind))
 const { search, tag, status, sort, active: filtering, filtered, reset } = usePageFilter(() => ownItems.value)
 const editing = ref<PageSummary | null>(null)
+const addingExternal = ref(false)
 const { confirm } = useConfirm()
 const { toast } = useToast()
 const importInput = ref<HTMLInputElement | null>(null)
@@ -73,8 +75,14 @@ async function handleCreatePage() {
 	}
 }
 
+function openLabel(page: PageSummary): string {
+	if (page.externalUrl) return t('admin.posts.openLink')
+	return t(page.status === 'published' ? 'admin.pages.view' : 'admin.pages.previewDraft')
+}
+
 // drafts have no public URL: open the staff preview instead
 function viewHref(page: PageSummary): string {
+	if (page.externalUrl) return page.externalUrl
 	return page.status === 'published'
 		? router.resolve({ name: 'public-page', params: { slug: page.slug } }).href
 		: router.resolve({ name: 'admin-page-preview', params: { id: page.id } }).href
@@ -97,6 +105,12 @@ async function handleImportFile(event: Event) {
 				: t('admin.pages.imported', { slug: data.page.slug }),
 			type: missing ? 'warning' : 'success',
 		})
+		if (data.page.externalUrl) {
+			pages.add(data.page)
+			tagsStore.refresh()
+			editing.value = pages.items.find((p) => p.id === data.page.id) ?? null
+			return
+		}
 		// leave first: updating the caches re-renders the whole list (slow with thousands of pages)
 		await router.push({ name: 'admin-page-editor', params: { id: data.page.id } })
 		pages.add(data.page)
@@ -200,12 +214,23 @@ async function handleDeletePage(page: PageSummary) {
 		<div>
 			<div class="mb-12 flex items-center justify-between">
 				<h2 class="mb-0 text-lg">{{ label('all') }}</h2>
-				<Button
-					bg="primary"
-					@click="showNewPageInput = true"
-				>
-					{{ label('new') }}
-				</Button>
+				<div class="flex flex-wrap justify-end gap-8">
+					<Button
+						v-if="kind === 'post'"
+						variant="outline"
+						bg="primary"
+						data-testid="external-post-new"
+						@click="addingExternal = true"
+					>
+						{{ $t('admin.posts.newExternal') }}
+					</Button>
+					<Button
+						bg="primary"
+						@click="showNewPageInput = true"
+					>
+						{{ label('new') }}
+					</Button>
+				</div>
 			</div>
 			<div
 				v-if="showNewPageInput"
@@ -310,9 +335,15 @@ async function handleDeletePage(page: PageSummary) {
 				@pointerleave="hoverEnd"
 				@focusin="pages.prefetch(page.id)"
 			>
-				<RouterLink
-					:to="{ name: 'admin-page-editor', params: { id: page.id } }"
-					class="flex-1 p-12 text-left text-inherit no-underline"
+				<component
+					:is="page.externalUrl ? 'button' : RouterLink"
+					v-bind="
+						page.externalUrl
+							? { type: 'button' }
+							: { to: { name: 'admin-page-editor', params: { id: page.id } } }
+					"
+					class="min-w-0 flex-1 cursor-pointer border-none bg-transparent p-12 text-left font-sans text-base text-inherit no-underline"
+					@click="page.externalUrl && (editing = page)"
 				>
 					<span class="text-[15px]">{{ page.title }}</span>
 					<Badge
@@ -323,8 +354,19 @@ async function handleDeletePage(page: PageSummary) {
 					>
 						{{ page.status === 'published' ? $t('admin.status.published') : $t('admin.status.draft') }}
 					</Badge>
+					<Badge
+						v-if="page.externalUrl"
+						size="sm"
+						class="ml-8 align-middle"
+						data-testid="page-row-external"
+					>
+						{{ $t('admin.posts.external') }} ↗
+					</Badge>
 					<span class="mt-2 block text-xs text-gray-400">
-						/{{ page.slug }} &middot; {{ $t('admin.pages.blocks', page.blockCount) }}
+						<template v-if="page.externalUrl">{{ linkHost(page.externalUrl) }}</template>
+						<template v-else>
+							/{{ page.slug }} &middot; {{ $t('admin.pages.blocks', page.blockCount) }}
+						</template>
 						<template v-if="page.updatedAt">
 							&middot; {{ $t('admin.pages.updated', { date: format.date(page.updatedAt) }) }}
 						</template>
@@ -341,7 +383,7 @@ async function handleDeletePage(page: PageSummary) {
 							>{{ name }}</Badge
 						>
 					</span>
-				</RouterLink>
+				</component>
 				<Button
 					as="a"
 					variant="ghost"
@@ -349,8 +391,9 @@ async function handleDeletePage(page: PageSummary) {
 					square
 					:href="viewHref(page)"
 					target="_blank"
-					:title="page.status === 'published' ? $t('admin.pages.view') : $t('admin.pages.previewDraft')"
-					:aria-label="page.status === 'published' ? $t('admin.pages.view') : $t('admin.pages.previewDraft')"
+					rel="noopener"
+					:title="openLabel(page)"
+					:aria-label="openLabel(page)"
 					data-testid="page-view"
 				>
 					<Icon name="eye" />
@@ -364,8 +407,8 @@ async function handleDeletePage(page: PageSummary) {
 		</div>
 	</div>
 	<PageEditDialog
-		v-if="editing"
+		v-if="editing || addingExternal"
 		:page="editing"
-		@close="editing = null"
+		@close="((editing = null), (addingExternal = false))"
 	/>
 </template>
