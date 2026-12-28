@@ -59,6 +59,7 @@ e2e/tests/backups/backups.spec.ts     serial: schedule + back up + download, res
 e2e/tests/users/users.spec.ts         create an admin → forced password change → customer list + block; edit, block, reset, delete; own account locked
 e2e/tests/site/meta.spec.ts           meta title/description + firm name → rendered <head> (clears the firm name again)
 e2e/tests/editor/translations.spec.ts  German paragraph + title in the editor → /de/<slug>, /fr falls back, undo, unpublished changes
+e2e/tests/editor/leaving.spec.ts      Back saves; no title / PUT aborted → unsaved dialog, nothing lost
 e2e/tests/editor/deepl.spec.ts        "Translate missing fields" with /api/public/instance + /api/translate stubbed (page.route), undo
 e2e/tests/editor/rich-text.spec.ts    Text block: every format → public page (no ProseMirror in its scripts), own keys + undo, paste
                                       cleaning, translation + DeepL stub as HTML

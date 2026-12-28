@@ -388,6 +388,7 @@
 			"mobileViewLabel": "Mobile view"
 		},
 		"page": {
+			"titleRequired": "The page needs a title before it can be saved.",
 			"section": "Page",
 			"title": "Title",
 			"slugLocked": "Fixed by the site configuration.",

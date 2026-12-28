@@ -388,6 +388,7 @@
 			"mobileViewLabel": "Mobilansicht"
 		},
 		"page": {
+			"titleRequired": "Die Seite braucht einen Titel, damit sie gespeichert werden kann.",
 			"section": "Seite",
 			"title": "Titel",
 			"slugLocked": "Durch die Website-Konfiguration festgelegt.",

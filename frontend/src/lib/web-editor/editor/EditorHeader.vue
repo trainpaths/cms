@@ -30,13 +30,6 @@ const viewHref = computed(() => {
 })
 
 const { value: title, original: originalTitle, outdated: titleOutdated } = usePageText('title')
-
-// the default title is required; a translation may be empty (= untranslated)
-function handleTitleBlur() {
-	if (store.pageTitle.trim()) {
-		store.savePage()
-	}
-}
 </script>
 
 <template>
@@ -79,7 +72,6 @@ function handleTitleBlur() {
 				:aria-label="$t('editor.page.title')"
 				data-testid="page-title"
 				class="m-0 field-sizing-content min-w-0 truncate border-none bg-transparent text-xl font-semibold text-gray-900 outline-hidden focus:ring-1 focus:ring-primary max-sm:hidden"
-				@blur="handleTitleBlur"
 			/>
 			<EditLanguageSelect />
 		</div>

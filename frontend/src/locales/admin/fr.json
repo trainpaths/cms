@@ -388,6 +388,7 @@
 			"mobileViewLabel": "Vue mobile"
 		},
 		"page": {
+			"titleRequired": "La page a besoin d’un titre pour être enregistrée.",
 			"section": "Page",
 			"title": "Titre",
 			"slugLocked": "Défini par la configuration du site.",

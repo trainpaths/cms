@@ -388,6 +388,7 @@
 			"mobileViewLabel": "Vista mobile"
 		},
 		"page": {
+			"titleRequired": "La pagina ha bisogno di un titolo per essere salvata.",
 			"section": "Pagina",
 			"title": "Titolo",
 			"slugLocked": "Definito dalla configurazione del sito.",

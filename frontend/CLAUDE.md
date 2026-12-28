@@ -286,7 +286,7 @@ their server-rendered `<head>` (`headTags()` in `src/public/head.ts`, falls back
   the server copy only if nothing was edited meanwhile. Vitest `stores/pages.test.ts`.
 - Editor saving (`stores/editor.ts`): every write is `PUT /api/pages/{id}`. Saves write the working copy only (never
   live, ARCHITECTURE.md → Draft vs live); `isDirty` = title/meta/blocks JSON ≠ last saved (`savedContent`), `savePage`
-  skips clean pages; `publish()` / `unpublish()` send `{status}` alone (after a save in flight; `publishing` flag);
+  skips clean pages and resolves to whether all is saved; when it runs: ARCHITECTURE.md → Editor state & saving; `publish()` / `unpublish()` send `{status}` alone (after a save in flight; `publishing` flag);
   `pageHasUnpublishedChanges` from every PUT/GET; `updateSlug` / `updateTags` send `{slug}` / `{tags}`.
 - `src/stores/siteConfig.ts` — `useSiteConfigStore`: public site `config`, `load()` once (single-flight, never throws),
   `refresh()` (refetch, keeps the current value on failure; `data-refresh` pages), `set()` after the admin form saves.
