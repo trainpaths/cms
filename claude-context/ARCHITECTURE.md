@@ -540,7 +540,8 @@ remaining phases (one PR each): `claude-context/localization/` (README first).
 - `PUT /api/pages/{id}` is the only page write besides create/import/duplicate/delete: a partial update of title, slug,
   meta, blocks, `status` and `tags` (omitted fields untouched), validated as a whole before anything changes, one
   transaction. It answers with the slim `PageSummary` (no 2 MB blocks echo); the pages store merges it plus what was
-  sent into its cached detail (`applySaved`). Tags alone don't bump `UpdatedAt` and render nothing.
+  sent into its cached detail (`applySaved`). Tags alone don't bump `UpdatedAt`; they render nothing, except on a published post
+  (post lists show them).
 - The shell (no stored HTML yet) loads page + main menu + site config in one `GET /api/public/state/{slug}`; dev SSR
   uses the same call.
 

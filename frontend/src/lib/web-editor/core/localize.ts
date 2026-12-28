@@ -3,8 +3,9 @@ import type { BlockInstance, PageTextTranslation } from './types'
 
 /**
  * A block tree in language `code`: attributes overlaid with that language's translations (everything but empty
- * strings: other primitives, rich text documents), `translations` removed. The default code just strips them. Mirrors `PageService.Localize` (API),
- * which does the same for the public site; the admin preview uses this one on the working copy.
+ * strings: other primitives, rich text documents), `translations` removed. The default code just strips them. Mirrors
+ * `PublicPageService.Localize` (API), which does the same for the public site; the admin preview uses this one on the
+ * working copy.
  */
 export function localizeBlocks(blocks: BlockInstance[], code: string, defaultCode: string): BlockInstance[] {
 	return blocks.map((block) => {

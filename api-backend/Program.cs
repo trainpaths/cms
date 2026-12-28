@@ -250,7 +250,7 @@ builder.Services.AddSwaggerGen(c =>
 	c.SupportNonNullableReferenceTypes();
 	c.NonNullableReferenceTypesAsRequired();
 	c.UseAllOfToExtendReferenceSchemas();
-	c.SwaggerDoc("v1", new OpenApiInfo { Title = "Website Template API", Version = "v1" });
+	c.SwaggerDoc("v1", new OpenApiInfo { Title = "CMS API", Version = "v1" });
 
 	c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
 	{

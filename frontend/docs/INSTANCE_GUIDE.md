@@ -213,7 +213,7 @@ filter by.
 - **Text**: the Text block (`RichTextView`; "Heading 1-3" are `h2`-`h4`). Its look: class `rich-text` (`@layer components`, so
   rules in the site's `style.css` win).
 - Post lists: every published post reaches the public app with the page state (`posts`, newest first: `title`,
-  `slug`, `hero` (a `MediaRef` for `<MediaImage>`, or null), `description` (meta description, else the first paragraph of its text), `tags`,
+  `slug`, `hero` (a `MediaRef` for `<MediaImage>`, or null), `description` (meta description, else the first paragraph of its text, 200 characters at most), `tags`,
   `publishedAt`), so lists are server-rendered without a request. Read them reactively with
   `usePublicPostsStore().posts`, select with `filterPosts(posts, { tags, limit })` (tags: any of, normalized;
   `parseTags('news, events')` for a text setting), dates with `postDate(publishedAt, tag)` (UTC: server and browser

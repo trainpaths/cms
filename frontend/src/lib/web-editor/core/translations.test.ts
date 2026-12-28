@@ -30,7 +30,7 @@ const tree = (): BlockInstance[] => [
 	},
 ]
 
-describe('localizeBlocks / localizeText (mirror of PageService.Localize)', () => {
+describe('localizeBlocks / localizeText (mirror of PublicPageService.Localize)', () => {
 	it('overlays non-empty translations, falls back, strips translations', () => {
 		const de = localizeBlocks(tree(), 'de', 'en')
 		expect(de[0]!.attributes).toEqual({ text: 'Hallo', level: 3 })
