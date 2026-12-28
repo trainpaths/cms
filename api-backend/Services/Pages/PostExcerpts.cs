@@ -12,6 +12,9 @@ public static class PostExcerpts
 	/// <summary>Key of the default language's text; a language without translated blocks has no entry and shows this one.</summary>
 	private const string Default = "";
 
+	/// <summary>The same as a meta description, which a card shows instead when the post has one.</summary>
+	public const int MaxLength = PageService.MaxMetaDescriptionLength;
+
 	public static Dictionary<string, string> From(List<Block> blocks)
 	{
 		var codes = new HashSet<string>();
@@ -31,9 +34,28 @@ public static class PostExcerpts
 		}
 	}
 
+	/// <summary>
+	/// Text for a post card, cut to <see cref="MaxLength"/> (on reading: covers the ones stored before the limit too).
+	/// </summary>
 	/// <param name="code">null = the default language</param>
 	public static string Of(Dictionary<string, string>? excerpts, string? code) =>
-		excerpts?.GetValueOrDefault(code ?? Default) ?? excerpts?.GetValueOrDefault(Default) ?? "";
+		Shorten(excerpts?.GetValueOrDefault(code ?? Default) ?? excerpts?.GetValueOrDefault(Default) ?? "");
+
+	/// <summary>At most <see cref="MaxLength"/> characters including the "…", cut between words where there is a space.</summary>
+	public static string Shorten(string text)
+	{
+		if (text.Length <= MaxLength)
+			return text;
+		var end = MaxLength - 1;
+		// the last space may be the character right after the cut
+		var space = text.LastIndexOf(' ', end);
+		if (space > 0)
+			end = space;
+		// no half emoji
+		else if (char.IsHighSurrogate(text[end - 1]))
+			end--;
+		return text[..end].TrimEnd() + "…";
+	}
 
 	/// <summary>Posts published before the column existed; call after every migration (start, restored backup).</summary>
 	public static async Task FillMissingAsync(AppDbContext db, CancellationToken ct = default)

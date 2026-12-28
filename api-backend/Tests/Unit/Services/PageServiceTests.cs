@@ -443,6 +443,19 @@ public class PageServiceTests
 	}
 
 	[Fact]
+	public void PostExcerpts_AreCutTo200Characters_BetweenWords()
+	{
+		static string Of(string text) => PostExcerpts.Of(new() { [""] = text }, null);
+
+		Of(new string('a', 200)).Should().Be(new string('a', 200));
+		Of(new string('a', 201)).Should().Be(new string('a', 199) + "…");
+		Of(new string('a', 190) + " bcd efghijkl").Should().Be(new string('a', 190) + " bcd…");
+		Of(new string('a', 199) + " b").Should().Be(new string('a', 199) + "…");
+		// an emoji is two chars: whole or not at all
+		Of(new string('a', 198) + "😀😀").Should().Be(new string('a', 198) + "…");
+	}
+
+	[Fact]
 	public void ValidateBlocks_RejectsInvalidName() =>
 		PageService.ValidateBlocks([Block("Bad Name")]).Should().NotBeNull();
 
