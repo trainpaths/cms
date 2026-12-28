@@ -46,7 +46,7 @@ PagesController        /api/pages            [Authorize(StaffOnly)], rate limit 
                                  blocks echo) | 400 (incl. locked slug, non-editable blocks) | 404 | 409. Content →
                                  working copy only; status published = copy it to the live snapshot (also when already
                                  published) + PublishedAt, draft = unpublish (snapshot kept, PublishedAt null); tags = full
-                                 replace (tags only: UpdatedAt untouched, no render)
+                                 replace (tags only: UpdatedAt untouched, no render unless a published post's)
   POST   /{id}/duplicate       → 201 PageDetail: draft "{title} (copy)", slug UniqueSlugFrom(source slug), blocks/meta/tags
   DELETE /{id}                 → 204 | 400 (locked config page) | 404
   POST/PUT carry [RequestSizeLimit(2 MB)] (global cap is 64 KB)
@@ -117,9 +117,10 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   `Services/Cms/DefaultPages.cs` = the default config's pages: **Home** (`home`, served at `/`), **Privacy Policy**
   (`privacy-policy`), **Legal** (`legal`), the last two `footer`. Block attributes must match the frontend blocks'
   `attributes` (`blocks/*/index.ts`).
-- Render triggers of `PUT` (`PageUpdate(Summary, StatusChanged, LiveChanged, LiveRenamed)`): status changed →
+- Render triggers of `PUT` (`PageUpdate(Summary, StatusChanged, LiveChanged, LiveRenamed, PostsChanged)`): status changed →
   `Page(id)` + `Refresh()`; else live changed (publish changes, slug of a published page) → `Page(id)` (+ `Refresh()` when
-  the live title in any language or the slug changed); saves of the working copy and tags → nothing.
+  the live title in any language or the slug changed); a published post's tags → `Refresh()` (post lists show them); saves of the
+  working copy and other tags → nothing.
 - Import (`PageService.ImportAsync`, page export files of `frontend/src/lib/pageExport.ts`): same validation as create +
   meta + tags (validated before anything is written); slug = the given one (or the title) through `UniqueSlugFromAsync`,
   so taken/reserved/invalid slugs get a free variant instead of 409. Shares `CreateDraftAsync` with `DuplicateAsync`. `missingMediaIds` = `mediaId`s
@@ -625,7 +626,8 @@ Integration/          ApiFactory.cs (WebApplicationFactory + Testcontainers Post
                       with the X-Count-Queries header; public cache invalidation, BlockCount),
                       TranslationsTests (Phase 3 content translations), TranslateTests (fake ITranslator: auth, off,
                       targets, limits, 502),
-                      BackupsTests (auth, settings, names, busy 409, 503 gate, invalid uploads, newer schema refused),
+                      BackupsTests (auth, settings, names, busy 409, 503 gate, invalid uploads, newer schema refused, leftovers,
+                      browser leaving mid-restore),
                       WriteConflictTests (same new tag / slug / handle at the same moment),
                       NewsletterTests (batches run by hand, query budgets, series order, refusals, off = 404),
                       TextBlockMigrationTests (own database, migrated from the schema before),
