@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { Button, Icon, Loading, useConfirm, useToast, useUnsavedChanges } from '@trainpaths/nb-ui'
 import { I18nT, useI18n } from 'vue-i18n'
+import ErrorBanner from '../../components/ErrorBanner.vue'
 import UnsavedDialog from '../../components/UnsavedDialog.vue'
 import { deleteApiMenusById, getApiMenus, postApiMenus, putApiMenusById } from '../../api/sdk.gen'
 import {
@@ -219,21 +220,10 @@ onBeforeRouteLeave(() => unsaved.confirmLeave())
 			</template>
 		</I18nT>
 
-		<div
-			v-if="errorMessage"
-			class="mb-16 flex items-center justify-between gap-12 rounded-md border border-red-200 bg-red-50 px-16 py-8 text-sm text-red-700"
-			role="alert"
-		>
-			<span>{{ errorMessage }}</span>
-			<button
-				type="button"
-				class="cursor-pointer border-none bg-transparent text-red-400 hover:text-red-600"
-				:aria-label="$t('admin.dismiss')"
-				@click="errorMessage = null"
-			>
-				&#10005;
-			</button>
-		</div>
+		<ErrorBanner
+			:message="errorMessage"
+			@dismiss="errorMessage = null"
+		/>
 
 		<p
 			v-if="loadFailed"
