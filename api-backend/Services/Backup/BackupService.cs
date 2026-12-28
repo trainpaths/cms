@@ -108,11 +108,11 @@ public sealed class BackupService(
 	{
 		using var held = backupLock.TryEnter();
 		if (held is null)
-			return ServiceResult<bool>.Fail(ServiceError.Conflict, BusyMessage);
+			return ServiceResult.Conflict(BusyMessage);
 		if (PathOf(name) is not { } path)
-			return ServiceResult<bool>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 		File.Delete(path);
-		return ServiceResult<bool>.Ok(true);
+		return ServiceResult.Ok(true);
 	}
 
 	private static async Task<BackupInfo> InfoAsync(string path, CancellationToken ct)
@@ -137,8 +137,8 @@ public sealed class BackupService(
 	{
 		using var held = backupLock.TryEnter();
 		if (held is null)
-			return ServiceResult<BackupInfo>.Fail(ServiceError.Conflict, BusyMessage);
-		return ServiceResult<BackupInfo>.Ok(await CreateLockedAsync(kind, ct));
+			return ServiceResult.Conflict(BusyMessage);
+		return ServiceResult.Ok(await CreateLockedAsync(kind, ct));
 	}
 
 	/// <summary>
@@ -215,7 +215,7 @@ public sealed class BackupService(
 	{
 		using var held = backupLock.TryEnter();
 		if (held is null)
-			return ServiceResult<BackupInfo>.Fail(ServiceError.Conflict, BusyMessage);
+			return ServiceResult.Conflict(BusyMessage);
 		var work = CreateWorkDir();
 		try
 		{
@@ -228,11 +228,11 @@ public sealed class BackupService(
 			}
 			catch (BackupFailedException e)
 			{
-				return ServiceResult<BackupInfo>.Fail(ServiceError.Invalid, e.Message);
+				return ServiceResult.Invalid(e.Message);
 			}
 			var final = Path.Combine(Dir, NewName(BackupKind.Upload));
 			File.Move(temp, final);
-			return ServiceResult<BackupInfo>.Ok(await InfoAsync(final, ct));
+			return ServiceResult.Ok(await InfoAsync(final, ct));
 		}
 		finally
 		{
@@ -253,9 +253,9 @@ public sealed class BackupService(
 	{
 		using var held = backupLock.TryEnter();
 		if (held is null)
-			return ServiceResult<string>.Fail(ServiceError.Conflict, BusyMessage);
+			return ServiceResult.Conflict(BusyMessage);
 		if (PathOf(name) is not { } path)
-			return ServiceResult<string>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 
 		var work = CreateWorkDir();
 		try
@@ -268,10 +268,10 @@ public sealed class BackupService(
 			}
 			catch (BackupFailedException e)
 			{
-				return ServiceResult<string>.Fail(ServiceError.Invalid, e.Message);
+				return ServiceResult.Invalid(e.Message);
 			}
 			if (manifest.LastMigration is { } migration && !db.Database.GetMigrations().Contains(migration))
-				return ServiceResult<string>.Fail(ServiceError.Invalid,
+				return ServiceResult.Invalid(
 					$"The backup was made by a newer CMS version (database migration {migration} is unknown here). Upgrade first.");
 
 			var schedule = await LoadSettingsAsync(ct);
@@ -319,7 +319,7 @@ public sealed class BackupService(
 			// emails, settings and subscribers are the backup's now
 			newsletter.Changed();
 			logger.LogWarning("Backup {Name} restored.", name);
-			return ServiceResult<string>.Ok(safety.Name);
+			return ServiceResult.Ok(safety.Name);
 		}
 		finally
 		{

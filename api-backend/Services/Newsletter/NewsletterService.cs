@@ -34,12 +34,12 @@ public sealed partial class NewsletterService(
 
 	public async Task<ServiceResult<NewsletterSignupResult>> SignUpAsync(NewsletterSignupRequest req, CancellationToken ct)
 	{
-		var result = ServiceResult<NewsletterSignupResult>.Ok(new NewsletterSignupResult(cms.Newsletter.ConfirmSignup));
+		var result = ServiceResult.Ok(new NewsletterSignupResult(cms.Newsletter.ConfirmSignup));
 		if (!string.IsNullOrWhiteSpace(req.Website))
 			return result;
 		var email = req.Email.Trim().ToLowerInvariant();
 		if (!IsAddress(email))
-			return ServiceResult<NewsletterSignupResult>.Fail(ServiceError.Invalid, "Not an email address.");
+			return ServiceResult.Invalid("Not an email address.");
 		await NewsletterSql.SignUpAsync(db, email, SecureToken.Create().RawToken, cms.Site.Lang.Resolve(req.Lang),
 			!cms.Newsletter.ConfirmSignup, DateTimeOffset.UtcNow, ct);
 		signal.Wake();
@@ -73,7 +73,7 @@ public sealed partial class NewsletterService(
 		CancellationToken ct)
 	{
 		ServiceResult<NewsletterEmailItem> Invalid(string detail) =>
-			ServiceResult<NewsletterEmailItem>.Fail(ServiceError.Invalid, detail);
+			ServiceResult.Invalid(detail);
 
 		var subject = req.Subject.Trim();
 		if (subject.Length is 0 or > NewsletterLimits.MaxSubjectLength || subject.Any(char.IsControl))
@@ -97,7 +97,7 @@ public sealed partial class NewsletterService(
 		if (id is null)
 			db.NewsletterEmails.Add(email);
 		else if (emails.All(e => e.Id != id))
-			return ServiceResult<NewsletterEmailItem>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 		else
 		{
 			// the whole row is known: no read first
@@ -112,56 +112,55 @@ public sealed partial class NewsletterService(
 		}
 		catch (DbUpdateConcurrencyException)
 		{
-			return ServiceResult<NewsletterEmailItem>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 		}
 		signal.Changed();
-		return ServiceResult<NewsletterEmailItem>.Ok(ToItem(email));
+		return ServiceResult.Ok(ToItem(email));
 	}
 
 	public async Task<ServiceResult<bool>> DeleteEmailAsync(Guid id, CancellationToken ct)
 	{
 		if (await db.NewsletterEmails.Where(e => e.Id == id).ExecuteDeleteAsync(ct) == 0)
-			return ServiceResult<bool>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 		signal.Changed();
-		return ServiceResult<bool>.Ok(true);
+		return ServiceResult.Ok(true);
 	}
 
 	public async Task<ServiceResult<bool>> ReorderAsync(List<Guid> ids, CancellationToken ct)
 	{
 		var emails = (await cache.GetAsync(db, ct)).Emails;
 		if (ids.Count != emails.Count || !emails.Select(e => e.Id).ToHashSet().SetEquals(ids))
-			return ServiceResult<bool>.Fail(ServiceError.Conflict, "The emails changed meanwhile. Reload the page.");
+			return ServiceResult.Conflict("The emails changed meanwhile. Reload the page.");
 		await NewsletterSql.ReorderAsync(db, [.. ids], ct);
 		signal.Changed();
-		return ServiceResult<bool>.Ok(true);
+		return ServiceResult.Ok(true);
 	}
 
 	public async Task<ServiceResult<NewsletterTestResult>> SendTestAsync(Guid id, string to, CancellationToken ct)
 	{
 		if ((await cache.GetAsync(db, ct)).Emails.FirstOrDefault(e => e.Id == id) is not { } email)
-			return ServiceResult<NewsletterTestResult>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 		if (!sender.Delivers)
-			return ServiceResult<NewsletterTestResult>.Fail(ServiceError.Conflict, "SMTP is not set up (SMTP_HOST in .env).");
+			return ServiceResult.Conflict("SMTP is not set up (SMTP_HOST in .env).");
 		try
 		{
 			await mailer.SendTestAsync(email, to, ct);
 		}
 		catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
 		{
-			return ServiceResult<NewsletterTestResult>.Fail(ServiceError.Conflict, e.Message);
+			return ServiceResult.Conflict(e.Message);
 		}
-		return ServiceResult<NewsletterTestResult>.Ok(new NewsletterTestResult(to));
+		return ServiceResult.Ok(new NewsletterTestResult(to));
 	}
 
 	public async Task<ServiceResult<NewsletterSettingsDto>> SaveSettingsAsync(NewsletterSettingsDto req, CancellationToken ct)
 	{
 		if (req.IntervalDays is not (>= 0 and <= NewsletterLimits.MaxIntervalDays))
-			return ServiceResult<NewsletterSettingsDto>.Fail(ServiceError.Invalid,
-				$"The interval must be 0-{NewsletterLimits.MaxIntervalDays} days.");
+			return ServiceResult.Invalid($"The interval must be 0-{NewsletterLimits.MaxIntervalDays} days.");
 		await NewsletterSql.SaveSettingsAsync(db,
 			new NewsletterSettings { IntervalDays = req.IntervalDays, PostEmails = req.PostEmails }, ct);
 		signal.Changed();
-		return ServiceResult<NewsletterSettingsDto>.Ok(req);
+		return ServiceResult.Ok(req);
 	}
 
 	/// <summary>Newest first, <see cref="PageSize"/> per page (from 1), optionally only addresses containing a text.</summary>
@@ -183,6 +182,6 @@ public sealed partial class NewsletterService(
 
 	public async Task<ServiceResult<bool>> DeleteSubscriberAsync(Guid id, CancellationToken ct) =>
 		await db.NewsletterSubscribers.Where(s => s.Id == id).ExecuteDeleteAsync(ct) > 0
-			? ServiceResult<bool>.Ok(true)
-			: ServiceResult<bool>.Fail(ServiceError.NotFound);
+			? ServiceResult.Ok(true)
+			: ServiceResult.NotFound;
 }

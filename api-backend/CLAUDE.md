@@ -95,7 +95,7 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   of `Blocks`, set on every blocks write + by the seeder, so `GET /api/pages` never reads `Blocks`), `Models/Pages/Block.cs`
   (recursive: `Id`, `Name`, `Dictionary<string, JsonElement> Attributes`, `Translations?` (code → attributes, omitted
   when null), `List<Block> InnerBlocks`).
-- `Services/Pages/PageService.cs` returns `ServiceResult<T>` (`Services/ServiceResult.cs`, `ServiceError`: NotFound |
+- `Services/Pages/PageService.cs` returns `ServiceResult<T>` (`Services/ServiceResult.cs`: `ServiceResult.Ok(value)` / `.NotFound` / `.Conflict(…)` / `.Invalid(…)`, `ServiceError`: NotFound |
   Conflict (slug taken) | Invalid), like the media, menu and backup services; controllers map errors to ProblemDetails
   via `this.ToProblem(result, Titles)` (`Controllers/ServiceProblems.cs`: 404 title only, 409/400 with the detail).
   A write that looks something up first (slug, handle, tag) goes through `db.RetryLostRaceAsync` (`Services/WriteConflicts.cs`):

@@ -121,11 +121,11 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 	{
 		var title = req.Title.Trim();
 		if (title.Length == 0)
-			return ServiceResult<PageDetail>.Fail(ServiceError.Invalid, "Title is required.");
+			return ServiceResult.Invalid("Title is required.");
 
 		var blocks = req.Blocks ?? [];
 		if (ValidateBlocks(blocks) is { } blockError)
-			return ServiceResult<PageDetail>.Fail(ServiceError.Invalid, blockError);
+			return ServiceResult.Invalid(blockError);
 
 		string slug;
 		if (string.IsNullOrWhiteSpace(req.Slug))
@@ -136,9 +136,9 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		{
 			slug = req.Slug.Trim().ToLowerInvariant();
 			if (SlugError(slug) is { } slugError)
-				return ServiceResult<PageDetail>.Fail(ServiceError.Invalid, slugError);
+				return ServiceResult.Invalid(slugError);
 			if (await db.Pages.AnyAsync(p => p.Slug == slug, ct))
-				return ServiceResult<PageDetail>.Fail(ServiceError.Conflict, $"Slug '{slug}' is already in use.");
+				return ServiceResult.Conflict($"Slug '{slug}' is already in use.");
 		}
 
 		var page = new Page
@@ -153,7 +153,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		};
 		db.Pages.Add(page);
 		await db.SaveChangesAsync(ct);
-		return ServiceResult<PageDetail>.Ok(await ToDetailAsync(page, [], ct));
+		return ServiceResult.Ok(await ToDetailAsync(page, [], ct));
 	}
 
 	/// <summary>
@@ -164,26 +164,26 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 	{
 		var title = req.Title.Trim();
 		if (title.Length == 0)
-			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, "Title is required.");
+			return ServiceResult.Invalid("Title is required.");
 		if ((MetaError(req.MetaTitle, MaxMetaTitleLength, "Meta title")
 			?? MetaError(req.MetaDescription, MaxMetaDescriptionLength, "Meta description")) is { } metaError)
-			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, metaError);
+			return ServiceResult.Invalid(metaError);
 		if (ValidateBlocks(req.Blocks) is { } blockError)
-			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, blockError);
+			return ServiceResult.Invalid(blockError);
 		var (tagNames, tagError) = NormalizeTags(req.Tags ?? []);
 		if (tagError is not null)
-			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, tagError);
+			return ServiceResult.Invalid(tagError);
 		var kind = req.Kind ?? PageKind.Page;
 		var (translations, translationError) = NormalizeTranslations(req.Translations ?? []);
 		if (translationError is not null)
-			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, translationError);
+			return ServiceResult.Invalid(translationError);
 		if (req.HeroMediaId is not null && kind != PageKind.Post)
-			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, HeroOnPostsOnly);
+			return ServiceResult.Invalid(HeroOnPostsOnly);
 		// another site's fields may not exist here: fitted away, not rejected
 		var (fields, fieldError) = PageFieldValues.Normalize(cms.PageFields,
 			(req.Fields ?? []).Where(f => cms.PageFields.Any(d => d.Key == f.Key)).ToDictionary());
 		if (fieldError is not null)
-			return ServiceResult<ImportPageResult>.Fail(ServiceError.Invalid, fieldError);
+			return ServiceResult.Invalid(fieldError);
 
 		var detail = await CreateDraftAsync(title, string.IsNullOrWhiteSpace(req.Slug) ? title : req.Slug, req.Blocks,
 			req.MetaTitle?.Trim() ?? "", req.MetaDescription?.Trim() ?? "", translations, tagNames, kind, req.HeroMediaId,
@@ -192,7 +192,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		var referenced = MediaService.CollectIds(req.Blocks);
 		referenced.UnionWith(PageFieldValues.MediaIds(cms.PageFields, req.HeroMediaId, fields));
 		var missing = referenced.Where(id => !found.Contains(id)).ToList();
-		return ServiceResult<ImportPageResult>.Ok(new ImportPageResult(detail, missing));
+		return ServiceResult.Ok(new ImportPageResult(detail, missing));
 	}
 
 	/// <summary>A draft copy: "{title} (copy)", a free variant of the slug, same kind, blocks, hero, meta, translations and tags.</summary>
@@ -203,12 +203,12 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 			.Select(p => new { Page = p, Tags = string.Join(" ", p.PageTags.Select(pt => pt.Tag.Name)) })
 			.FirstOrDefaultAsync(ct);
 		if (source is null)
-			return ServiceResult<PageDetail>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 		var page = source.Page;
 		var title = $"{page.Title} (copy)";
 		if (title.Length > MaxTitleLength)
 			title = page.Title[..(MaxTitleLength - 7)].TrimEnd() + " (copy)";
-		return ServiceResult<PageDetail>.Ok(await CreateDraftAsync(title, page.Slug, page.Blocks, page.MetaTitle,
+		return ServiceResult.Ok(await CreateDraftAsync(title, page.Slug, page.Blocks, page.MetaTitle,
 			page.MetaDescription, page.Translations, Tag.SplitNames(source.Tags), page.Kind, page.HeroMediaId,
 			new Dictionary<string, string>(page.Fields), staffId, ct));
 	}
@@ -255,36 +255,36 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 	{
 		var page = await db.Pages.FirstOrDefaultAsync(p => p.Id == id, ct);
 		if (page is null)
-			return ServiceResult<PageUpdate>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 		// response tag names + diff base for a tag write
 		var pageTags = await db.PageTags.Include(pt => pt.Tag).Where(pt => pt.PageId == id).ToListAsync(ct);
 		var config = cms.Page(page.Slug);
 
 		var title = req.Title?.Trim();
 		if (title is { Length: 0 })
-			return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, "Title cannot be empty.");
+			return ServiceResult.Invalid("Title cannot be empty.");
 
 		var slug = req.Slug?.Trim().ToLowerInvariant();
 		if (slug is not null)
 		{
 			if (SlugError(slug) is { } slugError)
-				return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, slugError);
+				return ServiceResult.Invalid(slugError);
 			if (slug != page.Slug && config is { IsLocked: true })
-				return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, "This page's slug is fixed by the site configuration.");
+				return ServiceResult.Invalid("This page's slug is fixed by the site configuration.");
 			if (slug != page.Slug && await db.Pages.AnyAsync(p => p.Slug == slug, ct))
-				return ServiceResult<PageUpdate>.Fail(ServiceError.Conflict, $"Slug '{slug}' is already in use.");
+				return ServiceResult.Conflict($"Slug '{slug}' is already in use.");
 		}
 
 		if ((MetaError(req.MetaTitle, MaxMetaTitleLength, "Meta title")
 			?? MetaError(req.MetaDescription, MaxMetaDescriptionLength, "Meta description")) is { } metaError)
-			return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, metaError);
+			return ServiceResult.Invalid(metaError);
 
 		if (req.Blocks is not null)
 		{
 			if (config is { Editable: false })
-				return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, "This page's content comes from its template.");
+				return ServiceResult.Invalid("This page's content comes from its template.");
 			if (ValidateBlocks(req.Blocks) is { } blockError)
-				return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, blockError);
+				return ServiceResult.Invalid(blockError);
 		}
 
 		Dictionary<string, PageTextTranslation>? translations = null;
@@ -292,7 +292,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		{
 			(translations, var translationError) = NormalizeTranslations(req.Translations);
 			if (translationError is not null)
-				return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, translationError);
+				return ServiceResult.Invalid(translationError);
 		}
 
 		List<string>? tagNames = null;
@@ -300,7 +300,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		{
 			(tagNames, var tagError) = NormalizeTags(req.Tags);
 			if (tagError is not null)
-				return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, tagError);
+				return ServiceResult.Invalid(tagError);
 		}
 
 		// "" removes the hero
@@ -308,11 +308,11 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		if (req.HeroMediaId is { } heroValue)
 		{
 			if (page.Kind != PageKind.Post)
-				return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, HeroOnPostsOnly);
+				return ServiceResult.Invalid(HeroOnPostsOnly);
 			if (heroValue.Length > 0)
 			{
 				if (!Guid.TryParse(heroValue, out var parsed))
-					return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, "Hero image must be a media id.");
+					return ServiceResult.Invalid("Hero image must be a media id.");
 				hero = parsed;
 			}
 		}
@@ -322,7 +322,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		{
 			(fields, var fieldError) = PageFieldValues.Normalize(cms.PageFields, req.Fields);
 			if (fieldError is not null)
-				return ServiceResult<PageUpdate>.Fail(ServiceError.Invalid, fieldError);
+				return ServiceResult.Invalid(fieldError);
 		}
 
 		var (wasPublished, oldLiveTitle, oldSlug) = (page.Status == PageStatus.Published, page.PublishedTitle, page.Slug);
@@ -408,7 +408,7 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 		var liveChanged = live && (publish || page.Slug != oldSlug);
 		// post cards show the live title, hero, description, slug and tags
 		var postsChanged = page.Kind == PageKind.Post && (statusChanged || liveChanged || (live && tagsChanged));
-		return ServiceResult<PageUpdate>.Ok(new PageUpdate(ToSummary(page, tags), statusChanged, liveChanged, liveRenamed,
+		return ServiceResult.Ok(new PageUpdate(ToSummary(page, tags), statusChanged, liveChanged, liveRenamed,
 			postsChanged));
 	}
 
@@ -482,15 +482,15 @@ public partial class PageService(AppDbContext db, CmsConfig cms)
 			.Select(p => new { p.Slug, HasTags = p.PageTags.Any() })
 			.FirstOrDefaultAsync(ct);
 		if (page is null)
-			return ServiceResult<bool>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 		if (cms.Page(page.Slug) is { IsLocked: true })
-			return ServiceResult<bool>.Fail(ServiceError.Invalid, "This page is part of the site configuration and can't be deleted.");
+			return ServiceResult.Invalid("This page is part of the site configuration and can't be deleted.");
 		// page_tags + rendered_pages cascade in Postgres
 		if (await db.Pages.Where(p => p.Id == id).ExecuteDeleteAsync(ct) == 0)
-			return ServiceResult<bool>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 		if (page.HasTags)
 			await DeleteUnusedTagsAsync(ct);
-		return ServiceResult<bool>.Ok(true);
+		return ServiceResult.Ok(true);
 	}
 
 	/// <summary>Normalized, deduplicated tag names, or the first validation error.</summary>

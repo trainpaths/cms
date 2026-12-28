@@ -26,12 +26,12 @@ public class UserAdminService(AppDbContext db, PasswordHashService hasher, Refre
 		Guid id, UpdateStaffUserRequest req, Guid actorId, CancellationToken ct = default)
 	{
 		var staff = await StaffWithRoles.FirstOrDefaultAsync(s => s.Id == id, ct);
-		if (staff is null) return ServiceResult<StaffUser>.Fail(ServiceError.NotFound);
+		if (staff is null) return ServiceResult.NotFound;
 
 		var roleChanges = req.IsSuperAdmin is { } superAdmin && superAdmin != IsSuperAdmin(staff);
 		var blocks = req.IsActive == false && staff.IsActive;
 		if (id == actorId && (roleChanges || blocks))
-			return ServiceResult<StaffUser>.Fail(ServiceError.Invalid, "You can't block yourself or change your own role.");
+			return ServiceResult.Invalid("You can't block yourself or change your own role.");
 
 		if (req.Email is not null)
 		{
@@ -56,7 +56,7 @@ public class UserAdminService(AppDbContext db, PasswordHashService hasher, Refre
 
 		// after the save: a login in between would survive the other order
 		if (roleChanges || blocks) await refreshTokens.RevokeAllAsync(UserType.Staff, id, ct);
-		return ServiceResult<StaffUser>.Ok(ToStaffUser(staff));
+		return ServiceResult.Ok(ToStaffUser(staff));
 	}
 
 	/// <summary>Sets a temporary password: ends the sessions, the owner must replace it at the next login.</summary>
@@ -64,23 +64,23 @@ public class UserAdminService(AppDbContext db, PasswordHashService hasher, Refre
 		Guid id, string password, Guid actorId, CancellationToken ct = default)
 	{
 		if (id == actorId)
-			return ServiceResult<StaffUser>.Fail(ServiceError.Invalid, "Change your own password under Profile.");
+			return ServiceResult.Invalid("Change your own password under Profile.");
 
 		var staff = await StaffWithRoles.FirstOrDefaultAsync(s => s.Id == id, ct);
-		if (staff is null) return ServiceResult<StaffUser>.Fail(ServiceError.NotFound);
+		if (staff is null) return ServiceResult.NotFound;
 
 		staff.PasswordHash = hasher.Hash(password);
 		staff.MustChangePassword = true;
 		staff.UpdatedAt = DateTimeOffset.UtcNow;
 		await refreshTokens.SaveAndRevokeAllAsync(UserType.Staff, id, ct);
-		return ServiceResult<StaffUser>.Ok(ToStaffUser(staff));
+		return ServiceResult.Ok(ToStaffUser(staff));
 	}
 
 	/// <summary>Sessions go with the account (cascade); pages, media and menus stay, without their author.</summary>
 	public async Task<ServiceResult<bool>> DeleteStaffAsync(Guid id, Guid actorId, CancellationToken ct = default)
 	{
 		if (id == actorId)
-			return ServiceResult<bool>.Fail(ServiceError.Invalid, "You can't delete your own account.");
+			return ServiceResult.Invalid("You can't delete your own account.");
 		return Deleted(await db.Staff.Where(s => s.Id == id).ExecuteDeleteAsync(ct));
 	}
 
@@ -111,13 +111,13 @@ public class UserAdminService(AppDbContext db, PasswordHashService hasher, Refre
 		var updated = await db.Customers.Where(c => c.Id == id).ExecuteUpdateAsync(s => s
 			.SetProperty(c => c.IsActive, active)
 			.SetProperty(c => c.UpdatedAt, DateTimeOffset.UtcNow), ct);
-		if (updated == 0) return ServiceResult<CustomerUser>.Fail(ServiceError.NotFound);
+		if (updated == 0) return ServiceResult.NotFound;
 
 		if (!active) await refreshTokens.RevokeAllAsync(UserType.Customer, id, ct);
 		var customer = await db.Customers.Where(c => c.Id == id).Select(ToCustomerUser).FirstOrDefaultAsync(ct);
 		return customer is null
-			? ServiceResult<CustomerUser>.Fail(ServiceError.NotFound)
-			: ServiceResult<CustomerUser>.Ok(customer);
+			? ServiceResult.NotFound
+			: ServiceResult.Ok(customer);
 	}
 
 	public async Task<ServiceResult<bool>> DeleteCustomerAsync(Guid id, CancellationToken ct = default) =>
@@ -143,10 +143,10 @@ public class UserAdminService(AppDbContext db, PasswordHashService hasher, Refre
 			s.IsActive, s.MustChangePassword, s.CreatedAt, s.LastLoginAt);
 
 	private static ServiceResult<StaffUser> EmailTaken() =>
-		ServiceResult<StaffUser>.Fail(ServiceError.Conflict, "Another admin already uses this email.");
+		ServiceResult.Conflict("Another admin already uses this email.");
 
 	private static ServiceResult<bool> Deleted(int rows) =>
-		rows == 0 ? ServiceResult<bool>.Fail(ServiceError.NotFound) : ServiceResult<bool>.Ok(true);
+		rows == 0 ? ServiceResult.NotFound : ServiceResult.Ok(true);
 
 	private static string EscapeLike(string text) =>
 		text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
