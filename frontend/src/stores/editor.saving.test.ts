@@ -96,6 +96,14 @@ describe('editor saving', () => {
 		store.updateBlockAttributes('h', { text: 'c' })
 		await wait(AUTOSAVE_DELAY)
 		expect(store.isDirty).toBe(false)
+		expect(store.errorMessage).toBeNull()
+	})
+
+	it('a save that works leaves other errors alone', async () => {
+		store.updateBlockAttributes('h', { text: 'b' })
+		store.errorMessage = 'Translation failed'
+		expect(await store.savePage()).toBe(true)
+		expect(store.errorMessage).toBe('Translation failed')
 	})
 
 	it('a save asked for during another one waits for both', async () => {

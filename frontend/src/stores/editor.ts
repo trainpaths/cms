@@ -520,6 +520,8 @@ export const useEditorStore = defineStore('editor', () => {
 	// older snapshot can never overwrite a newer one.
 	let inFlight: Promise<void> | null = null
 	let saveQueued = false
+	// message of the last failed save: the next one that works takes it back, other errors stay
+	let saveError: string | null = null
 
 	/** Post hero (null removes it): a content change like typing, autosaved. */
 	function setHeroMedia(id: string | null): void {
@@ -574,9 +576,11 @@ export const useEditorStore = defineStore('editor', () => {
 						pageHasUnpublishedChanges.value = page.hasUnpublishedChanges
 					}
 					saveStatus.value = 'saved'
+					if (saveError && errorMessage.value === saveError) errorMessage.value = null
+					saveError = null
 				} catch (err: unknown) {
 					saveStatus.value = 'idle'
-					errorMessage.value = describe(err, translate('admin.pages.saveFailed'))
+					errorMessage.value = saveError = describe(err, translate('admin.pages.saveFailed'))
 					break
 				}
 			} while (saveQueued)
