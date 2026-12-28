@@ -217,8 +217,9 @@ filter by.
   rules in the site's `style.css` win).
 - **External posts** ("+ External Post"): a card that leads to another website. No page, no editor, no footer: image, link, title,
   description, published and tags are edited in a modal in the posts list. They are in the same post lists with
-  `externalUrl` set, and `/{slug}` answers 404: **a list of your own must link to `post.externalUrl` when there is one**
-  (new tab: `target="_blank" rel="noopener"`). The built-in `posts` block and the new-post email do. The modal edits the default
+  `externalUrl` set, and `/{slug}` answers 404: **a list of your own must link to `post.externalUrl` when there is one**.
+  `postLink(post)` picks the link for every post (external: in a new tab):
+  `<component :is="postLink(post).is" v-bind="postLink(post).attrs">`. The built-in `posts` block and the new-post email do. The modal edits the default
   language's title and description.
 - Post lists: every published post reaches the public app with the page state (`posts`, newest first: `title`,
   `slug`, `hero` (a `MediaRef` for `<MediaImage>`, or null), `description` (meta description, else the first paragraph of its text, 200 characters at most), `tags`,

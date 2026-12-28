@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { BlockInstance, PublicPostSummary } from '../../core/types'
-import { safeHref } from '../../core/links'
+import type { BlockInstance } from '../../core/types'
 import { usePublicPostsStore } from '../../../../stores/posts'
-import { filterPosts, parseTags, postDate } from '../../../posts'
+import { filterPosts, parseTags, postDate, postLink } from '../../../posts'
 import { DEFAULT_LANGUAGE, useLanguageSwitch } from '../../../../i18n'
 import MediaImage from '../../../../components/MediaImage.vue'
 import { columnSizes, usePageImages } from '../../../images'
@@ -25,10 +24,6 @@ const languageSwitch = useLanguageSwitch()
 // two columns from @md on, three from @3xl (768px)
 const { contentWidth } = usePageImages()
 const sizes = columnSizes(contentWidth, contentWidth && contentWidth > 768 ? 1 / 3 : 1 / 2, 496)
-const linkOf = (post: PublicPostSummary) =>
-	post.externalUrl
-		? { href: safeHref(post.externalUrl), target: '_blank', rel: 'noopener' }
-		: { to: { name: 'public-page', params: { slug: post.slug } } }
 const tag = computed(() => languageSwitch?.current.value.tag ?? DEFAULT_LANGUAGE.tag)
 </script>
 
@@ -39,10 +34,10 @@ const tag = computed(() => languageSwitch?.current.value.tag ?? DEFAULT_LANGUAGE
 		data-testid="posts"
 	>
 		<component
-			:is="!linked ? 'div' : post.externalUrl ? 'a' : 'RouterLink'"
+			:is="linked ? postLink(post).is : 'div'"
 			v-for="post in posts"
 			:key="post.slug"
-			v-bind="linked ? linkOf(post) : {}"
+			v-bind="linked ? postLink(post).attrs : {}"
 			class="flex flex-col overflow-hidden rounded-lg bg-white text-inherit no-underline shadow-xs hover:shadow-md"
 			data-testid="posts-card"
 		>

@@ -24,7 +24,7 @@ instance owns `index.html`, `public.html`, `vite.config.ts` (`plugins: [cms()]`)
                                               ToolbarDropdown, SettingsSection, BlockList, Media*, useEditorStore, types)
 ./site             src/site.ts                public side for views/templates/overrides, no editor code (ViewBlockList,
                                               PageContent, PostContent, RichTextView, useMediaImage, site config/menu/posts stores,
-                                              filterPosts/parseTags/postDate (lib/posts.ts), site config helpers
+                                              filterPosts/parseTags/postDate/postLink (lib/posts.ts), site config helpers
                                               from lib/siteConfig.ts + SiteConfigEntry, LanguageDropdown + LANGUAGES,
                                               DEFAULT_LANGUAGE, IS_LOCALIZED, languageLabel, useLanguageSwitch,
                                               localePath, TemplateProps, types)
