@@ -361,7 +361,7 @@ public sealed class BackupService(
 			Prune(settings.Retention);
 			settings.LastError = null;
 		}
-		catch (Exception e) when (e is not OperationCanceledException)
+		catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
 		{
 			logger.LogError(e, "Automatic backup failed.");
 			settings.LastError = e is BackupFailedException or IOException or UnauthorizedAccessException

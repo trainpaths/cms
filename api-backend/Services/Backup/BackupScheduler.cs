@@ -21,7 +21,7 @@ public sealed class BackupScheduler(IServiceScopeFactory scopeFactory, ILogger<B
 				backups.DeleteExpired(now);
 				await backups.RunScheduledAsync(now, stoppingToken);
 			}
-			catch (Exception ex) when (ex is not OperationCanceledException)
+			catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
 			{
 				// e.g. the database is briefly unreachable (or mid-restore): next tick retries
 				logger.LogError(ex, "Backup schedule check failed.");
