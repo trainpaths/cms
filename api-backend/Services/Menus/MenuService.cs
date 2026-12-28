@@ -15,9 +15,6 @@ namespace api_backend.Services.Menus;
 /// </summary>
 public partial class MenuService(AppDbContext db, CmsConfig cms)
 {
-	[GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$")]
-	private static partial Regex HandlePattern();
-
 	/// <summary>
 	/// Creates the main menu when missing (fresh install, or deleted directly in the DB), with a Home link (+ Login when
 	/// the instance config enables public auth) the owner can edit or remove.
@@ -142,13 +139,13 @@ public partial class MenuService(AppDbContext db, CmsConfig cms)
 
 	/// <summary>"Footer Links" → "footer-links"; empty when nothing usable is left. Mirrored by the frontend's <c>normalizeHandle</c>.</summary>
 	public static string NormalizeHandle(string raw) =>
-		raw.Any(char.IsLetterOrDigit) ? PageService.Slugify(raw) : "";
+		raw.Any(char.IsLetterOrDigit) ? PageSlugs.Slugify(raw) : "";
 
 	public static string? ValidateHandle(string handle)
 	{
 		if (handle.Length is 0 or > MenuLimits.MaxHandleLength)
 			return $"Handle must be 1-{MenuLimits.MaxHandleLength} characters.";
-		if (!HandlePattern().IsMatch(handle))
+		if (!PageSlugs.IsKebabCase(handle))
 			return "Handle may only contain lowercase letters, digits and single hyphens.";
 		return null;
 	}

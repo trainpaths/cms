@@ -144,8 +144,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			e.Property(x => x.Title).HasMaxLength(200).IsRequired();
 			e.Property(x => x.Slug).HasMaxLength(100).IsRequired();
 			e.HasIndex(x => x.Slug).IsUnique();
-			e.Property(x => x.MetaTitle).HasMaxLength(PageService.MaxMetaTitleLength).IsRequired().HasDefaultValue("");
-			e.Property(x => x.MetaDescription).HasMaxLength(PageService.MaxMetaDescriptionLength).IsRequired()
+			e.Property(x => x.MetaTitle).HasMaxLength(PageTexts.MaxMetaTitleLength).IsRequired().HasDefaultValue("");
+			e.Property(x => x.MetaDescription).HasMaxLength(PageTexts.MaxMetaDescriptionLength).IsRequired()
 				.HasDefaultValue("");
 			e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
 			e.HasIndex(x => x.Status);
@@ -161,9 +161,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
 			// published snapshot (null title/blocks = never published)
 			e.Property(x => x.PublishedTitle).HasMaxLength(200);
-			e.Property(x => x.PublishedMetaTitle).HasMaxLength(PageService.MaxMetaTitleLength).IsRequired()
+			e.Property(x => x.PublishedMetaTitle).HasMaxLength(PageTexts.MaxMetaTitleLength).IsRequired()
 				.HasDefaultValue("");
-			e.Property(x => x.PublishedMetaDescription).HasMaxLength(PageService.MaxMetaDescriptionLength).IsRequired()
+			e.Property(x => x.PublishedMetaDescription).HasMaxLength(PageTexts.MaxMetaDescriptionLength).IsRequired()
 				.HasDefaultValue("");
 			e.Property(x => x.PublishedBlocks).HasNullableJson();
 			e.Property(x => x.PublishedTranslations).HasJson().IsRequired()
