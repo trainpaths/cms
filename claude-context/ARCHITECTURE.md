@@ -139,7 +139,8 @@ single pages as JSON (`lib/pageExport.ts`, `POST /api/pages/import`, always a ne
   backup (the undo) → maintenance gate (every other `/api` request 503) → upload the archive's blobs (GUID keys:
   additive, harmless if the next step fails) → `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` + `pg_restore -f -`
   piped into **one** `psql --single-transaction` (all or nothing; psql's input closes only after pg_restore succeeded,
-  since end of input commits) → clear Npgsql pools → migrate (older backups catch up) → write the schedule back →
+  since end of input commits) → clear Npgsql pools → set the database up like at a start (`DatabaseSetup`: migrate, super admin,
+  locked config pages, main menu; older backups catch up) → write the schedule back →
   mark all media as without variants → delete blobs no restored media row references (variants: by the id in their name) →
   re-render everything (and once more when the variants are ready). From the schema swap on it runs to the end even when
   the browser disconnects: stopping there would leave an old schema without its migrations.

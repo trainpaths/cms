@@ -20,6 +20,7 @@ namespace api_backend.Services.Backup;
 /// </summary>
 public sealed class BackupService(
 	AppDbContext db,
+	IServiceProvider services,
 	IBlobStorage blobs,
 	IDatabaseDumper dumper,
 	BackupLock backupLock,
@@ -245,7 +246,7 @@ public sealed class BackupService(
 	/// <summary>
 	/// Replaces the database and media with the archive's. Order matters: check everything first, take a
 	/// <c>pre-restore</c> backup, then (API in maintenance) upload the blobs (keys are unique: additive), swap the database
-	/// in one transaction, migrate, carry the backup schedule over and drop blobs nothing references any more. Archives hold
+	/// in one transaction, set it up like at a start (<see cref="DatabaseSetup"/>), carry the backup schedule over and drop blobs nothing references any more. Archives hold
 	/// no resized variants: every image is marked as to do and the background job makes them again. <paramref name="ct"/>
 	/// (the request) counts only until the database swap.
 	/// </summary>
@@ -301,8 +302,7 @@ public sealed class BackupService(
 				}
 				// pooled connections still point at the dropped schema's objects
 				NpgsqlConnection.ClearAllPools();
-				await db.Database.MigrateAsync(ct);
-				await PostExcerpts.FillMissingAsync(db, ct);
+				await DatabaseSetup.RunAsync(services, ct);
 
 				db.ChangeTracker.Clear();
 				await db.BackupSettings.ExecuteDeleteAsync(ct);
