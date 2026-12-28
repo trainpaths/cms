@@ -17,10 +17,7 @@ export function usePageText(field: Field) {
 	const value = computed({
 		get: () =>
 			translating.value ? (store.pageTranslations[store.editLang]?.[field] ?? '') : store[columns[field]],
-		set: (next: string) => {
-			if (translating.value) store.setPageText(store.editLang, { [field]: next })
-			else store[columns[field]] = next
-		},
+		set: (next: string) => store.setPageText(store.editLang, { [field]: next }),
 	})
 	const original = computed(() => (translating.value ? store[columns[field]] : ''))
 	const outdated = computed(

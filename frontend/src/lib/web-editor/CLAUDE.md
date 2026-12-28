@@ -41,7 +41,7 @@ core/richText.ts    rich text (typed Tiptap JSON, rules = the API's Services/Pag
                     old plain strings), isRichText, textOf (one line of plain text), textSource (what translation hashes are
                     of: a string as is, richTextSource of a document), cleanBlocks (documents in canonical key order: page
                     load), firstParagraph, isRichTextLink / toRichTextLink. No Tiptap import: used by the public site
-core/localize.ts    localizeBlocks / localizeText: mirror of the API's PageService.Localize (admin preview)
+core/localize.ts    localizeBlocks / localizeText: mirror of the API's PublicPageService.Localize (admin preview)
 blocks/<name>/      block.json (name, title, category, description, supports, parent?) + index.ts (`export default defineBlock(meta, {icon,
                     attributes, edit, settings?})`) + <Name>Edit/View/Icon.vue [+ <Name>Settings.vue]. Picked up
                     automatically: no central list (card, heading, paragraph (= "Text", rich text), image, list, list-item, link, posts:
@@ -49,9 +49,10 @@ blocks/<name>/      block.json (name, title, category, description, supports, pa
                     newsletter: signup form, offered only with the newsletter on)
 editor/Editor.vue   editor for ONE page: props pageId/publicBase/previewPath, emits back; loads the page
                     (cached copy from usePagesStore first, then the server copy),
-                    flushes unsaved changes on leave; hosts the error toast
+                    route guard: saves before leaving, UnsavedDialog when that fails; closePage on unmount;
+                    hosts the error toast
 editor/EditorHeader.vue   back (stays on phones: the only visible way out), left-sidebar toggle, title (in the edited
-                    language, usePageText; saves on blur; hidden < sm → PageSettings shows it; `field-sizing-content`), EditLanguageSelect right after it
+                    language, usePageText; hidden < sm → PageSettings shows it; `field-sizing-content`), EditLanguageSelect right after it
                     (localized sites, md+: `components/LanguagePicker.vue` like the site switch, store.editLang +
                     untranslated/outdated count badges), right group: undo/redo, mobile view toggle (phone icon, md+ only:
                     `max-md:hidden!`, the unlayered `.header-icon-btn` would beat the plain utility), View/Preview link (`eye` icon, like the pages list), Save
@@ -109,7 +110,7 @@ editor/BlockSettingsPanel.vue    right sidebar: "Block" | "Page" tabs (store.rig
                           (ColorPicker gets `paletteFor(supports.…)`),
                           "No block selected" when empty. No deselect button: X only closes the sidebar
 editor/PageSettings.vue   sections in this order: "Search & sharing": meta title (≤70) + description (≤200) with counters
-                          and the resulting tab title (lib/titles documentTitle + site config firm name), saved on blur
+                          and the resulting tab title (lib/titles documentTitle + site config firm name)
                           with the page (store.pageMetaTitle/-Description); Translations (localized: a row per language
                           with its untranslated/outdated counts, click = edit it); Page: title (< sm only), status
                           "Draft" / "Published" / "Published · unpublished changes" + Publish / Publish changes +
@@ -157,13 +158,13 @@ web-editor.css       @apply component classes (.input-field, .field-label, .inne
 
 `useEditorStore`: blocks tree ops, selection, UI toggles (sidebars, `mobileView`), snapshot undo/redo (50), page state
 (pageId/Title/Slug/Status/HasUnpublishedChanges), `editLang` (reset on load), `pageTranslations` (title/meta per code; sent with a save only when
-changed) + `setPageText`, `pageText` (the default texts translations are checked against), `updateBlockTranslation(id, code, patch)` (history +
+changed) + `setPageText(code, patch)` (title/meta of any language, autosaved), `pageText` (the default texts translations are checked against), `updateBlockTranslation(id, code, patch)` (history +
 autosave; '' removes a key, empty languages/`translations` are removed), `applyTranslations(code, entries)` (DeepL
 results: one undo step + one change; the step also restores page title/meta translations; what was edited since is
 kept for the opposite undo/redo), `translationStatus`
 ({missing, outdated} per non-default code), every translation write records its source hash, saves send `pruneTranslations(blocks)`, `isDirty` (content ≠ last saved), `publishing`,
 loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/closePage. Imports the lib's
-`core/types` + `api.ts`; re-exported from the barrel.
+`core/types` and calls the generated SDK (`src/api/sdk.gen`); re-exported from the barrel. Vitest `stores/editor.*.test.ts`.
 
 ## Gotchas
 
@@ -179,8 +180,9 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
   everything rendered on the canvas (`MediaActions`, `MediaUploadButton`: inside `.site-theme` nb-ui's `primary` would
   take the instance's colour; `MediaUploadButton` also has a public `buttonClass` prop).
 - Mutate blocks only through store actions (`updateBlockAttributes`, `addBlock`, ...): they push history (`group` = edits in a
-  row are one step) and start the autosave wait (2 s after the last one). Saves are serialized in `savePage`.
-- The editor store is a singleton: `Editor.vue` calls `loadPage` on mount / id change and `closePage` on back.
+  row are one step) and start the autosave wait (2 s after the last one). Page texts through `setPageText`, for the same
+  reason. No saving on blur or undo/redo. Saves are serialized in `savePage` (resolves to whether all is saved).
+- The editor store is a singleton: `Editor.vue` calls `loadPage` on mount / id change and `closePage` on unmount.
 - SFC `<style>` blocks using `@apply` need `@reference "<relative path>/style.css";` (Tailwind v4).
 - Block colours are palette keys rendered as `var(--color-<key>)` inline on the wrappers (`core/colors.ts`) — the one
   allowed inline style. Old pages may hold hex values: still rendered.

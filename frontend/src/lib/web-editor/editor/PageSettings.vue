@@ -111,7 +111,6 @@ async function commitSlug() {
 					:maxlength="META_TITLE_MAX"
 					data-testid="page-meta-title"
 					class="input-field mt-4"
-					@blur="store.savePage()"
 					@keydown.enter="($event.target as HTMLInputElement).blur()"
 				/>
 			</label>
@@ -135,7 +134,6 @@ async function commitSlug() {
 					rows="3"
 					data-testid="page-meta-description"
 					class="input-field mt-4 resize-y"
-					@blur="store.savePage()"
 				/>
 			</label>
 			<p class="mt-4 mb-0 flex justify-between gap-8 text-xs text-gray-400">
@@ -220,7 +218,6 @@ async function commitSlug() {
 					:title="title.outdated.value ? $t('editor.translations.fieldOutdated') : undefined"
 					data-testid="page-title-mobile"
 					class="input-field mt-4"
-					@blur="store.pageTitle.trim() && store.savePage()"
 					@keydown.enter="($event.target as HTMLInputElement).blur()"
 				/>
 			</label>

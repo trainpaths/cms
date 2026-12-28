@@ -27,8 +27,7 @@ test('a German translation is published at /de/<slug>, untranslated languages sh
 	await page.keyboard.press('Control+z')
 	await expect(german).toHaveText('')
 	await german.fill('Hallo Welt')
-	// leaving the text saves it
-	await german.blur()
+	// saved by the autosave
 	await page.getByTestId('sidebar-tab-page').click()
 	await expect(page.getByTestId('page-status')).toHaveText('Published · unpublished changes')
 	await publish(page)

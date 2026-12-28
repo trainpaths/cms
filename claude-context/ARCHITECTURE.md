@@ -527,9 +527,12 @@ remaining phases (one PR each): `claude-context/localization/` (README first).
 ## Editor state & saving
 - Pinia store `useEditorStore` (`frontend/src/stores/editor.ts`) holds the page's `blocks` tree.
 - Undo/redo: snapshot history (max 50); every mutation pushes a snapshot.
-- Autosave 2 s after the last change (`AUTOSAVE_DELAY`), a rich text also when it loses focus; any save ends the wait, so
+- Autosave 2 s after the last change (`AUTOSAVE_DELAY`), only when something differs from the saved copy; leaving a field
+  saves nothing, undo/redo neither (they only restart a wait that runs). A failed one shows its error and isn't repeated by
+  itself. Any save ends the wait, so
   a state is sent once. Closing the tab with unsaved changes asks first (`beforeunload`). Saves are **serialized** (a save requested mid-flight re-runs after) so an
-  older snapshot can't overwrite a newer one. Leaving the editor flushes pending changes. Saves only write the working
+  older snapshot can't overwrite a newer one. **Leaving the editor saves first** (route guard in `Editor.vue`: Back, links,
+  browser history); when that fails (no title, server unreachable) it asks (`UnsavedDialog`) and never drops edits by itself. Saves only write the working
   copy (Draft vs live). Dirty tracking: `isDirty` = the content (title, meta, translations, blocks) differs from the last saved JSON
   (undo back to it = clean); Save is disabled when clean and `savePage` skips clean pages. `publish()`/`unpublish()`
   send `{status}` alone, after any save in flight; the rules for the buttons (header + Page tab) live in one composable

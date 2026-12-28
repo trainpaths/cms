@@ -144,13 +144,25 @@ export const useEditorStore = defineStore('editor', () => {
 
 	let autosaveTimer: ReturnType<typeof setTimeout> | undefined
 
-	// every change starts the wait again; any save or page change ends it
+	// every change starts the wait again; any save or page change ends it. A failed one isn't repeated: the next change
+	// or leaving the editor saves again
 	function scheduleAutosave(): void {
-		clearTimeout(autosaveTimer)
+		cancelAutosave()
 		autosaveTimer = setTimeout(() => {
-			// title being retyped: the API refuses an empty one, its field saves on blur
-			if (pageTitle.value.trim()) void savePage()
+			autosaveTimer = undefined
+			// title being retyped: the API refuses an empty one
+			if (isDirty.value && pageTitle.value.trim()) void savePage()
 		}, AUTOSAVE_DELAY)
+	}
+
+	function cancelAutosave(): void {
+		clearTimeout(autosaveTimer)
+		autosaveTimer = undefined
+	}
+
+	// undo/redo save nothing themselves, a wait that already runs starts again
+	function postponeAutosave(): void {
+		if (autosaveTimer !== undefined) scheduleAutosave()
 	}
 
 	const canUndo = computed(() => historyIndex.value > 0)
@@ -166,6 +178,7 @@ export const useEditorStore = defineStore('editor', () => {
 			undone.page.after = pageTranslations.value
 			pageTranslations.value = JSON.parse(JSON.stringify(undone.page.before))
 		}
+		postponeAutosave()
 	}
 
 	function redo(): void {
@@ -177,6 +190,7 @@ export const useEditorStore = defineStore('editor', () => {
 			redone.page.before = pageTranslations.value
 			pageTranslations.value = JSON.parse(JSON.stringify(redone.page.after))
 		}
+		postponeAutosave()
 	}
 
 	function findBlockRecursive(
@@ -334,8 +348,15 @@ export const useEditorStore = defineStore('editor', () => {
 		trackChange(before === pageTranslations.value ? {} : { page: { before, after: pageTranslations.value } })
 	}
 
-	/** Title/meta of a non-default language (working copy, saved with the page; empty = untranslated). */
+	/** Title/meta in language `code`, autosaved; the default's own, else a translation (empty = untranslated). */
 	function setPageText(code: string, patch: PageTextPatch): void {
+		scheduleAutosave()
+		if (code === DEFAULT_LANGUAGE.code) {
+			pageTitle.value = patch.title ?? pageTitle.value
+			pageMetaTitle.value = patch.metaTitle ?? pageMetaTitle.value
+			pageMetaDescription.value = patch.metaDescription ?? pageMetaDescription.value
+			return
+		}
 		const current = pageTranslations.value[code] ?? { title: '', metaTitle: '', metaDescription: '' }
 		const { sources: currentSources, ...text } = { ...current, ...patch }
 		const sources = { title: '', metaTitle: '', metaDescription: '', ...currentSources }
@@ -423,7 +444,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageFields.value = { ...page.fields }
 		blocks.value = cleanBlocks(page.blocks)
 		selectedBlockId.value = null
-		clearTimeout(autosaveTimer)
+		cancelAutosave()
 		saveStatus.value = 'idle'
 		history.value = [{ blocks: cloneBlocks(blocks.value) }]
 		historyIndex.value = 0
@@ -486,7 +507,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageFields.value = {}
 		blocks.value = []
 		selectedBlockId.value = null
-		clearTimeout(autosaveTimer)
+		cancelAutosave()
 		saveStatus.value = 'idle'
 		history.value = []
 		historyIndex.value = -1
@@ -516,15 +537,14 @@ export const useEditorStore = defineStore('editor', () => {
 		return useInstanceStore().isOffered(name) && (pageKind.value !== 'post' || POST_BLOCKS.includes(name))
 	}
 
-	/** Saves the working copy when it differs from the saved one. Never publishes. */
-	async function savePage(): Promise<void> {
-		clearTimeout(autosaveTimer)
-		if (!pageId.value) return
-		if (inFlight) {
-			saveQueued = true
-			return inFlight
-		}
-		inFlight = (async () => {
+	/**
+	 * Saves the working copy when it differs from the saved one; resolves to whether everything is saved now. Never
+	 * publishes.
+	 */
+	async function savePage(): Promise<boolean> {
+		cancelAutosave()
+		if (inFlight) saveQueued = true
+		inFlight ??= (async () => {
 			do {
 				saveQueued = false
 				const id = pageId.value
@@ -558,12 +578,9 @@ export const useEditorStore = defineStore('editor', () => {
 					break
 				}
 			} while (saveQueued)
-		})()
-		try {
-			await inFlight
-		} finally {
-			inFlight = null
-		}
+		})().finally(() => (inFlight = null))
+		await inFlight
+		return !isDirty.value
 	}
 
 	/** Slug changes are saved on their own so an invalid/taken slug never blocks content saves. */
