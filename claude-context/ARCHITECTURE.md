@@ -128,7 +128,8 @@ single pages as JSON (`lib/pageExport.ts`, `POST /api/pages/import`, always a ne
   same against a managed Postgres and any S3 store; blobs go through `IBlobStorage`, never SeaweedFS internals.
 - **Consistent backup**: a REPEATABLE READ transaction exports its snapshot (`pg_export_snapshot()`), reads the media
   keys and runs `pg_dump --snapshot=…` while open, so dump and key list are the same instant. A blob deleted before it's
-  copied is listed in `missing-media.json` (no lock on media deletes). Written to `.partial`, renamed when complete.
+  copied is listed in `missing-media.json` (no lock on media deletes). Written to `.partial`, renamed when complete; what a
+  crash leaves (`.partial`, `.work/*`: a database dump each) is deleted at the next start.
 - **Originals only**: resized variants aren't in the archive, a restore marks all media as to do and the background job
   makes them again (so archives from before variants existed restore the same way).
 - **Left out** (`BackupTables.DataExcluded`): rows of `backup_settings` (the schedule survives a restore),

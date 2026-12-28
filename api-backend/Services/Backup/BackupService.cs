@@ -31,6 +31,7 @@ public sealed class BackupService(
 	ILogger<BackupService> logger)
 {
 	private const string WorkDir = ".work";
+	private const string PartialExtension = ".partial";
 
 	/// <summary>Every archive is deleted this long after it was stored here (uploads count from the upload).</summary>
 	public const int MaxAgeYears = 2;
@@ -149,7 +150,7 @@ public sealed class BackupService(
 		var work = CreateWorkDir();
 		var name = NewName(kind);
 		var final = Path.Combine(Dir, name);
-		var partial = final + ".partial";
+		var partial = final + PartialExtension;
 		try
 		{
 			var dumpFile = Path.Combine(work, BackupArchive.DumpEntry);
@@ -394,6 +395,33 @@ public sealed class BackupService(
 			logger.LogInformation("Deleted backup {Name}: older than {Years} years.", name, MaxAgeYears);
 		}
 		return deleted;
+	}
+
+	/// <summary>
+	/// Deletes what a crash or a killed container left behind: unfinished archives and work folders (a copy of the
+	/// database each). Skipped while busy: those files are in use.
+	/// </summary>
+	public int DeleteLeftovers()
+	{
+		if (!Directory.Exists(Dir))
+			return 0;
+		using var held = backupLock.TryEnter();
+		if (held is null)
+			return 0;
+		var work = Path.Combine(Dir, WorkDir);
+		string[] folders = Directory.Exists(work) ? Directory.GetDirectories(work) : [];
+		// only our own names: the folder is the host's, other files in it aren't ours
+		var partials = Directory.GetFiles(Dir, "*" + PartialExtension)
+			.Where(path => BackupArchive.NamePattern().IsMatch(Path.GetFileNameWithoutExtension(path)))
+			.ToList();
+		foreach (var folder in folders)
+			TryDeleteDir(folder);
+		foreach (var partial in partials)
+			TryDelete(partial);
+		var count = folders.Length + partials.Count;
+		if (count > 0)
+			logger.LogInformation("Deleted the leftovers of {Count} interrupted backup operations.", count);
+		return count;
 	}
 
 	private void Prune(int keep)
