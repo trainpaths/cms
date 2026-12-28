@@ -145,7 +145,7 @@ test.describe('Editor UX', () => {
 	test('heading level in the sidebar', async ({ staffPage: page }) => {
 		await insertBlock(page, 'Heading')
 		await settings(page).getByRole('button', { name: 'H1', exact: true }).click()
-		await expect(page.getByPlaceholder('Click to add heading...')).toHaveClass(/text-4xl/)
+		await expect(main(page).locator('h1')).toHaveClass(/text-4xl/)
 	})
 
 	test('image width is a percent number', async ({ staffPage: page }) => {

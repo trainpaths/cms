@@ -3,6 +3,7 @@
 export { defineBlock } from './lib/web-editor/core/defineBlock'
 export { useBlockAttribute, useBlockText } from './lib/web-editor/composables/useBlockAttribute'
 export { default as RichTextAttribute } from './lib/web-editor/editor/RichTextAttribute.vue'
+export { default as TextField } from './lib/web-editor/editor/TextField.vue'
 export { useAutoResize } from './lib/web-editor/composables/useAutoResize'
 export { useSelection } from './lib/web-editor/composables/useSelection'
 export { default as InlineToolbar } from './lib/web-editor/editor/InlineToolbar.vue'
