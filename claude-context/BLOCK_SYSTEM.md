@@ -121,4 +121,5 @@ No backend change is needed.
   draggable too (create on drop). The dragged block lives in `useBlockDrag` (`getData` is unreadable during
   `dragover`); the innermost list decides and invalid targets show no indicator.
 - Click-inserting from the sidebar scrolls the new block (`[data-block-id]`) into view.
-- Choice controls in the inline toolbar use `editor/ToolbarDropdown.vue` (shows only the current value).
+- Choice controls in the inline toolbar use `editor/ToolbarDropdown.vue` (shows only the current value; its menu opens
+  where all of it shows on the canvas).

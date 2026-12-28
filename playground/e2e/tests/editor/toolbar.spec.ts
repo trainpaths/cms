@@ -67,3 +67,42 @@ test('toolbar stays on the canvas over narrow blocks, at either side', async ({ 
 		await expect(async () => expectInCanvas(page, toolbar(page))).toPass()
 	}
 })
+
+for (const [name, width, height] of [
+	['wide', 1600, 900],
+	['narrow', 1100, 800],
+	['phone', 340, 700],
+] as const) {
+	test(`toolbar menus open inside the canvas: ${name} window`, async ({ staffPage: page }) => {
+		await page.setViewportSize({ width, height })
+		// phones show one sidebar at a time, over the whole canvas
+		if (name === 'phone') {
+			await expect(page.getByTestId('sidebar-close-right')).toHaveCount(0)
+			await page.getByTestId('sidebar-close-left').click()
+		}
+		for (const id of ['rich-text-style', 'rich-text-align']) {
+			const button = page.getByTestId(id).getByRole('button').first()
+			await button.click()
+			const menu = page.getByTestId(id).getByRole('listbox')
+			await expectInCanvas(page, menu)
+			// no room on the right: aligned to the button's right edge
+			if (name === 'phone' && id === 'rich-text-align')
+				expect((await edges(menu)).right).toBeCloseTo((await edges(button)).right, 0)
+			await button.click()
+			await expect(menu).toHaveCount(0)
+		}
+	})
+}
+
+test('a toolbar menu opens upwards at the bottom of the canvas', async ({ staffPage: page }) => {
+	await blocks(page)
+		.first()
+		.evaluate((el) => (el.style.marginTop = '700px'))
+	await main(page).evaluate((el) => (el.scrollTop = 0))
+	const button = page.getByTestId('rich-text-style').getByRole('button').first()
+	await expect.poll(async () => (await edges(button)).top).toBeGreaterThan(700)
+	await button.click()
+	const menu = page.getByRole('listbox')
+	expect((await edges(menu)).bottom).toBeLessThanOrEqual((await edges(button)).top)
+	await expectInCanvas(page, menu)
+})
