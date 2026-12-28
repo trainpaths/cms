@@ -78,10 +78,11 @@ function handleMainClick(e: MouseEvent) {
 			</aside>
 		</Transition>
 
-		<!-- .site-theme: the instance's site theme applies to the canvas (WYSIWYG); chrome in it uses the cms-* tokens -->
+		<!-- .site-theme: the instance's site theme applies to the canvas (WYSIWYG); chrome in it uses the cms-* tokens.
+			font-sans again: the inherited font is the admin's, resolved outside .site-theme -->
 		<main
 			ref="mainEl"
-			class="site-theme scrollbar-thin scrollbar-stable flex h-full min-w-320 flex-1 flex-col overflow-y-auto"
+			class="site-theme font-sans scrollbar-thin scrollbar-stable flex h-full min-w-320 flex-1 flex-col overflow-y-auto"
 			:class="mobileView ? 'bg-gray-100 px-24 py-24' : '@container/canvas bg-white'"
 			@click="handleMainClick"
 		>
@@ -94,9 +95,10 @@ function handleMainClick(e: MouseEvent) {
 				@click.stop
 			></div>
 			<!-- grow + flex: root BlockList fills the canvas, so any drop below the last block appends.
-				@container: blocks size by this column (same as the public <article>), not the window -->
+				@container: blocks size by this column (same as the public <article>), not the window.
+				isolate: blocks' negative-z backgrounds stay above the canvas's white -->
 			<div
-				class="relative flex grow flex-col pt-48"
+				class="relative isolate flex grow flex-col pt-48"
 				:class="[
 					mobileView
 						? '@container/canvas mx-auto shrink-0 rounded-lg bg-white shadow-xs ring-1 ring-gray-200'
@@ -129,6 +131,8 @@ function handleMainClick(e: MouseEvent) {
 				<div
 					class="flex grow flex-col"
 					:style="columnStyle"
+					:data-page-kind="store.pageKind"
+					:data-page-template="store.pageTemplate ?? undefined"
 					data-testid="editor-block-column"
 				>
 					<slot />
