@@ -23,6 +23,8 @@ core/blockTypes.ts  registerAllBlocks(): globs blocks/*/index.ts + the instance 
                     editor/Editor.vue). No `view` field
 core/blockViews.ts  getBlockView(name): globs blocks/*/*View.vue + /src/blocks/*/*View.vue (named via block.json); public
                     site + preview. Separate so the public site has no editor code
+core/nesting.ts     canNest(name, parentName): the one rule for what goes where (`parent` + `allowedBlocks`; inserters, sidebar,
+                    drag & drop); hasDescendant
 core/defineBlock.ts defineBlock(meta, definition): block.json + editor definition → BlockType
 core/colors.ts      block colours: `themeColors` (palette from `__CMS_THEME_COLORS__`, defined by cms(); {} in Vitest),
                     paletteFor(supports.backgroundColor|textColor: true = all, key list = those in order, missing keys

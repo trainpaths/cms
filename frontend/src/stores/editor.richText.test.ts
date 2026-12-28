@@ -121,6 +121,19 @@ describe('Text blocks in the editor store', () => {
 		expect(vi.getTimerCount()).toBe(0)
 	})
 
+	it('a block dropped on a container that is gone, or into itself, stays where it is', async () => {
+		const outer: BlockInstance = { id: 'l', name: 'list', attributes: {}, innerBlocks: [text('Inside')] }
+		const store = await load(post({ blocks: [outer, { ...text('Other'), id: 'o' }] }))
+		const before = JSON.stringify(store.blocks)
+		store.moveBlockToPosition('o', 'gone', 0)
+		store.moveBlockToPosition('l', 'l', 0)
+		store.moveBlockToPosition('l', 't', 0)
+		expect(JSON.stringify(store.blocks)).toBe(before)
+		store.moveBlockToPosition('o', 'l', 0)
+		expect(store.blocks.map((b) => b.id)).toEqual(['l'])
+		expect(store.findBlockById('l')!.innerBlocks.map((b) => b.id)).toEqual(['o', 't'])
+	})
+
 	it('undo of a machine translation keeps page text written since for redo', async () => {
 		const store = await load()
 		store.applyTranslations('de', [{ blockId: null, key: 'title', text: 'DeepL' }])
