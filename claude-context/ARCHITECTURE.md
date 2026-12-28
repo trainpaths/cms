@@ -533,7 +533,8 @@ remaining phases (one PR each): `claude-context/localization/` (README first).
   that works) and isn't repeated by itself. Any save ends the wait, so
   a state is sent once. Closing the tab with unsaved changes asks first (`beforeunload`). Saves are **serialized** (a save requested mid-flight re-runs after) so an
   older snapshot can't overwrite a newer one. **Leaving the editor saves first** (route guard in `Editor.vue`: Back, links,
-  browser history); when that fails (no title, server unreachable) it asks (`UnsavedDialog`) and never drops edits by itself. Saves only write the working
+  browser history); when that fails (no title, server unreachable) it asks (`UnsavedDialog`) and never drops edits by itself. The draft
+  preview shows the saved copy, so its button saves first too. Saves only write the working
   copy (Draft vs live). Dirty tracking: `isDirty` = the content (title, meta, translations, blocks) differs from the last saved JSON
   (undo back to it = clean); Save is disabled when clean and `savePage` skips clean pages. `publish()`/`unpublish()`
   send `{status}` alone, after any save in flight; the rules for the buttons (header + Page tab) live in one composable
