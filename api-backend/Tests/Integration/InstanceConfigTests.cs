@@ -35,6 +35,7 @@ public class InstanceConfigTests(ApiFactory factory) : IClassFixture<ApiFactory>
 			"editor": { "canvasWidth": 1280 },
 			"pages": [
 				{ "slug": "home", "title": "Home" },
+				{ "slug": "disclaimer", "title": "Disclaimer", "footer": true },
 				{ "slug": "imprint", "title": "Imprint", "template": "imprint", "footer": true,
 				  "blocks": [{ "id": "p1", "name": "paragraph", "attributes": { "text": "Hi" }, "innerBlocks": [] }] },
 				{ "slug": "terms", "title": "Terms", "locked": true, "footer": true, "fields": { "footer": "slim" } },
@@ -129,6 +130,19 @@ public class InstanceConfigTests(ApiFactory factory) : IClassFixture<ApiFactory>
 			await db.Pages.Where(p => p.Slug == "terms")
 				.ExecuteUpdateAsync(s => s.SetProperty(p => p.Title, "Terms").SetProperty(p => p.PublishedTitle, "Terms")
 					.SetProperty(p => p.Status, PageStatus.Published), Ct);
+			// an external post on a footer page's slug has no page to link to
+			db.Pages.Add(new Page
+			{
+				Title = "Elsewhere",
+				Slug = "disclaimer",
+				Kind = PageKind.Post,
+				Status = PageStatus.Published,
+				ExternalUrl = "https://example.com/",
+				PublishedTitle = "Elsewhere",
+				PublishedBlocks = [],
+				PublishedExternalUrl = "https://example.com/",
+			});
+			await db.SaveChangesAsync(Ct);
 		}
 
 		var config = await client.GetFromJsonAsync<SiteConfigResponse>("/api/public/site-config", Ct);

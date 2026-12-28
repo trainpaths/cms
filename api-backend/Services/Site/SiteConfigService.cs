@@ -45,7 +45,7 @@ public partial class SiteConfigService(AppDbContext db, CmsConfig cms)
 		var pages = slugs.Count == 0
 			? []
 			: (await db.Pages.AsNoTracking()
-				.Where(p => slugs.Contains(p.Slug) && p.Status == PageStatus.Published)
+				.WithPublicPage().Where(p => slugs.Contains(p.Slug))
 				.Select(p => new { Title = p.PublishedTitle!, p.PublishedTranslations, p.Slug })
 				.ToListAsync(ct))
 				.OrderBy(p => slugs.IndexOf(p.Slug)).ToList();

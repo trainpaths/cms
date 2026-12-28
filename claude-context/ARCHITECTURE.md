@@ -215,7 +215,8 @@ nginx, the HTML endpoint, the renderer keys and the language prefixes, for a cos
 - **External post** = `ExternalUrl` (working copy) / `PublishedExternalUrl`: only a card that leads to another website. Set on
   create and never on or off again, so "has a page" is one stable condition (`PageQueries.WithPublicPage`): no public HTML or
   state (404), no render, no sitemap entry, no menu link, no blocks; post lists and the newsletter email link to the address. Its
-  slug is an internal name. Edited in the posts list's modal, not the editor; saving a published one publishes. Not a third
+  slug is an internal name, generated as `external-…` so it takes no page's address. Edited in the posts list's modal, not the editor;
+  saving a published one publishes. Not a third
   `PageKind`: hero, tags, lists, export and announcements are a post's.
 - **Post lists render from the state**: every published post as a summary (`PublicPostSummary`: title, slug, hero,
   externalUrl, description = meta description else the first paragraph, cut to the same 200 characters (`PublishedExcerpts`, written on

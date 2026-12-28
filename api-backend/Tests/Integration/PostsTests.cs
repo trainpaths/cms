@@ -175,6 +175,33 @@ public class PostsTests : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
+	public async Task ExternalPost_LeavesTheSlugOfItsTitleToPages()
+	{
+		var token = await CreateStaffTokenAsync();
+		var title = $"About {Guid.NewGuid():N}";
+		var slug = PageSlugs.Slugify(title);
+		async Task<PageDetail> CreateAsync(string path, JsonObject body) =>
+			path == Base
+				? (await (await SendAsync(HttpMethod.Post, path, token, body)).Content.ReadFromJsonAsync<PageDetail>(Ct))!
+				: (await (await SendAsync(HttpMethod.Post, path, token, body)).Content.ReadFromJsonAsync<ImportPageResult>(Ct))!.Page;
+
+		var post = await CreateAsync(Base, new JsonObject { ["title"] = title, ["kind"] = "post", ["externalUrl"] = "https://example.com" });
+		post.Slug.Should().Be($"external-{slug}");
+		(await CreateAsync($"{Base}/import", new JsonObject
+		{
+			["title"] = title,
+			["slug"] = slug,
+			["kind"] = "post",
+			["externalUrl"] = "https://example.com",
+			["blocks"] = new JsonArray(),
+		})).Slug.Should().Be($"external-{slug}-2");
+		// the prefix isn't repeated
+		(await (await SendAsync(HttpMethod.Post, $"{Base}/{post.Id}/duplicate", token)).Content.ReadFromJsonAsync<PageDetail>(Ct))!
+			.Slug.Should().Be($"external-{slug}-3");
+		(await CreateAsync(Base, new JsonObject { ["title"] = title })).Slug.Should().Be(slug);
+	}
+
+	[Fact]
 	public async Task ExternalPost_LinkTooLongOnceEncoded_IsRejected()
 	{
 		var token = await CreateStaffTokenAsync();
