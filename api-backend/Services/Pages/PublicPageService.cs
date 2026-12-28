@@ -21,7 +21,7 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 		Dictionary<string, string>? Fields = null);
 
 	private IQueryable<LivePage> Live(IQueryable<Page> pages) => pages
-		.Where(p => p.Status == PageStatus.Published)
+		.WithPublicPage()
 		.Select(p => new LivePage(p.Id, p.Slug, p.PublishedTitle!, p.PublishedMetaTitle, p.PublishedMetaDescription,
 			p.PublishedBlocks!, p.PublishedTranslations, p.PublishedAt, p.Kind, p.PublishedHeroMediaId,
 			string.Join(" ", p.PageTags.Select(pt => pt.Tag.Name)), p.PublishedFields));
@@ -82,7 +82,7 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 			.Select(p => new
 			{
 				Title = p.PublishedTitle!, p.Slug, MetaDescription = p.PublishedMetaDescription, p.PublishedTranslations,
-				p.PublishedAt, p.PublishedHeroMediaId, p.PublishedExcerpts,
+				p.PublishedAt, p.PublishedHeroMediaId, p.PublishedExcerpts, p.PublishedExternalUrl,
 				TagNames = string.Join(" ", p.PageTags.Select(pt => pt.Tag.Name)),
 			})
 			.ToListAsync(ct);
@@ -101,7 +101,7 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 			var description = Pick(text?.MetaDescription, post.MetaDescription);
 			return new PublicPostSummary(Pick(text?.Title, post.Title), post.Slug, hero,
 				description.Length > 0 ? description : PostExcerpts.Of(post.PublishedExcerpts, translated),
-				Tag.SplitNames(post.TagNames), post.PublishedAt);
+				Tag.SplitNames(post.TagNames), post.PublishedAt, post.PublishedExternalUrl);
 		}).ToList());
 	}
 

@@ -51,7 +51,7 @@ e2e/fixtures/staff.fixture.ts  staffPage (logs in as bootstrap super admin) + cr
 e2e/tests/smoke.spec.ts, e2e/tests/nav.spec.ts, e2e/tests/auth/*.spec.ts, e2e/tests/site/{public-site,server-render}.spec.ts
 (needs the seeded default pages)
 e2e/tests/editor/{pages,pages-view,blocks,block-fixes,editor-ux,outline,publish,responsive}.spec.ts, e2e/tests/media/media.spec.ts,
-e2e/tests/config/configuration.spec.ts, e2e/tests/pages/{tags,export-import}.spec.ts, e2e/tests/menus/menus.spec.ts (replaces the main menu)
+e2e/tests/config/configuration.spec.ts, e2e/tests/pages/{tags,export-import,posts,external-posts}.spec.ts, e2e/tests/menus/menus.spec.ts (replaces the main menu)
 e2e/tests/instance/instance.spec.ts   callout block (SSR), NotFound override, imprint template (locked), changelog (non-editable: hidden)
 e2e/tests/instance/page-fields.spec.ts  footerNote set in the page settings → public footer after publishing, cleared again
 e2e/tests/backups/backups.spec.ts     serial: schedule + back up + download, restore (signs out; later pages gone), no tab without

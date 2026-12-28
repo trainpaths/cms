@@ -50,6 +50,11 @@ public class Page
 	public List<PageTag> PageTags { get; set; } = new();
 	/// <summary>Post hero image (media id, working copy); null = none. Pages never have one.</summary>
 	public Guid? HeroMediaId { get; set; }
+	/// <summary>
+	/// External post: a card in the post lists that leads to this address, without a page of its own (working copy). Set on create:
+	/// a normal post stays null, an external one never becomes null. Its slug is only an internal name.
+	/// </summary>
+	public string? ExternalUrl { get; set; }
 	/// <summary>Values of the instance's page fields (<c>pageFields</c>), filled ones only (working copy).</summary>
 	public Dictionary<string, string> Fields { get; set; } = new();
 
@@ -60,6 +65,7 @@ public class Page
 	public List<Block>? PublishedBlocks { get; set; }
 	public Dictionary<string, PageTextTranslation> PublishedTranslations { get; set; } = new();
 	public Guid? PublishedHeroMediaId { get; set; }
+	public string? PublishedExternalUrl { get; set; }
 	public Dictionary<string, string> PublishedFields { get; set; } = new();
 	/// <summary>Posts: first paragraph of <see cref="PublishedBlocks"/> per language (<c>PostExcerpts</c>), so post lists don't read the tree; null on pages.</summary>
 	public Dictionary<string, string>? PublishedExcerpts { get; set; }
@@ -74,6 +80,13 @@ public class Page
 	public Staff? CreatedBy { get; set; }
 	public Guid? UpdatedById { get; set; }
 	public Staff? UpdatedBy { get; set; }
+}
+
+public static class PageQueries
+{
+	/// <summary>The pages visitors can open at <c>/{slug}</c>: published, and not an external post.</summary>
+	public static IQueryable<Page> WithPublicPage(this IQueryable<Page> pages) =>
+		pages.Where(p => p.Status == PageStatus.Published && p.ExternalUrl == null);
 }
 
 /// <summary>

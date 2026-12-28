@@ -136,7 +136,8 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 			await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlRawAsync("""
 				ALTER TABLE media_assets DROP COLUMN "Width", DROP COLUMN "Height", DROP COLUMN "VariantWidths", DROP COLUMN "VariantsVersion";
 				DROP TABLE newsletter_emails, newsletter_subscribers, newsletter_settings;
-				ALTER TABLE pages ADD COLUMN "RichText" jsonb, ADD COLUMN "PublishedRichText" jsonb, DROP COLUMN "PublishedExcerpts";
+				ALTER TABLE pages ADD COLUMN "RichText" jsonb, ADD COLUMN "PublishedRichText" jsonb, DROP COLUMN "PublishedExcerpts",
+					DROP COLUMN "ExternalUrl", DROP COLUMN "PublishedExternalUrl";
 				UPDATE pages SET "RichText" = {0}::jsonb WHERE "Id" = {1};
 				DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" >= '20261226162434_MediaVariants';
 				""", ["""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Old text"}]}]}""", post], Ct);

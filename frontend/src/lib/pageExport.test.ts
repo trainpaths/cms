@@ -74,6 +74,12 @@ describe('page export', () => {
 		for (const key of ['kind', 'heroMediaId']) expect(file.page).not.toHaveProperty(key)
 	})
 
+	it('carries the link of an external post, nothing of it for a normal one', () => {
+		const post = { kind: 'post' as const, heroMediaId: null, externalUrl: 'https://example.com/a' }
+		expect(parsePageExport(JSON.stringify(toPageExport({ ...page, ...post })))).toMatchObject(post)
+		expect(toPageExport({ ...page, externalUrl: null }).page).not.toHaveProperty('externalUrl')
+	})
+
 	it('turns the text of a post exported before the Text block into its first block', () => {
 		const doc = (text: string) => ({
 			type: 'doc',

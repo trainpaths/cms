@@ -74,9 +74,12 @@ export const usePagesStore = defineStore('pages', () => {
 		details.set(summary.id, copy({ ...detail, ...fields, ...patch }))
 	}
 
-	function add(page: PageDetail): void {
+	/** A new page: cached and first in the list. Returns its row. */
+	function add(page: PageDetail): PageSummary {
+		const summary = toSummary(page)
 		details.set(page.id, copy(page))
-		items.value.unshift(toSummary(page))
+		items.value.unshift(summary)
+		return summary
 	}
 
 	function forget(id: string): void {

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import LeftSidebar from './LeftSidebar.vue'
 import BlockSettingsPanel from './BlockSettingsPanel.vue'
+import PageColumnProbe from './PageColumnProbe.vue'
 import { useEditorStore } from '../../../stores/editor'
 import { useInstanceStore } from '../../../stores/instance'
 import { useSelection } from '../composables/useSelection'
@@ -14,7 +15,8 @@ const isMobile = useIsMobile()
 /*
  * Canvas width. Default: the core page's reading column (max 768 like PageContent). With `editor.canvasWidth`
  * (full-width sites): all the space between the sidebars, laid out at least that wide and zoomed down to fit, so
- * container queries see the desktop width. Phones: no zoom (unusably small), the real width.
+ * container queries see the desktop width. Phones: no zoom (unusably small), the real width. The blocks get the column the
+ * public page gives them there (PageColumnProbe): all of it on full-width pages, a post's text column in posts.
  */
 const designWidth = computed(() => useInstanceStore().config.editorCanvasWidth ?? null)
 const mainEl = ref<HTMLElement | null>(null)
@@ -38,6 +40,13 @@ const zoomed = computed(() => {
 	const width = Math.max(available.value, designWidth.value)
 	return { width, zoom: available.value / width }
 })
+
+const column = ref<{ left: number; width: number } | null>(null)
+const columnStyle = computed(() =>
+	designWidth.value && column.value
+		? { marginLeft: `${column.value.left}%`, width: `${column.value.width}%` }
+		: undefined,
+)
 
 function handleMainClick(e: MouseEvent) {
 	// root BlockList fills the canvas, so empty space isn't `main` itself any more
@@ -87,7 +96,7 @@ function handleMainClick(e: MouseEvent) {
 			<!-- grow + flex: root BlockList fills the canvas, so any drop below the last block appends.
 				@container: blocks size by this column (same as the public <article>), not the window -->
 			<div
-				class="flex grow flex-col pt-48"
+				class="relative flex grow flex-col pt-48"
 				:class="[
 					mobileView
 						? '@container/canvas mx-auto shrink-0 rounded-lg bg-white shadow-xs ring-1 ring-gray-200'
@@ -110,7 +119,20 @@ function handleMainClick(e: MouseEvent) {
 				:data-mobile-view="mobileView || undefined"
 				data-testid="editor-canvas-column"
 			>
-				<slot />
+				<PageColumnProbe
+					v-if="designWidth"
+					:key="`${store.pageKind}:${store.pageTemplate}`"
+					:kind="store.pageKind"
+					:template="store.pageTemplate"
+					@measure="column = $event"
+				/>
+				<div
+					class="flex grow flex-col"
+					:style="columnStyle"
+					data-testid="editor-block-column"
+				>
+					<slot />
+				</div>
 			</div>
 		</main>
 

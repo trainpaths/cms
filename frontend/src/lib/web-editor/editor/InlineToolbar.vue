@@ -10,7 +10,6 @@ defineProps<{ show: boolean; blockId: string }>()
 		defer
 		:to="`#inline-toolbar-${blockId}`"
 	>
-		<span class="mx-4 h-20 w-1 bg-gray-600"></span>
 		<slot />
 	</Teleport>
 </template>

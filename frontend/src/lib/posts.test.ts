@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterPosts, parseTags, postDate } from './posts'
+import { filterPosts, parseTags, postDate, postLink } from './posts'
 import type { PublicPostSummary } from './web-editor/core/types'
 
 const post = (slug: string, tags: string[]): PublicPostSummary => ({
@@ -23,6 +23,17 @@ describe('posts helpers', () => {
 		expect(filterPosts(posts, { tags: ['NEWS'] }).map((p) => p.slug)).toEqual(['a', 'c'])
 		expect(filterPosts(posts, { tags: ['news'], limit: 1 }).map((p) => p.slug)).toEqual(['a'])
 		expect(filterPosts(posts, { limit: 0 })).toHaveLength(3)
+	})
+
+	it('postLink: the page of a post, the website of an external one', () => {
+		expect(postLink(post('a', []))).toEqual({
+			is: 'RouterLink',
+			attrs: { to: { name: 'public-page', params: { slug: 'a' } } },
+		})
+		expect(postLink({ slug: 'external-b', externalUrl: 'https://example.com/b' })).toEqual({
+			is: 'a',
+			attrs: { href: 'https://example.com/b', target: '_blank', rel: 'noopener' },
+		})
 	})
 
 	it('postDate: UTC, in the given language', () => {

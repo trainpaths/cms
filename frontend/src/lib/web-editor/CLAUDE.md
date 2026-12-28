@@ -71,7 +71,10 @@ editor/EditorLayout.vue   md+: flex row, left LeftSidebar | scrolling <main> (fl
                           <main> (v-show while a block is selected). Canvas column is `@container` (blocks size by it) and
                           grows (flex) so the root BlockList fills it (drop below last block = append).
                           Its width: the core max-w-3xl column, or with the instance's `editor.canvasWidth` the full
-                          canvas, laid out ≥ that width and CSS `zoom`ed to fit (ResizeObserver on `main`; phones unzoomed).
+                          canvas, laid out ≥ that width and CSS `zoom`ed to fit (ResizeObserver on `main`; phones unzoomed). The blocks in it
+                          get the public page's column (`editor-block-column`): PageColumnProbe.vue renders the page's real layout
+                          (PageView: template / post / page, overrides included) invisibly with one stand-in block and
+                          measures it, so nothing repeats the site's max widths
                           Mobile view (store.mobileView, desktop only): column 390px in a white frame on grey, unzoomed;
                           the frame is then `@container/canvas` instead of `main` (no wide/full overhang)
                           Sidebars open/close with a `<Transition>`: slot width from 0 (md+, `md:w-0!`) + panel
@@ -81,8 +84,8 @@ editor/PostHeroEdit.vue   post mode (store.pageKind 'post'): hero image above th
 editor/richText/          everything that imports Tiptap (3, core only: no `@tiptap/vue-3`), **load it lazily only**:
                           extensions.ts (the schema = the API's node/mark list; cleanPastedHtml: pasted h1 → heading 1 = h2,
                           Google Docs wrapper), html.ts (toHtmlParts / fromHtmlParts: one HTML string per paragraph for DeepL),
-                          RichTextField.vue (the text; emits cleaned documents + the editor (`ready`)), RichTextToolbar.vue (style,
-                          bold/italic/underline, link row, align, divider for one editor), RichTextEditor.vue (both,
+                          RichTextField.vue (the text; emits cleaned documents + the editor (`ready`)), RichTextToolbar.vue (align,
+                          style, bold/italic/underline, link row, divider for one editor), RichTextEditor.vue (both,
                           toolbar on top: newsletter emails), index.ts (what blocks load: field + toolbar)
 editor/RichTextAttribute.vue  a block's `richText` attribute on the canvas: static text until the editor is there
                           (loadRichText.ts: one shared chunk), field in store.editLang, toolbar in the block's toolbar while
@@ -93,8 +96,9 @@ editor/BlockList.vue      recursive list + HTML5 drag/drop (move + create from s
                           rendered; active line (bg-primary) grows 0 → 4px, 3px space each side: no layout shift. Root list with no blocks renders the
                           "Start adding blocks" placeholder, which is the drop target for the first block
 editor/BlockWrapper.vue   selection/hover ring (no padding/border: blocks pad themselves), data-block-id, floating toolbar (grip = only drag source), #inline-toolbar-{id}
-                          target, width/colours; toolbar: grip, icon, title, ↑ ↓ duplicate remove (compact, gap-2) + the
-                          block's inline toolbar; right edge at 70% of the block's width, moved to stay on the canvas
+                          target, width/colours; toolbar, left to right: grip, icon (title = tooltip only), the block's
+                          inline toolbar, ↑ ↓ duplicate remove at the far right (compact, gap-2; divider while
+                          there are block controls); right edge at 70% of the block's width, moved to stay on the canvas
                           (useToolbarPosition); no overflow-hidden (would clip child toolbars). Mobile: toolbar
                           `<Teleport :disabled>` into `#editor-mobile-toolbar` when selected, no hover toolbars.
                           wide/full overhang only when `main` has room (`@min-[784px]/canvas`, `@min-[816px]/canvas`;
@@ -210,7 +214,7 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
 - `data-testid`s used by e2e: `deepl-missing`, `deepl-all`, `edit-language`, `translation-hint`, `translation-<code>`, `preview-language`, `page-title`, `page-slug`, `page-save`, `page-publish`, `page-publish-icon`,
   `page-unpublish`, `page-status`, `settings-publish`, `settings-unpublish`, `page-row`, `block-drag-handle`, `inserter-block`, `drop-indicator`,
   `media-upload`, `media-upload-input`, `media-choose`, `media-replace`, `media-picker`, `media-item`, `media-alt`, `media-name`, `media-details`, `media-save`, `media-delete`,
-  `sidebar-tab-blocks`, `sidebar-tab-outline`, `outline-item`, `toggle-left-sidebar`, `toggle-right-sidebar`, `toggle-mobile-view`, `editor-canvas-column`,
+  `sidebar-tab-blocks`, `sidebar-tab-outline`, `outline-item`, `toggle-left-sidebar`, `toggle-right-sidebar`, `toggle-mobile-view`, `editor-canvas-column`, `editor-block-column`,
   `sidebar-close-left`, `sidebar-close-right`, `sidebar-tab-page`, `sidebar-tab-block`, `mobile-block-toolbar`, `page-title-mobile`,
   `color-swatch`, `rich-text-content`, `rich-text-toolbar`, `rich-text-{style,bold,italic,underline,link,align,divider}`,
   `rich-text-link-{input,apply,remove}`; public `rich-text`.

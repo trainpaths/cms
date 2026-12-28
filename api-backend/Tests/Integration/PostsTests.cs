@@ -150,6 +150,129 @@ public class PostsTests : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
+	public async Task ExternalPost_IsACardWithItsLink_WithoutAPage()
+	{
+		var token = await CreateStaffTokenAsync();
+		var created = await CreateExternalAsync(token, " https://example.com/a?b=1&c=2 ");
+		created.ExternalUrl.Should().Be("https://example.com/a?b=1&c=2");
+		await PutAsync(token, created.Id, new JsonObject { ["metaDescription"] = "Card text", ["status"] = "published" });
+
+		async Task<PublicPostSummary> Card() =>
+			(await _client.GetFromJsonAsync<List<PublicPostSummary>>("/api/public/posts", Ct))!.Single(p => p.Slug == created.Slug);
+		(await Card()).Should().BeEquivalentTo(new { ExternalUrl = "https://example.com/a?b=1&c=2", Description = "Card text" });
+		(await _client.GetAsync($"/api/public/pages/{created.Slug}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+		(await _client.GetAsync($"/api/public/html/{created.Slug}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+		// a new link is content: live once published
+		(await PutAsync(token, created.Id, new JsonObject { ["externalUrl"] = "https://example.com/new" }))
+			.HasUnpublishedChanges.Should().BeTrue();
+		(await Card()).ExternalUrl.Should().EndWith("c=2");
+		(await PutAsync(token, created.Id, new JsonObject { ["status"] = "published" })).ExternalUrl.Should().Be("https://example.com/new");
+		(await Card()).ExternalUrl.Should().Be("https://example.com/new");
+
+		var copy = await (await SendAsync(HttpMethod.Post, $"{Base}/{created.Id}/duplicate", token)).Content.ReadFromJsonAsync<PageDetail>(Ct);
+		copy!.ExternalUrl.Should().Be("https://example.com/new");
+	}
+
+	[Fact]
+	public async Task ExternalPost_LeavesTheSlugOfItsTitleToPages()
+	{
+		var token = await CreateStaffTokenAsync();
+		var title = $"About {Guid.NewGuid():N}";
+		var slug = PageSlugs.Slugify(title);
+		async Task<PageDetail> CreateAsync(string path, JsonObject body) =>
+			path == Base
+				? (await (await SendAsync(HttpMethod.Post, path, token, body)).Content.ReadFromJsonAsync<PageDetail>(Ct))!
+				: (await (await SendAsync(HttpMethod.Post, path, token, body)).Content.ReadFromJsonAsync<ImportPageResult>(Ct))!.Page;
+
+		var post = await CreateAsync(Base, new JsonObject { ["title"] = title, ["kind"] = "post", ["externalUrl"] = "https://example.com" });
+		post.Slug.Should().Be($"external-{slug}");
+		(await CreateAsync($"{Base}/import", new JsonObject
+		{
+			["title"] = title,
+			["slug"] = slug,
+			["kind"] = "post",
+			["externalUrl"] = "https://example.com",
+			["blocks"] = new JsonArray(),
+		})).Slug.Should().Be($"external-{slug}-2");
+		// the prefix isn't repeated
+		(await (await SendAsync(HttpMethod.Post, $"{Base}/{post.Id}/duplicate", token)).Content.ReadFromJsonAsync<PageDetail>(Ct))!
+			.Slug.Should().Be($"external-{slug}-3");
+		(await CreateAsync(Base, new JsonObject { ["title"] = title })).Slug.Should().Be(slug);
+	}
+
+	[Fact]
+	public async Task ExternalPost_KeepsItsDateWhenEdited_ANormalPostGetsTheNewOne()
+	{
+		var token = await CreateStaffTokenAsync();
+		var publish = new JsonObject { ["status"] = "published" };
+		var external = (await CreateExternalAsync(token, "https://example.com/dated")).Id;
+		var normal = await CreatePostAsync(token, "Dated post");
+		var (externalDate, normalDate) = ((await PutAsync(token, external, publish)).PublishedAt, (await PutAsync(token, normal, publish)).PublishedAt);
+
+		var edit = new JsonObject { ["title"] = "Typo fixed", ["status"] = "published" };
+		var edited = await PutAsync(token, external, edit);
+		edited.PublishedAt.Should().BeCloseTo(externalDate!.Value, TimeSpan.FromMicroseconds(1)); // Postgres precision
+		edited.HasUnpublishedChanges.Should().BeFalse();
+		(await PutAsync(token, normal, edit)).PublishedAt.Should().BeAfter(normalDate!.Value);
+
+		// taken back and published again: new
+		await PutAsync(token, external, new JsonObject { ["status"] = "draft" });
+		(await PutAsync(token, external, publish)).PublishedAt.Should().BeAfter(externalDate.Value);
+	}
+
+	[Fact]
+	public async Task ExternalPost_LinkTooLongOnceEncoded_IsRejected()
+	{
+		var token = await CreateStaffTokenAsync();
+		(await SendAsync(HttpMethod.Post, Base, token, new JsonObject
+		{
+			["title"] = "Long link",
+			["kind"] = "post",
+			["externalUrl"] = $"https://example.com/{new string('ü', 1000)}",
+		})).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("example.com")]
+	[InlineData("/about")]
+	[InlineData("//example.com")]
+	[InlineData("javascript:alert(1)")]
+	[InlineData("https://user:pw@example.com/")]
+	public async Task ExternalPost_TakesCompleteWebAddressesOnly(string url)
+	{
+		var token = await CreateStaffTokenAsync();
+		(await SendAsync(HttpMethod.Post, Base, token, new JsonObject { ["title"] = "Bad link", ["kind"] = "post", ["externalUrl"] = url }))
+			.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+		var post = await CreateExternalAsync(token, "https://example.com/");
+		(await SendAsync(HttpMethod.Put, $"{Base}/{post.Id}", token, new JsonObject { ["externalUrl"] = url }))
+			.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+	}
+
+	[Fact]
+	public async Task ExternalOrNot_IsDecidedOnCreate_AndExternalPostsTakeNoBlocks()
+	{
+		var token = await CreateStaffTokenAsync();
+		(await SendAsync(HttpMethod.Post, Base, token, new JsonObject { ["title"] = "Page", ["externalUrl"] = "https://example.com" }))
+			.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+		var normal = await CreatePostAsync(token, "Normal post");
+		(await SendAsync(HttpMethod.Put, $"{Base}/{normal}", token, new JsonObject { ["externalUrl"] = "https://example.com" }))
+			.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+		var external = await CreateExternalAsync(token, "https://example.com");
+		(await SendAsync(HttpMethod.Put, $"{Base}/{external.Id}", token, new JsonObject { ["blocks"] = Paragraphs("Text") }))
+			.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+	}
+
+	private async Task<PageDetail> CreateExternalAsync(string token, string url)
+	{
+		var response = await SendAsync(HttpMethod.Post, Base, token,
+			new JsonObject { ["title"] = "Elsewhere", ["kind"] = "post", ["externalUrl"] = url });
+		response.StatusCode.Should().Be(HttpStatusCode.Created);
+		return (await response.Content.ReadFromJsonAsync<PageDetail>(Ct))!;
+	}
+
+	[Fact]
 	public async Task TextBlockOfAPost_ItsFirstParagraphIsTheCardText()
 	{
 		var token = await CreateStaffTokenAsync();

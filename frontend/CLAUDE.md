@@ -24,7 +24,7 @@ instance owns `index.html`, `public.html`, `vite.config.ts` (`plugins: [cms()]`)
                                               ToolbarDropdown, SettingsSection, BlockList, Media*, useEditorStore, types)
 ./site             src/site.ts                public side for views/templates/overrides, no editor code (ViewBlockList,
                                               PageContent, PostContent, RichTextView, useMediaImage, site config/menu/posts stores,
-                                              filterPosts/parseTags/postDate (lib/posts.ts), site config helpers
+                                              filterPosts/parseTags/postDate/postLink (lib/posts.ts), site config helpers
                                               from lib/siteConfig.ts + SiteConfigEntry, LanguageDropdown + LANGUAGES,
                                               DEFAULT_LANGUAGE, IS_LOCALIZED, languageLabel, useLanguageSwitch,
                                               localePath, TemplateProps, types)
@@ -228,7 +228,7 @@ Customer screens are routes of the public app (`src/public/router.ts`, see Publi
 | `/admin/profile` | `Profile.vue`: tabs (`?tab=`): **Profile** (`components/ProfileDetails.vue`), **Users** (super admins, or everyone with `publicAuth`; `components/users/`: `UsersPanel` = `StaffList` (super admins; `StaffDialog` create/edit, `PasswordDialog`, own row can't be blocked/reset/deleted) + `CustomerList` (`publicAuth`; server-side search + paging, delete only for super admins), rows = `UserRow` + `ActionMenu`, `TemporaryPasswordField` + `lib/password.ts`), **Backups** (super admins; `components/backups/BackupsPanel.vue`: schedule off/daily/weekly/every 2 weeks/monthly (UTC, local time hint;
 weekday for weekly + biweekly, day 1-28 for monthly), storage folder (`hostPath`, else "Developer has not set backup folder"), back up now, upload with progress (`lib/backupUpload.ts`, XHR), list rows: Restore (primary) / download + delete icons (download = blob; restore = confirm → logout → admin login)); only one tab → just ProfileDetails | staff |
 | `/admin/change-password` | `ChangePassword.vue` (wraps `components/ChangePasswordForm.vue`, shared with the customer screen; temporary password (`user.mustChangePassword`): notice, log out instead of back, no nav) | staff |
-| `/admin/pages` | `admin/Pages.vue` (list with search / tag filter / status filter (All statuses / Published / Not published; only here, `v-model:status` shows it) / updatedAt sort toggle (clock + arrow icon button, down = newest first) (`PageFilters` + `composables/usePageFilter.ts`), tag chips, row = view/preview link + "…" `components/ActionMenu.vue` (default label "Actions"; Edit → modal `components/PageEditDialog.vue` (slug, published (switching on publishes the saved copy), tags; one PUT with only what changed, all or nothing), Duplicate (`POST /api/pages/{id}/duplicate`: "<title> (copy)", slug `-2`…, stays on the list), Export (JSON of the saved page), Delete (confirm; disabled for locked pages)); "+ New Page" opens a row: Import (primary outline, upload icon + "Import", icon only below sm; file → `parsePageExport` → `POST /api/pages/import` → editor of the new draft, toast warns about missing images), title input, Create, cancel (x icon)) | staff |
+| `/admin/pages` | `admin/Pages.vue` (list with search / tag filter / status filter (All statuses / Published / Not published; only here, `v-model:status` shows it) / updatedAt sort toggle (clock + arrow icon button, down = newest first) (`PageFilters` + `composables/usePageFilter.ts`), tag chips, row = view/preview link + "…" `components/ActionMenu.vue` (default label "Actions"; Edit → modal `components/PageEditDialog.vue` (slug, published (switching on publishes the saved copy), tags; one PUT with only what changed, all or nothing); external posts: `components/ExternalPostDialog.vue` (`ExternalPostFields.vue`: image, link, title, description; loads the post fresh, no row prefetch; also creates them (`page` null, "+ External Post" on the posts list), a click on their row opens it, `lib/externalLink.ts`); both in the frame `PageSettingsModal.vue` (published, tags, error, buttons), Duplicate (`POST /api/pages/{id}/duplicate`: "<title> (copy)", slug `-2`…, stays on the list), Export (JSON of the saved page), Delete (confirm; disabled for locked pages)); "+ New Page" opens a row: Import (primary outline, upload icon + "Import", icon only below sm; file → `parsePageExport` → `POST /api/pages/import` → editor of the new draft, toast warns about missing images), title input, Create, cancel (x icon)) | staff |
 | `/admin/pages/:id` | `admin/PageEditor.vue` → `WebEditor` (no nav) | staff |
 | `/admin/pages/:id/preview` | `admin/PagePreview.vue` (draft preview, no nav; localized: language select (`?lang=`, the editor eye passes its language), the working copy localized client-side via `core/localize.ts`) | staff |
 | `/admin/media` | `admin/Media.vue` (rename + alt; library grid 3/4/6 cols; details in a fixed right sidebar on lg+, modal below; click again to close) | staff |
@@ -283,7 +283,7 @@ their server-rendered `<head>` (`headTags()` in `src/public/head.ts`, falls back
   cached, refreshes in the background), detail cache `cached(id)` (returns a copy) / `remember` (full details: GET,
   create, import, duplicate) / `applySaved(summary, patch?)` (a PUT's `PageSummary` → list row; summary fields minus
   `blockCount` + the sent fields merged into a cached detail) / `prefetch` (row focus, or ~150 ms pointer rest: hover
-  intent, sweeping fetches nothing) / `add` / `forget`. The editor store shows the cached detail first, then applies
+  intent, sweeping fetches nothing) / `add` (returns the row) / `forget`. The editor store shows the cached detail first, then applies
   the server copy only if nothing was edited meanwhile. Vitest `stores/pages.test.ts`.
 - Editor saving (`stores/editor.ts`): every write is `PUT /api/pages/{id}`. Saves write the working copy only (never
   live, ARCHITECTURE.md → Draft vs live); `isDirty` = title/meta/blocks JSON ≠ last saved (`savedContent`), `savePage`
@@ -327,7 +327,7 @@ Bumping nb-ui = devDependency + peerDependency here + `playground/package.json` 
 `Loading` (spinner + label, `fullscreen`; used wherever data is fetched; `index.html` has a static copy as boot loader),
 `Toast`, `ToastContainer`, `useToast()`, `UnsavedChangesDialog` + `useUnsavedChanges(dirty, save)` (`confirmLeave()`
 → Save / Don't save / Cancel; use in `onBeforeRouteLeave`; Menus + Configuration), `TagInput` (single-word chips; props
-`suggestions`/`popular`/`max`/`maxLength`/`normalize`), `Modal` (`PageEditDialog`), `Select`, `Switch`, `Badge`,
+`suggestions`/`popular`/`max`/`maxLength`/`normalize`), `Modal` (`PageSettingsModal`), `Select`, `Switch`, `Badge`,
 `EmptyState`, `useConfirm()` (every delete; never `window.confirm`; e2e clicks `confirm-ok`). Also available: `Textarea`,
 `Checkbox`, `RadioGroup`, `Dropdown`, `Tooltip`, `Tabs`, `Table`, `Pagination`, `Avatar`, `Skeleton`, `ProgressBar`, `Icon`.
 Colour props (`bg`, `text`, `border`) take theme colour names. `App.vue` mounts the global `ToastContainer` (bottom right, `bottom-[25vh]`) + `ConfirmDialog`.
@@ -368,7 +368,7 @@ src/style.css          Tailwind import + nb-ui theme.css + @source of the packag
 src/lib/web-editor/     block editor library (own CLAUDE.md)
 src/views/             route views (admin/ = page management)
 src/components/        app shell pieces (AppNav, AdminBar, SiteHeader + site/, SiteFooter, ConfigImageField, PageFilters,
-                       PageEditDialog, ActionMenu ("…" menu like nb-ui Dropdown + per-item title/testid; nb-ui icon names),
+                       PageSettingsModal with PageEditDialog + ExternalPostDialog, ActionMenu ("…" menu like nb-ui Dropdown + per-item title/testid; nb-ui icon names),
                        menus/ tree editor, ProfileDetails + ChangePasswordForm (staff + customer), backups/BackupsPanel +
                        BackupsSummary (dashboard), users/ (Profile → Users))
 src/composables/       usePageFilter (search/tag/status/sort over PageSummary[])

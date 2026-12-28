@@ -212,8 +212,14 @@ nginx, the HTML endpoint, the renderer keys and the language prefixes, for a cos
   own next to the blocks once (`Page.RichText`, until the migration `TextBlockInPosts` moved it into the first block, with its
   translations and their source hashes; `parsePageExport` does the same for old export files).
 - **Categories = tags** (live, no snapshot): post lists filter by them.
+- **External post** = `ExternalUrl` (working copy) / `PublishedExternalUrl`: only a card that leads to another website. Set on
+  create and never on or off again, so "has a page" is one stable condition (`PageQueries.WithPublicPage`): no public HTML or
+  state (404), no render, no sitemap entry, no menu link, no blocks; post lists and the newsletter email link to the address. Its
+  slug is an internal name, generated as `external-…` so it takes no page's address. Edited in the posts list's modal, not the editor;
+  saving a published one publishes and keeps `PublishedAt` (a corrected typo doesn't move the card to the top). Not a third
+  `PageKind`: hero, tags, lists, export and announcements are a post's.
 - **Post lists render from the state**: every published post as a summary (`PublicPostSummary`: title, slug, hero,
-  description = meta description else the first paragraph, cut to the same 200 characters (`PublishedExcerpts`, written on
+  externalUrl, description = meta description else the first paragraph, cut to the same 200 characters (`PublishedExcerpts`, written on
   publish, so no blocks are loaded), tags, publishedAt; newest first) rides in `RenderState` /
   `PublicStateResponse` (`posts`) and `PublicCache` (per language), so a list is server-rendered like the menu, not
   fetched. A change a card shows (post published/unpublished, live content or slug, a published post's tags) →
@@ -277,7 +283,7 @@ snapshot** (`PublishedTitle`, `PublishedMetaTitle`, `PublishedMetaDescription`, 
 `PublishedTranslations`; null title/blocks = never published).
 - Slug and tags have no snapshot: routing/organisation, live right away (a slug change on a published page re-renders).
 - Save (`PUT` with content) never touches the snapshot. Publish (`status: published`, also on an already published page
-  = "publish changes") copies working copy → snapshot, sets `PublishedAt`, re-renders. Unpublish (`status: draft`) only
+  = "publish changes") copies working copy → snapshot, sets `PublishedAt` (a published external post keeps it), re-renders. Unpublish (`status: draft`) only
   flips the status: the snapshot stays (cheap, allows a later diff), a republish copies the then-saved working copy.
 - Everything public reads the snapshot: `PublicPageService.Live` (public page/state endpoints, renderer input), menu labels
   and footer links (`PublishedTitle`), the render worker's title check. The editor and the admin preview read the working copy.

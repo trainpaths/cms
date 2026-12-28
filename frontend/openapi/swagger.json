@@ -3785,6 +3785,10 @@
               }
             ],
             "nullable": true
+          },
+          "externalUrl": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3936,6 +3940,10 @@
             "additionalProperties": {
               "type": "string"
             },
+            "nullable": true
+          },
+          "externalUrl": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -4542,6 +4550,10 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "externalUrl": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4692,6 +4704,10 @@
                 "$ref": "#/components/schemas/PageKind"
               }
             ]
+          },
+          "externalUrl": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4926,6 +4942,10 @@
           "publishedAt": {
             "type": "string",
             "format": "date-time",
+            "nullable": true
+          },
+          "externalUrl": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -5568,6 +5588,10 @@
             "additionalProperties": {
               "type": "string"
             },
+            "nullable": true
+          },
+          "externalUrl": {
+            "type": "string",
             "nullable": true
           }
         },

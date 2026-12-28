@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { BlockInstance } from '../../core/types'
 import { usePublicPostsStore } from '../../../../stores/posts'
-import { filterPosts, parseTags, postDate } from '../../../posts'
+import { filterPosts, parseTags, postDate, postLink } from '../../../posts'
 import { DEFAULT_LANGUAGE, useLanguageSwitch } from '../../../../i18n'
 import MediaImage from '../../../../components/MediaImage.vue'
 import { columnSizes, usePageImages } from '../../../images'
@@ -34,10 +34,10 @@ const tag = computed(() => languageSwitch?.current.value.tag ?? DEFAULT_LANGUAGE
 		data-testid="posts"
 	>
 		<component
-			:is="linked ? 'RouterLink' : 'div'"
+			:is="linked ? postLink(post).is : 'div'"
 			v-for="post in posts"
 			:key="post.slug"
-			v-bind="linked ? { to: { name: 'public-page', params: { slug: post.slug } } } : {}"
+			v-bind="linked ? postLink(post).attrs : {}"
 			class="flex flex-col overflow-hidden rounded-lg bg-white text-inherit no-underline shadow-xs hover:shadow-md"
 			data-testid="posts-card"
 		>
@@ -53,7 +53,14 @@ const tag = computed(() => languageSwitch?.current.value.tag ?? DEFAULT_LANGUAGE
 					class="text-xs text-gray-500"
 					>{{ postDate(post.publishedAt, tag) }}</span
 				>
-				<h3 class="m-0 text-lg font-semibold text-gray-900">{{ post.title }}</h3>
+				<h3 class="m-0 text-lg font-semibold text-gray-900">
+					{{ post.title }}
+					<span
+						v-if="post.externalUrl"
+						aria-hidden="true"
+						>↗</span
+					>
+				</h3>
 				<p
 					v-if="post.description"
 					class="m-0 line-clamp-3 text-sm text-gray-600"

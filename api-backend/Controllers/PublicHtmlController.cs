@@ -161,7 +161,7 @@ public class PublicHtmlController(AppDbContext db, RenderStatus status, CmsConfi
 		var known = KnownRender();
 		// left join on the PK (a correlated FirstOrDefault becomes a ROW_NUMBER() over the whole table)
 		var page = await db.Pages.AsNoTracking()
-			.Where(p => p.Slug == slug && p.Status == PageStatus.Published)
+			.WithPublicPage().Where(p => p.Slug == slug)
 			.LeftJoin(db.RenderedPages.Where(r => r.RendererVersion == version && r.Lang == code), p => p.Id, r => r.PageId,
 				(p, r) => new
 				{

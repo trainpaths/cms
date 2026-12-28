@@ -88,7 +88,10 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 `PageContent` renders them. If your `PageContent` override renders full-width pages (blocks with their own
 containers), set `editor.canvasWidth` to the width your pages are designed for: the canvas then uses all the space
 between the sidebars and, when narrower, lays the page out at that width and zooms it down to fit, so container
-queries (`@md:`…) see the desktop width while editing. Phones edit at their real width.
+queries (`@md:`…) see the desktop width while editing. Phones edit at their real width. Layouts that do put the blocks in a
+column (a `PostContent` override, a template with its own `max-w-*`) need no setting: the editor renders the page's layout
+invisibly with one stand-in block of an unknown type and gives the blocks the width it gets there. So a layout must cope with
+`config: null`, empty `title` and `media`, as the admin preview's do; one that fails or shows no blocks gets the whole canvas.
 On desktop the editor header's phone button (mobile view) shows any page at 390px, unzoomed, the way a phone
 lays it out: check your blocks' small-screen layout there.
 
@@ -212,9 +215,15 @@ filter by.
   (stable). A post with a `template` in the config renders with the template instead.
 - **Text**: the Text block (`RichTextView`; "Heading 1-3" are `h2`-`h4`). Its look: class `rich-text` (`@layer components`, so
   rules in the site's `style.css` win).
+- **External posts** ("+ External Post"): a card that leads to another website. No page, no editor, no footer: image, link, title,
+  description, published and tags are edited in a modal in the posts list. They are in the same post lists with
+  `externalUrl` set, and `/{slug}` answers 404: **a list of your own must link to `post.externalUrl` when there is one**.
+  `postLink(post)` picks the link for every post (external: in a new tab):
+  `<component :is="postLink(post).is" v-bind="postLink(post).attrs">`. The built-in `posts` block and the new-post email do. The modal edits the default
+  language's title and description.
 - Post lists: every published post reaches the public app with the page state (`posts`, newest first: `title`,
   `slug`, `hero` (a `MediaRef` for `<MediaImage>`, or null), `description` (meta description, else the first paragraph of its text, 200 characters at most), `tags`,
-  `publishedAt`), so lists are server-rendered without a request. Read them reactively with
+  `publishedAt`, `externalUrl` (external posts, else null)), so lists are server-rendered without a request. Read them reactively with
   `usePublicPostsStore().posts`, select with `filterPosts(posts, { tags, limit })` (tags: any of, normalized;
   `parseTags('news, events')` for a text setting), dates with `postDate(publishedAt, tag)` (UTC: server and browser
   agree). The HTML carries them only when something on the page read `posts` while it was rendered; read later (a search

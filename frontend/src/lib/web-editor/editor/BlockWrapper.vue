@@ -140,51 +140,57 @@ function onDragStart(e: DragEvent) {
 					>
 						<Icon name="grip" />
 					</span>
-					<span class="size-20 text-gray-300">
+					<span
+						class="mr-4 size-20 text-gray-300"
+						:title="blockLabels.title(blockType)"
+					>
 						<component
 							:is="blockType.icon"
 							class="h-full w-full"
 						/>
 					</span>
-					<!-- narrow canvas (column < 320px): icon only, keeps the toolbar on one row -->
-					<span class="text-md mr-6 text-gray-300 @max-xs:hidden">{{ blockLabels.title(blockType) }}</span>
-					<button
-						class="floating-toolbar-btn"
-						:title="$t('admin.moveUp')"
-						:disabled="first"
-						@click.stop="store.moveBlock(block.id, 'up')"
-					>
-						&#8593;
-					</button>
-					<button
-						class="floating-toolbar-btn"
-						:title="$t('admin.moveDown')"
-						:disabled="last"
-						@click.stop="store.moveBlock(block.id, 'down')"
-					>
-						&#8595;
-					</button>
-					<button
-						class="floating-toolbar-btn"
-						:title="$t('admin.pages.duplicate')"
-						@click.stop="store.duplicateBlock(block.id)"
-					>
-						&#10697;
-					</button>
-					<button
-						class="floating-toolbar-btn text-red-400 hover:text-red-300"
-						:title="$t('admin.remove')"
-						@click.stop="store.removeBlock(block.id)"
-					>
-						<Icon
-							name="trash"
-							:size="18"
-						/>
-					</button>
 					<span
 						:id="`inline-toolbar-${block.id}`"
-						class="contents"
+						class="peer contents"
 					></span>
+					<!-- same place for every block: far right, one unit when the toolbar wraps; divider only after block controls -->
+					<div
+						class="ml-auto flex items-center gap-2 border-gray-600 peer-not-empty:border-l peer-not-empty:pl-4"
+					>
+						<button
+							class="floating-toolbar-btn"
+							:title="$t('admin.moveUp')"
+							:disabled="first"
+							@click.stop="store.moveBlock(block.id, 'up')"
+						>
+							&#8593;
+						</button>
+						<button
+							class="floating-toolbar-btn"
+							:title="$t('admin.moveDown')"
+							:disabled="last"
+							@click.stop="store.moveBlock(block.id, 'down')"
+						>
+							&#8595;
+						</button>
+						<button
+							class="floating-toolbar-btn"
+							:title="$t('admin.pages.duplicate')"
+							@click.stop="store.duplicateBlock(block.id)"
+						>
+							&#10697;
+						</button>
+						<button
+							class="floating-toolbar-btn text-red-400 hover:text-red-300"
+							:title="$t('admin.remove')"
+							@click.stop="store.removeBlock(block.id)"
+						>
+							<Icon
+								name="trash"
+								:size="18"
+							/>
+						</button>
+					</div>
 				</div>
 			</Teleport>
 		</div>

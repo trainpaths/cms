@@ -112,7 +112,8 @@ No backend change is needed.
 - A **rich text** keeps its keys and its undo while the cursor is in it (`contenteditable`, its toolbar `data-own-keys`);
   focusing it selects its block. For the block history everything typed from focus to blur is one step
   (`updateBlockAttributes(id, attrs, group)`).
-- Floating toolbar per block: move up/down, duplicate, remove, plus a `#inline-toolbar-{id}` teleport target. It sits above
+- Floating toolbar per block: grip, icon, the block's own controls (`#inline-toolbar-{id}` teleport target), then move up/down,
+  duplicate, remove at the far right, the same place for every block. It sits above
   the block (below it without room), its right edge at 70% of the block's width (moved where it would leave the canvas), and is `sticky` in a rail as tall as the block: it stays in reach in a long text.
   Below 768px (`useIsMobile`) the selected block's toolbar is teleported into a sticky bar at the top of the
   canvas (`#editor-mobile-toolbar`) and the sidebars are full-screen modals (one at a time).

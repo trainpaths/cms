@@ -25,6 +25,8 @@ public record PageUpdate(PageSummary Page, bool StatusChanged, bool LiveChanged,
 public class PageService(AppDbContext db, CmsConfig cms)
 {
 	private const string HeroOnPostsOnly = "Only posts have a hero image.";
+	private const string LinkOnPostsOnly = "Only posts can be external.";
+	private const string NoBlocks = "An external post has no content of its own.";
 
 	public async Task<List<PageSummary>> ListAsync(CancellationToken ct)
 	{
@@ -34,14 +36,14 @@ public class PageService(AppDbContext db, CmsConfig cms)
 			.Select(p => new
 			{
 				p.Id, p.Title, p.Slug, p.Status, p.BlockCount, p.CreatedAt, p.UpdatedAt, p.PublishedAt,
-				p.HasUnpublishedChanges, p.Kind,
+				p.HasUnpublishedChanges, p.Kind, p.ExternalUrl,
 				Tags = p.PageTags.Select(pt => pt.Tag.Name).OrderBy(n => n).ToList(),
 			})
 			.ToListAsync(ct);
 		// Locked + Editable after materializing: cms.Page(slug) isn't SQL
 		return pages.Select(p => new PageSummary(p.Id, p.Title, p.Slug, p.Status, p.Tags, p.BlockCount, p.CreatedAt,
 			p.UpdatedAt, p.PublishedAt, p.HasUnpublishedChanges, cms.Page(p.Slug) is { IsLocked: true },
-			cms.Page(p.Slug) is not { Editable: false }, p.Kind)).ToList();
+			cms.Page(p.Slug) is not { Editable: false }, p.Kind, p.ExternalUrl)).ToList();
 	}
 
 	public async Task<PageDetail?> GetAsync(Guid id, CancellationToken ct)
@@ -60,6 +62,7 @@ public class PageService(AppDbContext db, CmsConfig cms)
 					Status = p.Status,
 					Kind = p.Kind,
 					HeroMediaId = p.HeroMediaId,
+					ExternalUrl = p.ExternalUrl,
 					Fields = p.Fields,
 					MetaTitle = p.MetaTitle,
 					MetaDescription = p.MetaDescription,
@@ -88,11 +91,14 @@ public class PageService(AppDbContext db, CmsConfig cms)
 		var blocks = req.Blocks ?? [];
 		if (PageBlocks.Validate(blocks) is { } blockError)
 			return ServiceResult.Invalid(blockError);
+		var (externalUrl, linkError) = ValidateLink(req.ExternalUrl, req.Kind, blocks);
+		if (linkError is not null)
+			return ServiceResult.Invalid(linkError);
 
 		string slug;
 		if (string.IsNullOrWhiteSpace(req.Slug))
 		{
-			slug = await PageSlugs.UniqueAsync(db, cms, title, ct);
+			slug = await PageSlugs.UniqueAsync(db, cms, ExternalLinks.SlugSource(title, externalUrl), ct);
 		}
 		else
 		{
@@ -108,6 +114,7 @@ public class PageService(AppDbContext db, CmsConfig cms)
 			Title = title,
 			Slug = slug,
 			Kind = req.Kind ?? PageKind.Page,
+			ExternalUrl = externalUrl,
 			Blocks = blocks,
 			BlockCount = PageBlocks.Count(blocks),
 			CreatedById = staffId,
@@ -140,6 +147,9 @@ public class PageService(AppDbContext db, CmsConfig cms)
 		var kind = req.Kind ?? PageKind.Page;
 		if (req.HeroMediaId is not null && kind != PageKind.Post)
 			return ServiceResult.Invalid(HeroOnPostsOnly);
+		var (externalUrl, linkError) = ValidateLink(req.ExternalUrl, kind, req.Blocks);
+		if (linkError is not null)
+			return ServiceResult.Invalid(linkError);
 		// another site's fields may not exist here: fitted away, not rejected
 		var (fields, fieldError) = PageFieldValues.Normalize(cms.PageFields,
 			(req.Fields ?? []).Where(f => cms.PageFields.Any(d => d.Key == f.Key)).ToDictionary());
@@ -158,6 +168,7 @@ public class PageService(AppDbContext db, CmsConfig cms)
 			Tags = tagNames,
 			HeroMediaId = req.HeroMediaId,
 			Fields = fields!,
+			ExternalUrl = externalUrl,
 		}, staffId, ct);
 		var found = detail.Media.Select(m => m.Id).ToHashSet();
 		var referenced = MediaService.CollectIds(req.Blocks);
@@ -192,6 +203,7 @@ public class PageService(AppDbContext db, CmsConfig cms)
 			Tags = Tag.SplitNames(source.Tags),
 			HeroMediaId = page.HeroMediaId,
 			Fields = new(page.Fields),
+			ExternalUrl = page.ExternalUrl,
 		}, staffId, ct));
 	}
 
@@ -208,6 +220,7 @@ public class PageService(AppDbContext db, CmsConfig cms)
 		public required List<string> Tags { get; init; }
 		public required Guid? HeroMediaId { get; init; }
 		public required Dictionary<string, string> Fields { get; init; }
+		public required string? ExternalUrl { get; init; }
 	}
 
 	private Task<PageDetail> CreateDraftAsync(Draft draft, Guid staffId, CancellationToken ct) =>
@@ -216,10 +229,11 @@ public class PageService(AppDbContext db, CmsConfig cms)
 			var page = new Page
 			{
 				Title = draft.Title,
-				Slug = await PageSlugs.UniqueAsync(db, cms, draft.SlugSource, ct),
+				Slug = await PageSlugs.UniqueAsync(db, cms, ExternalLinks.SlugSource(draft.SlugSource, draft.ExternalUrl), ct),
 				Kind = draft.Kind,
 				HeroMediaId = draft.HeroMediaId,
 				Fields = draft.Fields,
+				ExternalUrl = draft.ExternalUrl,
 				Blocks = draft.Blocks,
 				Translations = draft.Translations,
 				BlockCount = PageBlocks.Count(draft.Blocks),
@@ -311,10 +325,12 @@ public class PageService(AppDbContext db, CmsConfig cms)
 		public bool HasHero { get; init; }
 		public Guid? Hero { get; init; }
 		public Dictionary<string, string>? Fields { get; init; }
+		public string? ExternalUrl { get; init; }
 
 		/// <summary>Anything of the working copy (slug and tags are live).</summary>
 		public bool HasContent => HasHero || Title is not null || MetaTitle is not null || MetaDescription is not null
-			|| Blocks is not null || Translations is not null || Fields is not null;
+			|| Blocks is not null || Translations is not null || Fields is not null
+			|| ExternalUrl is not null;
 
 		/// <summary>All but the tags (rows of their own).</summary>
 		public void ApplyTo(Page page)
@@ -325,6 +341,7 @@ public class PageService(AppDbContext db, CmsConfig cms)
 			page.MetaDescription = MetaDescription ?? page.MetaDescription;
 			page.Translations = Translations ?? page.Translations;
 			page.Fields = Fields ?? page.Fields;
+			page.ExternalUrl = ExternalUrl ?? page.ExternalUrl;
 			if (HasHero)
 				page.HeroMediaId = Hero;
 			if (Blocks is not null)
@@ -400,6 +417,19 @@ public class PageService(AppDbContext db, CmsConfig cms)
 				return ServiceResult.Invalid(fieldError);
 		}
 
+		string? externalUrl = null;
+		if (page.ExternalUrl is not null && req.Blocks is { Count: > 0 })
+			return ServiceResult.Invalid(NoBlocks);
+		if (req.ExternalUrl is not null)
+		{
+			// lists, renders and links rely on it: external or not is decided on create
+			if (page.ExternalUrl is null)
+				return ServiceResult.Invalid("Only a post created as external has a link.");
+			(externalUrl, var linkError) = ExternalLinks.Normalize(req.ExternalUrl);
+			if (linkError is not null)
+				return ServiceResult.Invalid(linkError);
+		}
+
 		return ServiceResult.Ok(new Changes
 		{
 			Title = title,
@@ -412,7 +442,18 @@ public class PageService(AppDbContext db, CmsConfig cms)
 			HasHero = req.HeroMediaId is not null,
 			Hero = hero,
 			Fields = fields,
+			ExternalUrl = externalUrl,
 		});
+	}
+
+	/// <summary>The link of a post to create; null = a normal post or page.</summary>
+	private static (string? Value, string? Error) ValidateLink(string? url, PageKind? kind, List<Block> blocks)
+	{
+		if (url is null)
+			return (null, null);
+		if (kind != PageKind.Post)
+			return (null, LinkOnPostsOnly);
+		return blocks.Count > 0 ? (null, NoBlocks) : ExternalLinks.Normalize(url);
 	}
 
 	/// <summary>Tracks the difference to <paramref name="current"/>; the caller saves.</summary>
@@ -462,7 +503,8 @@ public class PageService(AppDbContext db, CmsConfig cms)
 
 	private PageSummary ToSummary(Page p, List<string> tags) =>
 		new(p.Id, p.Title, p.Slug, p.Status, tags, p.BlockCount, p.CreatedAt, p.UpdatedAt, p.PublishedAt,
-			p.HasUnpublishedChanges, cms.Page(p.Slug) is { IsLocked: true }, cms.Page(p.Slug) is not { Editable: false }, p.Kind);
+			p.HasUnpublishedChanges, cms.Page(p.Slug) is { IsLocked: true }, cms.Page(p.Slug) is not { Editable: false }, p.Kind,
+			p.ExternalUrl);
 
 	/// <param name="tags">sorted names (every caller knows them: no tags query)</param>
 	private async Task<PageDetail> ToDetailAsync(Page p, List<string> tags, CancellationToken ct)
@@ -473,6 +515,6 @@ public class PageService(AppDbContext db, CmsConfig cms)
 				PageFieldValues.MediaIds(cms.PageFields, p.HeroMediaId, p.Fields), ct),
 			p.CreatedAt, p.UpdatedAt, p.PublishedAt, p.HasUnpublishedChanges, config?.Template,
 			config?.IsLocked ?? false, config?.Editable ?? true, p.MetaTitle, p.MetaDescription, p.Translations, p.Kind,
-			p.HeroMediaId, PageFieldValues.Fit(cms.PageFields, p.Fields));
+			p.HeroMediaId, PageFieldValues.Fit(cms.PageFields, p.Fields), p.ExternalUrl);
 	}
 }

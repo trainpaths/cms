@@ -14,6 +14,10 @@ export const CONFIG_VALUE_MAX = 1000
 export const CONFIG_ADDRESS_PART_MAX = 200
 export const CONFIG_FIELD_TYPES: ConfigFieldType[] = ['text', 'email', 'phone', 'link', 'address']
 
+/** `PageTexts.MaxTitleLength`, `ExternalLinks.MaxLength` in the API. */
+export const PAGE_TITLE_MAX = 200
+export const EXTERNAL_URL_MAX = 2000
+
 /** `PageTexts.MaxMetaTitleLength` / `MaxMetaDescriptionLength` in the API. */
 export const META_TITLE_MAX = 70
 export const META_DESCRIPTION_MAX = 200
