@@ -98,7 +98,7 @@ public class PageService(AppDbContext db, CmsConfig cms)
 		string slug;
 		if (string.IsNullOrWhiteSpace(req.Slug))
 		{
-			slug = await PageSlugs.UniqueAsync(db, cms, title, ct);
+			slug = await PageSlugs.UniqueAsync(db, cms, ExternalLinks.SlugSource(title, externalUrl), ct);
 		}
 		else
 		{
@@ -229,7 +229,7 @@ public class PageService(AppDbContext db, CmsConfig cms)
 			var page = new Page
 			{
 				Title = draft.Title,
-				Slug = await PageSlugs.UniqueAsync(db, cms, draft.SlugSource, ct),
+				Slug = await PageSlugs.UniqueAsync(db, cms, ExternalLinks.SlugSource(draft.SlugSource, draft.ExternalUrl), ct),
 				Kind = draft.Kind,
 				HeroMediaId = draft.HeroMediaId,
 				Fields = draft.Fields,

@@ -58,7 +58,7 @@ public record PageDetail(
 
 /// <summary>
 /// Slug is generated from the title when omitted. <see cref="Kind"/>: page (default) or post, fixed afterwards.
-/// <see cref="ExternalUrl"/> (posts only) makes it an external post, for good.
+/// <see cref="ExternalUrl"/> (posts only) makes it an external post, for good (generated slug: <c>external-…</c>).
 /// </summary>
 public record CreatePageRequest(
 	[Required, MaxLength(PageTexts.MaxTitleLength)] string Title,
