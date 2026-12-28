@@ -68,6 +68,7 @@ pnpm dev                 # postgres + seaweedfs + api in docker, playground Vite
 pnpm build:back          # dotnet build → regenerates frontend/openapi/swagger.json (commit it; CI checks drift)
 pnpm gen-api             # regenerate the typed client frontend/src/api/ from swagger.json (commit it; CI checks drift)
 pnpm lint                # ESLint (package + playground)
+pnpm format              # Prettier: run before every commit (CI: format:check)
 pnpm typecheck           # vue-tsc: package + playground
 pnpm build:front         # playground type-check + build (client + SSR bundles)
 pnpm test:back           # xUnit (needs Docker for Testcontainers)
@@ -132,11 +133,12 @@ Typed client generated from the committed contract (and committed itself: instan
   objects, switch expressions: trailing comma on the last item, closing bracket on its own line.
   Parameter/argument lists (records, primary ctors, calls) can't take a trailing comma, so their `)`
   stays on the last item's line.
-- **Frontend**: tabs, ESLint (`pnpm lint`); multi-line lists end with a trailing comma.
+- **Frontend**: Prettier decides the formatting (`.prettierrc`; `pnpm format`, checked in CI; not C#, Markdown, YAML and
+  HTML: `.prettierignore`), ESLint the rest (`pnpm lint`).
 
 ## CI + releases (.github/workflows/)
 `ci.yml` runs on PRs into `dev` and `main` + pushes to `main`. **backend**: vulnerable-package check, `dotnet test`,
-OpenAPI drift check. **frontend**: `pnpm audit`, generated-client drift check, lint, typecheck, Vitest, compose stack,
+OpenAPI drift check. **frontend**: `pnpm audit`, generated-client drift check, lint, Prettier check, typecheck, Vitest, compose stack,
 Playwright from `playground/` (with a bootstrap super admin for the editor specs), plus `test:demo` + `build:demo`.
 Dependabot opens weekly update PRs into `dev` (its config is read from `main`). `pages.yml`: push to `main` → `build:demo` → GitHub Pages
 (https://trainpaths.github.io/cms/; repo Settings → Pages → Source "GitHub Actions").
