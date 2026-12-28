@@ -114,7 +114,7 @@ const router = createRouter({
 		},
 		{
 			// Published CMS pages. Static routes above always win (vue-router ranks them higher);
-			// the API also rejects slugs that collide with them (PageService.ReservedSlugs).
+			// the API also rejects slugs that collide with them (PageSlugs.Reserved).
 			path: '/:slug',
 			name: 'public-page',
 			component: () => import('../views/NotFound.vue'),

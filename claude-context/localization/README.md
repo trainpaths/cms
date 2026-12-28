@@ -66,7 +66,7 @@ Phase 4: `POST /api/translate` (`TranslateController`, `ITranslator` → `DeepLT
 `DEEPL_API_KEY`), `InstanceConfig.machineTranslation`, editor `useMachineTranslation` + `store.applyTranslations`.
 API (`api-backend/`): `Services/Cms/CmsConfig.cs` `CmsSiteLang { Default, Localization, Tags, IsLocalized, CodeOf(tag) }`
 (read from a string or the object by `CmsSiteLangConverter`), `CmsConfigLoader.ValidateLang` (tags, unique codes, no
-code equal to a `PageService.ReservedSlugs` entry or a configured page slug). The API doesn't use the languages for
+code equal to a `PageSlugs.Reserved` entry or a configured page slug). The API doesn't use the languages for
 anything else yet. Playground config: en-US default + de-CH, it-CH, fr-CH.
 
 ## Conventions every phase follows

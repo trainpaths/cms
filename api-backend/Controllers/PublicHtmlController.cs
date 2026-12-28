@@ -61,7 +61,7 @@ public class PublicHtmlController(AppDbContext db, RenderStatus status, CmsConfi
 			return Permanent("/");
 		if (slug == "home")
 			return RedirectPermanent("/");
-		if (PageService.ReservedSlugs.Contains(slug) && !PublicScreens.Contains(slug))
+		if (PageSlugs.Reserved.Contains(slug) && !PublicScreens.Contains(slug))
 			return Accel(SpaShell);
 		if (RememberedLanguage(slug) is { } redirect)
 			return redirect;
@@ -91,7 +91,7 @@ public class PublicHtmlController(AppDbContext db, RenderStatus status, CmsConfi
 		if (PublicScreens.Contains(slug))
 			return Screen(slug, lang);
 		// admin routes have no language: /de/admin → /admin
-		if (PageService.ReservedSlugs.Contains(slug))
+		if (PageSlugs.Reserved.Contains(slug))
 			return Permanent($"/{slug}");
 		return await ServeAsync(slug, lang, ct);
 	}

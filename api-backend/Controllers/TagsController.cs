@@ -7,14 +7,14 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace api_backend.Controllers;
 
-/// <summary>Page tags in use. Tags are set per page (<c>PUT /api/pages/{id}/tags</c>).</summary>
+/// <summary>Page tags in use. Tags are set per page (<c>PUT /api/pages/{id}</c>).</summary>
 [ApiController]
 [Route("api/tags")]
 [Authorize(Policy = AuthPolicies.StaffOnly)]
 [EnableRateLimiting(RateLimitPolicies.Pages)]
-public class TagsController(PageService pages) : ControllerBase
+public class TagsController(AppDbContext db) : ControllerBase
 {
 	[HttpGet]
 	public async Task<ActionResult<List<TagUsage>>> List(CancellationToken ct) =>
-		Ok(await pages.ListTagsAsync(ct));
+		Ok(await PageTagging.ListAsync(db, ct));
 }

@@ -260,7 +260,7 @@ Text with bold, links and headings lives in the **Text block** (named `paragraph
 - `translationSources` (optional, same shape, string values ≤ 16 chars): per translation, the editor's hash of the
   default text it was made from (outdated check); opaque to the API, never public. Page translations carry the same in
   `sources` (`{ title, metaTitle, metaDescription }`, "" = none).
-- The backend does **not** know block types. It validates structure only (`PageService.ValidateBlocks`):
+- The backend does **not** know block types. It validates structure only (`PageBlocks.Validate`):
   non-empty `id` (≤64), `name` matches `^[a-z0-9-]+$`, attribute (and translation) values are string/number/boolean
   or a **rich text document**, depth ≤ 10, ≤ 2000 blocks. Explicit JSON nulls for `attributes`/`innerBlocks` are normalized to empty.
 - A document (`RichTextNode`, see Rich text) is the one object allowed as a value: checked and normalized by
@@ -315,17 +315,17 @@ snapshot** (`PublishedTitle`, `PublishedMetaTitle`, `PublishedMetaDescription`, 
 
 ## Slugs and the public route
 - Public URL is `/{slug}` (clean, single segment). vue-router ranks static routes above `/:slug`, so app
-  routes always win; the API additionally rejects `PageService.ReservedSlugs`
+  routes always win; the API additionally rejects `PageSlugs.Reserved`
   (customer screens `login`, `register`, `forgot-password`, `reset-password`, `verify-email`, `user` (account pages
   `/user/*`), then `dashboard`, `admin`, `api`, `health`, `assets`, `_diagnostics`). **Adding a top-level frontend
-  route? Add its first segment to `ReservedSlugs`.**
+  route? Add its first segment to `PageSlugs.Reserved`.**
 - Slug rules: kebab-case, 1–100 chars. Omitted on create → generated from the title, de-duplicated with
   `-2`, `-3`…; a reserved generated slug gets `-page`. An explicitly taken slug → 409.
 - Slug changes are saved separately from content (`PUT` with only `slug`) so a bad slug never blocks autosave.
-- `ReservedSlugs` also routes requests: nginx sends every single-segment path to the API's HTML endpoint, which
+- `PageSlugs.Reserved` also routes requests: nginx sends every single-segment path to the API's HTML endpoint, which
   answers customer screens itself and the other reserved ones with the admin SPA (see Public pages). A frontend route
   missing from the list gets a 404.
-- On a localized site the language codes are reserved too (`PageService.SlugError`: `/de` is the German home); a
+- On a localized site the language codes are reserved too (`PageSlugs.Validate`: `/de` is the German home); a
   title that slugifies to one gets `-page`. A page that already had a newly configured code as slug is unreachable:
   logged as a warning on startup, never renamed automatically.
 

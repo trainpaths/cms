@@ -17,9 +17,9 @@ CmsConfig.cs        records CmsConfig { publicAuth, newsletter { enabled, confir
                     locked, editable, footer, blocks }; IsLocked = locked || template; SiteConfigSchema() (core + instance)
 CmsConfigLoader.cs  Load (path = Cms:ConfigPath relative to the content root, default cms.config.json; missing →
                     CmsConfig.Default = DefaultPages + public auth off), Parse (strict JSON: unknown keys fail,
-                    `$schema`/comments/trailing commas ok), Validate (slugs via PageService.ValidateSlug, unique, title,
-                    kebab template, editable:false needs a template, blocks via ValidateBlocks, exclude names, lang tags (localized:
-                    unique codes, no code equal to a ReservedSlugs entry or configured page slug),
+                    `$schema`/comments/trailing commas ok), Validate (slugs via PageSlugs.Validate, unique, title,
+                    kebab template, editable:false needs a template, blocks via PageBlocks.Validate, exclude names, lang tags (localized:
+                    unique codes, no code equal to a PageSlugs.Reserved entry or configured page slug),
                     theme colour keys kebab + values hex/colour function (ColorPattern, mirrors frontend/server/theme.js),
                     site config keys camelCase + unique, defaults/required ⊆ presets) → InvalidOperationException listing problems
 SiteConfigSchema.cs SiteConfigSchema + ConfigFieldDef/ConfigGroupDef/ConfigPresetDef + CoreSiteConfig (firmName, contact): see Site config
@@ -47,7 +47,7 @@ PagesController        /api/pages            [Authorize(StaffOnly)], rate limit 
                                  working copy only; status published = copy it to the live snapshot (also when already
                                  published) + PublishedAt, draft = unpublish (snapshot kept, PublishedAt null); tags = full
                                  replace (tags only: UpdatedAt untouched, no render unless a published post's)
-  POST   /{id}/duplicate       → 201 PageDetail: draft "{title} (copy)", slug UniqueSlugFrom(source slug), blocks/meta/tags
+  POST   /{id}/duplicate       → 201 PageDetail: draft "{title} (copy)", slug PageSlugs.UniqueAsync(source slug), blocks/meta/tags
   DELETE /{id}                 → 204 | 400 (locked config page) | 404
   POST/PUT carry [RequestSizeLimit(2 MB)] (global cap is 64 KB)
 PublicPagesController  /api/public/pages     [AllowAnonymous], rate limit "pages"
@@ -71,18 +71,18 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   title/blocks = never published; slug + tags are live). Public readers go through `PublicPageService.Live` (projection, never
   loads the working tree), menus/footer/render worker use `PublishedTitle`; `GetAsync` (editor) projects without
   `PublishedBlocks`. Translations: `Translations`/`PublishedTranslations` (jsonb `{code: PageTextTranslation(title,
-  metaTitle, metaDescription)}`, empty = untranslated, normalized by `NormalizeTranslations`: code `^[a-z]{2,3}$`,
+  metaTitle, metaDescription)}`, empty = untranslated, normalized by `PageTexts.NormalizeTranslations`: code `^[a-z]{2,3}$`,
   trimmed, field limits, empty entries dropped) + per-block `Block.Translations` (see Block validation); public reads go
   through `PublicPageService.Localize(live, code, defaultCode)` (overlay + fallback, strips `translations`) and
   `LiveTitle` (menus, footer links); `GetPublishedByIdsAsync(ids, codes)` returns every language from one query.
-  `HasUnpublishedChanges` (stored) = published && working ≠ snapshot (`MatchesSnapshot`: block JSON + translations),
+  `HasUnpublishedChanges` (stored) = published && working ≠ snapshot (`PageSnapshot.Matches`: block JSON + translations),
   recomputed when content or status is written. Tests that publish via the DB must set `PublishedTitle`/`PublishedBlocks`.
 - Page fields (ARCHITECTURE.md → Page fields): `CmsConfig.PageFields` (`PageFieldDef`: key/label/type/hint/options;
   `Services/Cms/PageFields.cs` with `PageFieldValues` Normalize/Fit/MediaIds/Same), `Page.Fields` + `PublishedFields`
   jsonb, `PageDetail`/`PublicPage.Fields`, `UpdatePageRequest`/`ImportPageRequest.Fields`, `CmsPageConfig.Fields` seeded;
   image values in the media refs (`PageFieldValues.MediaIds`); `InstanceConfig.PageFields`.
 - Posts (ARCHITECTURE.md → Posts): `Page.Kind` (`PageKind` Page|Post, string, set on create/import/duplicate only),
-  `HeroMediaId`/`PublishedHeroMediaId` (snapshot like the title; `MatchesSnapshot` compares it; media refs include it;
+  `HeroMediaId`/`PublishedHeroMediaId` (snapshot like the title; `PageSnapshot.Matches` compares it; media refs include it;
   pages reject a hero). `PublicPageService.GetPublishedPostsAsync(codes)` → `PublicPostSummary` per language (two queries:
   live posts with string_agg tags but no blocks, heroes); its texts = `Page.PublishedExcerpts` (`PostExcerpts`: first paragraph
   per language, written on publish, cut to 200 characters when read (`MaxLength` = the meta description's); `FillMissingAsync` after every `MigrateAsync` for posts published before v0.8.1); `PageUpdate.PostsChanged` → `PagesController` calls `Refresh()`.
@@ -90,22 +90,26 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   block attribute or translation value (and `NewsletterEmail.Body`). Unknown nodes/marks/attributes fail to deserialize (400);
   `RichText.Normalize` checks structure, heading level 2-4, links and limits, and drops defaults (empty = null / `""`).
   `FirstParagraph` reads documents and old plain strings. **Never compare with `==`** (lists by reference) or as JSON
-  text (jsonb reorders keys): `JsonElement.DeepEquals`, as `MatchesSnapshot` does.
-- `Models/Pages/Page.cs` (entity, `PageStatus` Draft|Published stored as string, `BlockCount` = `PageService.CountBlocks`
+  text (jsonb reorders keys): `JsonElement.DeepEquals`, as `PageSnapshot.Matches` does.
+- `Models/Pages/Page.cs` (entity, `PageStatus` Draft|Published stored as string, `BlockCount` = `PageBlocks.Count`
   of `Blocks`, set on every blocks write + by the seeder, so `GET /api/pages` never reads `Blocks`), `Models/Pages/Block.cs`
   (recursive: `Id`, `Name`, `Dictionary<string, JsonElement> Attributes`, `Translations?` (code → attributes, omitted
   when null), `List<Block> InnerBlocks`).
-- `Services/Pages/PageService.cs` returns `ServiceResult<T>` (`Services/ServiceResult.cs`: `ServiceResult.Ok(value)` / `.NotFound` / `.Conflict(…)` / `.Invalid(…)`, `ServiceError`: NotFound |
-  Conflict (slug taken) | Invalid), like the media, menu and backup services; controllers map errors to ProblemDetails
+- `Services/Pages/`: `PageService` (admin CRUD; an update = `ValidateAsync` → `Changes.ApplyTo` → `PageSnapshot.Publish` →
+  save → `PageUpdate`) on top of static rules without state: `PageSlugs` (validate, slugify, free slug; `IsKebabCase` also
+  for menu handles + config names), `PageBlocks` (validate, count, clone, compare trees), `PageTexts` (title/meta limits,
+  translations), `PageTagging` (tags), `PageSnapshot` (working ↔ live copy). `PublicPageService` = what visitors read.
+- Services return `ServiceResult<T>` (`Services/ServiceResult.cs`): `ServiceResult.Ok(value)`, `.NotFound`, `.Conflict(…)` (e.g. slug
+  taken), `.Invalid(…)`; `result.Failure` passes one on as another result. Controllers map errors to ProblemDetails
   via `this.ToProblem(result, Titles)` (`Controllers/ServiceProblems.cs`: 404 title only, 409/400 with the detail).
   A write that looks something up first (slug, handle, tag) goes through `db.RetryLostRaceAsync` (`Services/WriteConflicts.cs`):
   another request may take or delete it before the save. Status is exposed as lowercase `"draft"|"published"`.
-- Slugs: kebab-case, ≤100, generated from title when omitted (dedup `-2`, `-3`), `ReservedSlugs` rejected
+- Slugs: kebab-case, ≤100, generated from title when omitted (dedup `-2`, `-3`; `PageSlugs`), `PageSlugs.Reserved` rejected
   (customer screens incl. `user` for `/user/*`, admin SPA routes, API paths — keep in sync with `PublicScreens` and
   `frontend/src/router/index.ts`; `PublicHtmlController` also uses the list to send non-screen ones to the admin SPA).
-  Localized site: the language codes too (`SlugError`; generated ones get `-page`; `PageSeeder` warns about existing
+  Localized site: the language codes too (`PageSlugs.Validate(slug, cms)`; generated ones get `-page`; `PageSeeder` warns about existing
   pages whose slug became a code).
-- Block validation (`ValidateBlocks`): id non-empty ≤64, name `^[a-z0-9-]+$`, attribute values primitive or a rich text
+- Block validation (`PageBlocks.Validate`): id non-empty ≤64, name `^[a-z0-9-]+$`, attribute values primitive or a rich text
   document (normalized in place by `RichText.Normalize(JsonElement, Usage)`; one `Usage` per language = limits per page),
   translations: codes `^[a-z]{2,3}$`, the same values, empty languages dropped (none left → null; unknown codes kept),
   depth ≤10, ≤2000 blocks; null attributes/innerBlocks normalized to empty. No knowledge of block types.
@@ -122,7 +126,7 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   the live title in any language or the slug changed); a published post's tags → `Refresh()` (post lists show them); saves of the
   working copy and other tags → nothing.
 - Import (`PageService.ImportAsync`, page export files of `frontend/src/lib/pageExport.ts`): same validation as create +
-  meta + tags (validated before anything is written); slug = the given one (or the title) through `UniqueSlugFromAsync`,
+  meta + tags (validated before anything is written); slug = the given one (or the title) through `PageSlugs.UniqueAsync`,
   so taken/reserved/invalid slugs get a free variant instead of 409. Shares `CreateDraftAsync` with `DuplicateAsync`. `missingMediaIds` = `mediaId`s
   (`MediaService.CollectIds`) not in `media_assets`: kept in the blocks, image renders empty.
 - Page meta: `MetaTitle` (≤70) / `MetaDescription` (≤200), columns (default ''), edited in the editor (partial PUT; empty
@@ -387,7 +391,7 @@ UserAdminService      Scoped      user management: staff (super admins) + custom
 ActiveStaffHandler    Scoped      authorization handler of ActiveStaffRequirement
 AccountService        Scoped      customer email-verification + password-reset flows
 CmsConfig             Singleton   instance config (CmsConfigLoader.Load), see Instance config
-PageService           Scoped      CMS pages: CRUD (one partial update incl. status + tags), duplicate, slug rules, block validation, config page rules
+PageService           Scoped      CMS pages: CRUD (one partial update incl. status + tags), duplicate, publish, config page rules
 PublicPageService     Scoped      what visitors read: live snapshots by slug / ids / as post list, Localize, LiveTitle
 MediaService          Scoped      media library: upload validation, alt, delete, resolve block media refs
 MediaVariantService   Scoped      resized WebP versions: create + store, delete

@@ -17,6 +17,9 @@ public enum ServiceError
 /// </summary>
 public record ServiceResult<T>(T? Value, ServiceError? Error = null, string? Detail = null)
 {
+	/// <summary>To pass a failure on as another result; null when it worked.</summary>
+	public ServiceFailure? Failure => Error is { } error ? new(error, Detail) : null;
+
 	public static implicit operator ServiceResult<T>(ServiceFailure failure) => new(default, failure.Error, failure.Detail);
 }
 

@@ -252,8 +252,8 @@ Guard (`router.beforeEach`): `meta.requiresAuth` → `ensureSession()` else `/ad
 `redirectAfterLogin`); `meta.requiresStaff` (every `/admin*` route) → `authType === 'staff'` else a full page load to
 `/` (customer session; a guard redirect to `home` would 404 on the first navigation); `meta.guest` → signed-in staff go
 to `dashboard`; a temporary password (`user.mustChangePassword`) → `change-password` from every staff route.
-**New top-level route?** Also add its first path segment to `ReservedSlugs` in
-`api-backend/Services/Pages/PageService.cs` so no page can claim it.
+**New top-level route?** Also add its first path segment to `PageSlugs.Reserved` in
+`api-backend/Services/Pages/PageSlugs.cs` so no page can claim it.
 
 `PageContent.vue` renders `title` as invisible h1 (`PageView` passes `mainHeading`: the document title without the firm name; '' = none) + `ViewBlockList` and seeds the media store from `page.media`; shared by
 the public site (`src/public/PublicApp.vue`) and `PagePreview.vue`. Both also render `components/SiteHeader.vue` (nav partial: logo → home + the

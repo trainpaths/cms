@@ -13,7 +13,7 @@ public static class PostExcerpts
 	private const string Default = "";
 
 	/// <summary>The same as a meta description, which a card shows instead when the post has one.</summary>
-	public const int MaxLength = PageService.MaxMetaDescriptionLength;
+	public const int MaxLength = PageTexts.MaxMetaDescriptionLength;
 
 	public static Dictionary<string, string> From(List<Block> blocks)
 	{

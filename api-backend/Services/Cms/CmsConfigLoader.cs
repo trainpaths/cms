@@ -21,9 +21,6 @@ public static partial class CmsConfigLoader
 		UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
 	};
 
-	[GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$")]
-	private static partial Regex NamePattern();
-
 	[GeneratedRegex("^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$")]
 	private static partial Regex LangPattern();
 
@@ -80,27 +77,27 @@ public static partial class CmsConfigLoader
 		{
 			var page = cms.Pages[i];
 			var at = $"pages[{i}] ({page.Slug})";
-			if (PageService.ValidateSlug(page.Slug) is { } slugError)
+			if (PageSlugs.Validate(page.Slug) is { } slugError)
 				errors.Add($"{at}: {slugError}");
 			if (!slugs.Add(page.Slug))
 				errors.Add($"{at}: duplicate slug.");
 			if (string.IsNullOrWhiteSpace(page.Title) || page.Title.Length > 200)
 				errors.Add($"{at}: title must be 1-200 characters.");
-			if (page.Template is not null && !NamePattern().IsMatch(page.Template))
+			if (page.Template is not null && !PageSlugs.IsKebabCase(page.Template))
 				errors.Add($"{at}: template must be kebab-case (the file name in src/templates/).");
 			if (!page.Editable && page.Template is null)
 				errors.Add($"{at}: \"editable\": false needs a template (nothing else would render the page).");
-			if (PageService.ValidateBlocks(page.Blocks) is { } blockError)
+			if (PageBlocks.Validate(page.Blocks) is { } blockError)
 				errors.Add($"{at}: {blockError}");
 		}
 		ValidateLang(cms, errors);
 		if (cms.Site.TitleSeparator is null || !SeparatorPattern().IsMatch(cms.Site.TitleSeparator))
 			errors.Add("site.titleSeparator: must be 1-3 characters without spaces (e.g. |, -, ·).");
-		foreach (var name in cms.Blocks.Exclude.Where(n => !NamePattern().IsMatch(n)))
+		foreach (var name in cms.Blocks.Exclude.Where(n => !PageSlugs.IsKebabCase(n)))
 			errors.Add($"blocks.exclude: '{name}' is not a block name.");
 		foreach (var (key, value) in cms.Theme.Colors)
 		{
-			if (!NamePattern().IsMatch(key))
+			if (!PageSlugs.IsKebabCase(key))
 				errors.Add($"theme.colors: key '{key}' must be kebab-case (it becomes --color-{key}).");
 			if (!ColorPattern().IsMatch(value))
 				errors.Add($"theme.colors.{key}: '{value}' is not a colour (hex like #0f766e or a function like oklch(...)).");
@@ -136,7 +133,7 @@ public static partial class CmsConfigLoader
 			var code = CmsSiteLang.CodeOf(tag);
 			if (!codes.Add(code))
 				errors.Add($"site.lang: '{tag}' has the same language code '{code}' as another language (one per code: it is the URL prefix).");
-			else if (PageService.ReservedSlugs.Contains(code) || cms.Pages.Any(p => p.Slug == code))
+			else if (PageSlugs.Reserved.Contains(code) || cms.Pages.Any(p => p.Slug == code))
 				errors.Add($"site.lang: language code '{code}' is a reserved or configured page slug (it would be the URL prefix).");
 		}
 	}
