@@ -56,7 +56,7 @@ function handleMainClick(e: MouseEvent) {
 
 <template>
 	<!-- md+: flex row, canvas takes what the open sidebars leave but never < 320px; then the sidebar slots shrink and
-		their panels (absolute) overlap the canvas. Widths: md both 240, lg left 240 / right 280, xl both 280.
+		their panels (absolute) overlap the canvas. Widths: left 240, right 240 (lg 280).
 		Below md the sidebars are full-screen modals. Open/close: slot width animates from 0 (md+), panel slides in from
 		its edge; overflow-x-clip hides it while outside -->
 	<div class="relative flex h-[calc(100vh-56px)] overflow-x-clip">
@@ -68,20 +68,21 @@ function handleMainClick(e: MouseEvent) {
 		>
 			<aside
 				v-if="store.showInserterSidebar"
-				class="fixed inset-x-0 top-56 bottom-0 z-30 md:relative md:inset-auto md:w-240 md:min-w-0 xl:w-280"
+				class="fixed inset-x-0 top-56 bottom-0 z-30 md:relative md:inset-auto md:w-240 md:min-w-0"
 			>
 				<div
-					class="h-full overflow-hidden bg-gray-50 md:absolute md:inset-y-0 md:left-0 md:w-240 md:border-r md:border-gray-200 xl:w-280"
+					class="h-full overflow-hidden bg-gray-50 md:absolute md:inset-y-0 md:left-0 md:w-240 md:border-r md:border-gray-200"
 				>
 					<LeftSidebar />
 				</div>
 			</aside>
 		</Transition>
 
-		<!-- .site-theme: the instance's site theme applies to the canvas (WYSIWYG); chrome in it uses the cms-* tokens -->
+		<!-- .site-theme: the instance's site theme applies to the canvas (WYSIWYG); chrome in it uses the cms-* tokens.
+			font-sans again: the inherited font is the admin's, resolved outside .site-theme -->
 		<main
 			ref="mainEl"
-			class="site-theme scrollbar-thin scrollbar-stable flex h-full min-w-320 flex-1 flex-col overflow-y-auto"
+			class="site-theme font-sans scrollbar-thin scrollbar-stable flex h-full min-w-320 flex-1 flex-col overflow-y-auto"
 			:class="mobileView ? 'bg-gray-100 px-24 py-24' : '@container/canvas bg-white'"
 			@click="handleMainClick"
 		>
@@ -94,9 +95,10 @@ function handleMainClick(e: MouseEvent) {
 				@click.stop
 			></div>
 			<!-- grow + flex: root BlockList fills the canvas, so any drop below the last block appends.
-				@container: blocks size by this column (same as the public <article>), not the window -->
+				@container: blocks size by this column (same as the public <article>), not the window.
+				isolate: blocks' negative-z backgrounds stay above the canvas's white -->
 			<div
-				class="relative flex grow flex-col pt-48"
+				class="relative isolate flex grow flex-col pt-48"
 				:class="[
 					mobileView
 						? '@container/canvas mx-auto shrink-0 rounded-lg bg-white shadow-xs ring-1 ring-gray-200'
@@ -129,6 +131,8 @@ function handleMainClick(e: MouseEvent) {
 				<div
 					class="flex grow flex-col"
 					:style="columnStyle"
+					:data-page-kind="store.pageKind"
+					:data-page-template="store.pageTemplate ?? undefined"
 					data-testid="editor-block-column"
 				>
 					<slot />

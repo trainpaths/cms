@@ -61,7 +61,7 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 	"theme": {                           // site palette (see Theme; set by cms() at build time: rebuild the frontend)
 		"colors": { "primary": "#0f766e", "accent": "#f59e0b", "light": "#f3f4f6" }
 	},
-	"editor": { "canvasWidth": 1280 },   // full-width pages: edit them at desktop width (see below)
+	"editor": { "canvasWidth": 768 },    // full-width pages: the canvas is never laid out narrower (see below)
 	"siteConfig": {                      // what the owner fills in under Configuration (see Site config)
 		"fields": [{ "key": "vatId", "label": "VAT ID" }],
 		"groups": [{                       // core socials (instagram, linkedin, facebook) replaced by this one
@@ -86,9 +86,11 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 
 **Editor canvas**: by default the editor shows blocks in the core page's reading column (max 768px), as the core
 `PageContent` renders them. If your `PageContent` override renders full-width pages (blocks with their own
-containers), set `editor.canvasWidth` to the width your pages are designed for: the canvas then uses all the space
-between the sidebars and, when narrower, lays the page out at that width and zooms it down to fit, so container
-queries (`@md:`…) see the desktop width while editing. Phones edit at their real width. Layouts that do put the blocks in a
+containers), set `editor.canvasWidth`: the canvas then uses all the space
+between the sidebars and, when that is narrower, lays the page out at the given width and zooms it down to fit, so container
+queries (`@md:`…) see at least that width while editing. Zoomed text is smaller than on the site, so set the **narrowest**
+width your blocks still look right at (e.g. your `md` breakpoint, 768), not the desktop width: on common windows the canvas
+is wider than that, unzoomed, and text has its real size. Phones edit at their real width. Layouts that do put the blocks in a
 column (a `PostContent` override, a template with its own `max-w-*`) need no setting: the editor renders the page's layout
 invisibly with one stand-in block of an unknown type and gives the blocks the width it gets there. So a layout must cope with
 `config: null`, empty `title` and `media`, as the admin preview's do; one that fails or shows no blocks gets the whole canvas.
@@ -120,9 +122,19 @@ src/blocks/callout/
   CalloutSettings.vue   optional right-sidebar panel
 ```
 - Edit side imports from **`@trainpaths/cms/editor`** (`defineBlock`, `useBlockAttribute`, `useBlockText`, `RichTextAttribute`, `useSelection`,
-  `InlineToolbar`, `ToolbarDropdown`, `SettingsSection`, `BlockList`, `MediaActions`, `MediaField`, `useAutoResize`,
-  types). The View imports from **`@trainpaths/cms/site`** only: it is server-rendered and shipped to visitors, the
+  `InlineToolbar`, `ToolbarDropdown`, `SettingsSection`, `BlockList`, `MediaActions`, `MediaField`, `TextField`,
+  `useAutoResize`, types). The View imports from **`@trainpaths/cms/site`** only: it is server-rendered and shipped to visitors, the
   editor barrel would drag the editor into the public bundle.
+- **Text on the canvas**: `<TextField v-model="title" tag="h2" class="…" placeholder="…" />` with the element and classes of
+  your View. It edits inside that element, so your typography rules (`.site-theme h2`) apply and the text wraps as on the
+  page; a bare `<input>` or `<textarea>` gets neither. `multiline` allows line breaks; `prefix` / `suffix` (e.g. `«` `»`) are
+  shown, not stored.
+- **Explanations in settings** go behind an info icon, not into lines of text: `<SettingsSection title="…" info="…">`, or
+  `<FormField label="…" info="…">`. Settings use nb-ui (`@trainpaths/cms/ui`): `FormField` with `Input`, `Textarea`, `Select`;
+  `Checkbox label-position="start"` (label left, box right).
+- Rules for one page layout only (`.my-column .rich-text`) don't reach the canvas, it has no such wrapper: the canvas column
+  carries `data-page-kind` (`page`, `post`) and `data-page-template`, add them to the selector
+  (`[data-page-kind='post'] .rich-text`).
 - Write attributes only through `useBlockAttribute` (undo history and autosave depend on it).
 - Text visitors read: mark it `translatable: true` in `attributes` (`text: { type: 'string', default: '', translatable:
   true }`) and edit it with `const { value: text, original } = useBlockText(() => props.block, 'text')`: on a localized

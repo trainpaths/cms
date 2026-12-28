@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button } from '@trainpaths/nb-ui'
+import { Button, FormField, Input } from '@trainpaths/nb-ui'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BlockInstance } from '../core/types'
@@ -57,21 +57,18 @@ async function saveAlt() {
 			:replace="!!src"
 			@select="assignMedia(block.id, $event.id)"
 		/>
-		<label
+		<FormField
 			v-if="asset"
-			class="field-label"
+			:label="$t('admin.media.alt')"
 		>
-			{{ $t('admin.media.alt') }}
-			<input
+			<Input
 				v-model="alt"
-				type="text"
 				:maxlength="MEDIA_ALT_MAX"
-				class="input-field"
 				:placeholder="$t('admin.media.altPlaceholder')"
 				data-testid="media-alt"
 				@change="saveAlt"
 			/>
-		</label>
+		</FormField>
 		<Button
 			v-if="src || missing"
 			variant="ghost"

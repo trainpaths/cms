@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { InfoTip } from '@trainpaths/nb-ui'
 import { MediaActions, type MediaRef } from '../lib/web-editor'
 import { toMediaRef } from '../lib/images'
 import MediaImage from './MediaImage.vue'
@@ -14,9 +15,9 @@ const emit = defineEmits<{ error: [message: string] }>()
 		class="flex flex-col gap-12 rounded-lg border border-gray-200 bg-white p-16 shadow-xs"
 		:data-testid="testId"
 	>
-		<div>
+		<div class="flex items-center gap-6">
 			<h2 class="m-0 text-base font-semibold text-gray-900">{{ title }}</h2>
-			<p class="m-0 mt-2 text-xs text-gray-500">{{ hint }}</p>
+			<InfoTip :text="hint" />
 		</div>
 		<div
 			class="flex h-120 items-center justify-center rounded border border-dashed border-gray-300 bg-gray-50 p-12"

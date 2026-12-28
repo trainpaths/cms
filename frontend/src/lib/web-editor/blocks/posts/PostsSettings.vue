@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FormField, Input } from '@trainpaths/nb-ui'
 import SettingsSection from '../../editor/SettingsSection.vue'
 import type { BlockInstance } from '../../core/types'
 import { useBlockAttribute } from '../../composables/useBlockAttribute'
@@ -10,25 +11,25 @@ const limit = useBlockAttribute(() => props.block, 'limit', 0)
 </script>
 
 <template>
-	<SettingsSection :title="$t('blocks.posts.title')">
+	<SettingsSection
+		:title="$t('blocks.posts.title')"
+		:info="$t('editor.posts.hint')"
+	>
 		<div class="flex flex-col gap-12">
-			<label class="field-label">
-				{{ $t('editor.posts.tags') }}
-				<input
-					v-model.lazy="tags"
-					class="input-field mt-4"
+			<FormField :label="$t('editor.posts.tags')">
+				<Input
+					:model-value="tags"
 					:placeholder="$t('editor.posts.tagsPlaceholder')"
 					data-testid="posts-tags"
+					@change="tags = ($event.target as HTMLInputElement).value"
 				/>
-			</label>
-			<label class="field-label">
-				{{ $t('editor.posts.limit') }}
-				<input
-					:value="limit"
+			</FormField>
+			<FormField :label="$t('editor.posts.limit')">
+				<Input
+					:model-value="limit"
 					type="number"
 					min="0"
 					max="100"
-					class="input-field mt-4"
 					data-testid="posts-limit"
 					@change="
 						limit = Math.max(
@@ -37,8 +38,7 @@ const limit = useBlockAttribute(() => props.block, 'limit', 0)
 						)
 					"
 				/>
-			</label>
-			<p class="m-0 text-xs text-gray-500">{{ $t('editor.posts.hint') }}</p>
+			</FormField>
 		</div>
 	</SettingsSection>
 </template>

@@ -92,7 +92,7 @@ async function save() {
 			</FormField>
 			<FormField
 				:label="$t('admin.users.role')"
-				:hint="self ? $t('admin.users.ownAccount') : $t('admin.users.roleHint')"
+				:info="self ? $t('admin.users.ownAccount') : $t('admin.users.roleHint')"
 			>
 				<Select
 					v-model="role"

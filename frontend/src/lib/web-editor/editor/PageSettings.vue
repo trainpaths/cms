@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import SettingsSection from './SettingsSection.vue'
 import PageFieldsSettings from './PageFieldsSettings.vue'
-import { Badge, Button, TagInput } from '@trainpaths/nb-ui'
+import { Badge, Button, FormField, Input, TagInput, Textarea } from '@trainpaths/nb-ui'
 import { META_DESCRIPTION_MAX, META_TITLE_MAX, TAG_MAX_LENGTH, TAGS_PER_PAGE, normalizeTag } from '../limits'
 import { documentTitle } from '../../titles'
 import { useEditorStore } from '../../../stores/editor'
@@ -101,49 +101,42 @@ async function commitSlug() {
 <template>
 	<div class="p-16">
 		<SettingsSection :title="$t('editor.page.seo')">
-			<label class="field-label">
-				{{ $t('editor.page.metaTitle') }}
-				<input
-					v-model="metaTitle.value.value"
-					:placeholder="metaTitle.original.value"
-					:class="{ 'border-amber-500!': metaTitle.outdated.value }"
-					:title="metaTitle.outdated.value ? $t('editor.translations.fieldOutdated') : undefined"
-					:maxlength="META_TITLE_MAX"
-					data-testid="page-meta-title"
-					class="input-field mt-4"
-					@keydown.enter="($event.target as HTMLInputElement).blur()"
-				/>
-			</label>
-			<p class="mt-4 mb-12 flex justify-between gap-8 text-xs text-gray-400">
-				<span
-					class="min-w-0 truncate"
-					data-testid="page-tab-title"
-					:title="tabTitle"
-					>{{ $t('editor.page.tab', { title: tabTitle }) }}</span
+			<div class="flex flex-col gap-12">
+				<FormField :label="$t('editor.page.metaTitle')">
+					<Input
+						v-model="metaTitle.value.value"
+						:placeholder="metaTitle.original.value"
+						:class="{ 'border-amber-500!': metaTitle.outdated.value }"
+						:title="metaTitle.outdated.value ? $t('editor.translations.fieldOutdated') : undefined"
+						:maxlength="META_TITLE_MAX"
+						data-testid="page-meta-title"
+						@keydown.enter="($event.target as HTMLInputElement).blur()"
+					/>
+					<template #info>
+						<span data-testid="page-tab-title">{{ $t('editor.page.tab', { title: tabTitle }) }}</span>
+					</template>
+					<template #aside>{{ metaTitle.value.value.length }}/{{ META_TITLE_MAX }}</template>
+				</FormField>
+				<FormField
+					:label="$t('editor.page.metaDescription')"
+					:info="$t('editor.page.metaDescriptionHint')"
 				>
-				<span class="shrink-0">{{ metaTitle.value.value.length }}/{{ META_TITLE_MAX }}</span>
-			</p>
-			<label class="field-label">
-				{{ $t('editor.page.metaDescription') }}
-				<textarea
-					v-model="metaDescription.value.value"
-					:placeholder="metaDescription.original.value"
-					:class="{ 'border-amber-500!': metaDescription.outdated.value }"
-					:title="metaDescription.outdated.value ? $t('editor.translations.fieldOutdated') : undefined"
-					:maxlength="META_DESCRIPTION_MAX"
-					rows="3"
-					data-testid="page-meta-description"
-					class="input-field mt-4 resize-y"
-				/>
-			</label>
-			<p class="mt-4 mb-0 flex justify-between gap-8 text-xs text-gray-400">
-				<span>{{ $t('editor.page.metaDescriptionHint') }}</span>
-				<span class="shrink-0">{{ metaDescription.value.value.length }}/{{ META_DESCRIPTION_MAX }}</span>
-			</p>
+					<Textarea
+						v-model="metaDescription.value.value"
+						:placeholder="metaDescription.original.value"
+						:class="{ '*:border-amber-500!': metaDescription.outdated.value }"
+						:title="metaDescription.outdated.value ? $t('editor.translations.fieldOutdated') : undefined"
+						:maxlength="META_DESCRIPTION_MAX"
+						data-testid="page-meta-description"
+					/>
+					<template #aside>{{ metaDescription.value.value.length }}/{{ META_DESCRIPTION_MAX }}</template>
+				</FormField>
+			</div>
 		</SettingsSection>
 		<SettingsSection
 			v-if="IS_LOCALIZED"
 			:title="$t('editor.translations.section')"
+			:info="$t('editor.translations.hint')"
 		>
 			<ul class="m-0 flex list-none flex-col gap-4 p-0">
 				<li
@@ -205,22 +198,25 @@ async function commitSlug() {
 			>
 				{{ $t('editor.translations.backToDefault', { language: languageLabel(DEFAULT_LANGUAGE.code) }) }}
 			</Button>
-			<p class="mt-8 mb-0 text-xs text-gray-400">{{ $t('editor.translations.hint') }}</p>
 		</SettingsSection>
-		<SettingsSection :title="$t('editor.page.section')">
+		<SettingsSection
+			:title="$t('editor.page.section')"
+			:info="$t('editor.page.statusHint')"
+		>
 			<!-- < sm only: the header hides its title input there -->
-			<label class="field-label mb-12 sm:hidden">
-				{{ $t('editor.page.title') }}
-				<input
+			<FormField
+				:label="$t('editor.page.title')"
+				class="mb-12 sm:hidden"
+			>
+				<Input
 					v-model="title.value.value"
 					:placeholder="title.original.value"
 					:class="{ 'border-amber-500!': title.outdated.value }"
 					:title="title.outdated.value ? $t('editor.translations.fieldOutdated') : undefined"
 					data-testid="page-title-mobile"
-					class="input-field mt-4"
 					@keydown.enter="($event.target as HTMLInputElement).blur()"
 				/>
-			</label>
+			</FormField>
 			<p
 				class="mt-0 mb-8 text-sm"
 				:class="published ? 'text-green-700' : 'text-gray-600'"
@@ -228,7 +224,7 @@ async function commitSlug() {
 			>
 				{{ statusText }}
 			</p>
-			<div class="flex flex-wrap items-center gap-8">
+			<div class="mb-12 flex flex-wrap items-center gap-8">
 				<Button
 					bg="primary"
 					size="sm"
@@ -252,34 +248,28 @@ async function commitSlug() {
 					{{ $t('editor.publish.unpublish') }}
 				</Button>
 			</div>
-			<p class="mt-8 mb-12 text-xs text-gray-400">{{ $t('editor.page.statusHint') }}</p>
-			<label class="field-label">
-				{{ $t('admin.pages.slug') }}
-				<div class="mt-4 flex items-center rounded border border-gray-300 bg-white text-sm">
-					<span class="pl-8 text-gray-400">/</span>
-					<input
-						v-model="slugDraft"
-						data-testid="page-slug"
-						class="w-full border-none bg-transparent px-2 py-4 outline-hidden disabled:cursor-not-allowed disabled:text-gray-500"
-						:disabled="store.pageLocked"
-						@blur="commitSlug"
-						@keydown.enter="($event.target as HTMLInputElement).blur()"
-					/>
-				</div>
-			</label>
-			<p class="mt-8 mb-0 text-xs text-gray-400">
-				<template v-if="store.pageLocked">{{ $t('editor.page.slugLocked') }}</template>
-				<template v-else>{{ $t('editor.page.slugRule') }}</template>
-				{{ ' ' }}
-				<I18nT
-					keypath="editor.page.servedAt"
-					scope="global"
+			<FormField :label="$t('admin.pages.slug')">
+				<Input
+					v-model="slugDraft"
+					:disabled="store.pageLocked"
+					data-testid="page-slug"
+					@blur="commitSlug"
+					@keydown.enter="($event.target as HTMLInputElement).blur()"
 				>
-					<template #path>
-						<span class="font-mono">{{ localePath(`/${store.pageSlug}`, store.editLang) }}</span>
-					</template>
-				</I18nT>
-			</p>
+					<template #prefix>/</template>
+				</Input>
+				<template #info>
+					{{ store.pageLocked ? $t('editor.page.slugLocked') : $t('editor.page.slugRule') }}
+					<I18nT
+						keypath="editor.page.servedAt"
+						scope="global"
+					>
+						<template #path>
+							<span class="font-mono">{{ localePath(`/${store.pageSlug}`, store.editLang) }}</span>
+						</template>
+					</I18nT>
+				</template>
+			</FormField>
 		</SettingsSection>
 		<PageFieldsSettings />
 		<SettingsSection :title="$t('admin.pages.tags')">
@@ -295,7 +285,10 @@ async function commitSlug() {
 				@update:model-value="store.updateTags"
 			/>
 		</SettingsSection>
-		<SettingsSection :title="$t('admin.pages.export')">
+		<SettingsSection
+			:title="$t('admin.pages.export')"
+			:info="$t('editor.page.exportHint')"
+		>
 			<Button
 				variant="outline"
 				text="primary"
@@ -305,9 +298,6 @@ async function commitSlug() {
 			>
 				{{ $t('editor.page.downloadJson') }}
 			</Button>
-			<p class="mt-8 mb-0 text-xs text-gray-400">
-				{{ $t('editor.page.exportHint') }}
-			</p>
 		</SettingsSection>
 	</div>
 </template>

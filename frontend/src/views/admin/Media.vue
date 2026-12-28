@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
-import { Loading, useConfirm } from '@trainpaths/nb-ui'
+import { InfoTip, Loading, useConfirm } from '@trainpaths/nb-ui'
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '../../i18n'
 import {
@@ -104,8 +104,11 @@ function formatSize(bytes: number) {
 	/>
 
 	<div class="mx-auto max-w-5xl px-16 py-24 font-sans">
-		<div class="mb-12 flex items-center justify-between">
-			<h1 class="m-0 text-2xl text-gray-900">{{ $t('admin.nav.media') }}</h1>
+		<div class="mb-16 flex items-center justify-between">
+			<div class="flex items-center gap-8">
+				<h1 class="m-0 text-2xl text-gray-900">{{ $t('admin.nav.media') }}</h1>
+				<InfoTip :text="$t('admin.media.types')" />
+			</div>
 			<MediaUploadButton
 				:label="$t('admin.media.uploadNew')"
 				multiple
@@ -113,7 +116,6 @@ function formatSize(bytes: number) {
 				@error="errorMessage = $event"
 			/>
 		</div>
-		<p class="mb-16 text-xs text-gray-500">{{ $t('admin.media.types') }}</p>
 
 		<Loading
 			v-if="!media.loaded && !errorMessage"

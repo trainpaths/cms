@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import InlineToolbar from '../../editor/InlineToolbar.vue'
+import TextField from '../../editor/TextField.vue'
 import ToolbarDropdown from '../../editor/ToolbarDropdown.vue'
 import type { BlockInstance } from '../../core/types'
 import { useSelection } from '../../composables/useSelection'
@@ -32,7 +33,7 @@ const colorClass = computed(() => (props.block.attributes.textColor ? '' : 'text
 </script>
 
 <template>
-	<div class="p-16">
+	<div>
 		<InlineToolbar
 			:show="selected"
 			:block-id="block.id"
@@ -46,10 +47,10 @@ const colorClass = computed(() => (props.block.attributes.textColor ? '' : 'text
 			</ToolbarDropdown>
 		</InlineToolbar>
 
-		<input
+		<TextField
 			v-model="text"
-			type="text"
-			class="m-0 w-full border-none bg-transparent p-0 font-bold outline-hidden placeholder:font-normal placeholder:italic placeholder:text-gray-400 focus:ring-0"
+			:tag="`h${level}`"
+			class="m-0 p-16 font-bold"
 			:class="[headingSizes[level], colorClass]"
 			:placeholder="original || $t('editor.heading.placeholder')"
 		/>
