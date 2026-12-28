@@ -103,7 +103,11 @@ describe('site config labels', () => {
 		setup(props) {
 			const labels = useConfigLabels()
 			const { t } = useI18n()
-			return () => h('span', `${labels.field('firmName', props.label)}|${labels.field('vatId', 'VAT ID')}|${t('common.save')}`)
+			return () =>
+				h(
+					'span',
+					`${labels.field('firmName', props.label)}|${labels.field('vatId', 'VAT ID')}|${t('common.save')}`,
+				)
 		},
 	})
 

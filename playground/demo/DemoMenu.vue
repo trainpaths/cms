@@ -53,7 +53,9 @@ const linkClass = 'text-sm text-primary underline-offset-2 hover:underline'
 						name="settings"
 						:size="22"
 					/>
-					<span class="text-[10px] leading-none font-semibold tracking-wide uppercase">{{ $t('demo.button') }}</span>
+					<span class="text-[10px] leading-none font-semibold tracking-wide uppercase">{{
+						$t('demo.button')
+					}}</span>
 				</button>
 			</template>
 			<template #default="{ close }">

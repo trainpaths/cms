@@ -9,7 +9,16 @@ describe('safeRedirect', () => {
 	})
 
 	it('rejects other sites and anything a browser could read as one', () => {
-		for (const value of ['https://evil.test', '//evil.test', '/\\evil.test', '/\t/evil.test', 'about', '', null, ['/a']])
+		for (const value of [
+			'https://evil.test',
+			'//evil.test',
+			'/\\evil.test',
+			'/\t/evil.test',
+			'about',
+			'',
+			null,
+			['/a'],
+		])
 			expect(safeRedirect(value)).toBeNull()
 	})
 

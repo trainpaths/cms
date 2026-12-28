@@ -101,8 +101,10 @@ const router = createRouter({
 			component: () => import('../views/admin/Newsletter.vue'),
 			meta: staffOnly,
 			beforeEnter: (to) =>
-				useInstanceStore().config.newsletter ||
-				({ name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') } }),
+				useInstanceStore().config.newsletter || {
+					name: 'not-found',
+					params: { pathMatch: to.path.slice(1).split('/') },
+				},
 		},
 		{
 			path: '/admin/configuration',

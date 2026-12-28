@@ -64,8 +64,7 @@ const errors = computed(() => {
 	const result = new Map<string, string>()
 	const walk = (list: MenuItem[]) =>
 		list.forEach((item) => {
-			if (item.url != null && !isMenuUrl(item.url.trim()))
-				result.set(item.id, t('admin.menus.badUrl'))
+			if (item.url != null && !isMenuUrl(item.url.trim())) result.set(item.id, t('admin.menus.badUrl'))
 			else if (!item.label.trim() && !item.pageId) result.set(item.id, t('admin.menus.labelRequired'))
 			walk(item.children)
 		})

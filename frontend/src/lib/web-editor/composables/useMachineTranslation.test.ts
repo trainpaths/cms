@@ -7,7 +7,11 @@ import { registerAllBlocks } from '../core/blockTypes'
 import { postApiTranslate } from '../../../api/sdk.gen'
 import type { RichTextNode } from '../core/types'
 
-vi.mock('../../../api/sdk.gen', () => ({ getApiPagesById: vi.fn(), putApiPagesById: vi.fn(), postApiTranslate: vi.fn() }))
+vi.mock('../../../api/sdk.gen', () => ({
+	getApiPagesById: vi.fn(),
+	putApiPagesById: vi.fn(),
+	postApiTranslate: vi.fn(),
+}))
 vi.mock('vue-i18n', async (original) => ({
 	...(await original<typeof import('vue-i18n')>()),
 	useI18n: () => ({ t: (key: string) => key }),
@@ -67,7 +71,10 @@ describe('useMachineTranslation', () => {
 		const running = useMachineTranslation().translateMissing()
 		answer(['Über', 'Eins', 'Zwei'])
 		await running
-		expect(vi.mocked(postApiTranslate).mock.calls[0]![0]!.body).toEqual({ target: 'de', texts: ['About', 'One', 'Two'] })
+		expect(vi.mocked(postApiTranslate).mock.calls[0]![0]!.body).toEqual({
+			target: 'de',
+			texts: ['About', 'One', 'Two'],
+		})
 		expect(store.pageTranslations.de!.title).toBe('Über')
 		expect(store.findBlockById('a')!.translations!.de).toEqual({ text: 'Eins' })
 	})
@@ -129,7 +136,10 @@ describe('useMachineTranslation', () => {
 			data: { texts: body.texts.map((text) => text.toUpperCase()) },
 		})) as never)
 		await useMachineTranslation().translateMissing()
-		expect(vi.mocked(postApiTranslate).mock.calls.map(([options]) => options!.body!.texts)).toEqual([['About'], ['<Two>']])
+		expect(vi.mocked(postApiTranslate).mock.calls.map(([options]) => options!.body!.texts)).toEqual([
+			['About'],
+			['<Two>'],
+		])
 		expect(store.findBlockById('a')!.translations).toBeUndefined()
 		expect(store.findBlockById('b')!.translations!.de!.text).toEqual(doc('<TWO>'))
 		expect(store.errorMessage).toBe('editor.deepl.tooLong')
@@ -158,7 +168,8 @@ describe('useMachineTranslation', () => {
 		const long = Array.from({ length: 100 }, () => 'ü'.repeat(9000))
 		const requests = translateRequests(long)
 		expect(requests.length).toBeGreaterThan(1)
-		for (const request of requests) expect(new TextEncoder().encode(JSON.stringify(request)).length).toBeLessThan(500_000)
+		for (const request of requests)
+			expect(new TextEncoder().encode(JSON.stringify(request)).length).toBeLessThan(500_000)
 		expect(requests.flat()).toEqual(long)
 		expect(translateRequests([])).toEqual([])
 	})

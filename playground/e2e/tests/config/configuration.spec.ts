@@ -89,7 +89,10 @@ test('firm name, contact entries, logo and icon persist and render in the public
 	await expect(footer.getByTestId('site-footer-firm')).toHaveText('ACME E2E GmbH')
 	await expect(footer.getByText('12345 Town')).toBeVisible()
 	await expect(footer.getByRole('link', { name: '+49 123 456' })).toHaveAttribute('href', 'tel:+49123456')
-	await expect(footer.getByRole('link', { name: 'hello@acme.test' })).toHaveAttribute('href', 'mailto:hello@acme.test')
+	await expect(footer.getByRole('link', { name: 'hello@acme.test' })).toHaveAttribute(
+		'href',
+		'mailto:hello@acme.test',
+	)
 	await expect(footer.getByText('Write us')).toBeVisible()
 	await expect(footer.getByText('Opening hours')).toBeVisible()
 	await expect(visitor.locator('link[rel="icon"]')).toHaveAttribute('href', iconUrl!)
@@ -128,7 +131,11 @@ test('instance field and socials with own titles show on the imprint template pa
 	await clearGroup(page, 'socials')
 	const socials = group(page, 'socials')
 	await socials.getByTestId('config-add-instagram').click()
-	await socials.getByTestId('config-entry').last().getByTestId('config-entry-value').fill('https://instagram.com/acme')
+	await socials
+		.getByTestId('config-entry')
+		.last()
+		.getByTestId('config-entry-value')
+		.fill('https://instagram.com/acme')
 	// platform switched in the row: link kept, the untouched title follows, a used platform can't be picked
 	await socials.getByTestId('config-add-facebook').click()
 	const linkedin = socials.getByTestId('config-entry').last()

@@ -35,10 +35,13 @@ test('a German translation is published at /de/<slug>, untranslated languages sh
 
 	const visitor = await (await browser.newContext()).newPage()
 	await expect
-		.poll(async () => {
-			await visitor.goto(`/de/${slug}`)
-			return visitor.getByText('Hallo Welt').count()
-		}, { timeout: 15_000 })
+		.poll(
+			async () => {
+				await visitor.goto(`/de/${slug}`)
+				return visitor.getByText('Hallo Welt').count()
+			},
+			{ timeout: 15_000 },
+		)
 		.toBe(1)
 	await expect(visitor.getByRole('heading', { name: 'Übersetzte Seite' })).toBeVisible()
 

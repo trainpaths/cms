@@ -29,11 +29,18 @@ export async function renderEmail(state: EmailState): Promise<RenderedEmail> {
 
 	const [subject, body, label] =
 		kind === 'confirm'
-			? [t('newsletter.email.confirmSubject'), doc(node('paragraph', t('newsletter.email.confirmText'))), t('newsletter.email.confirmButton')]
+			? [
+					t('newsletter.email.confirmSubject'),
+					doc(node('paragraph', t('newsletter.email.confirmText'))),
+					t('newsletter.email.confirmButton'),
+				]
 			: kind === 'post' && post
 				? [
 						t('newsletter.email.newPost', { title: post.title }),
-						doc(node('heading', post.title), ...(post.description ? [node('paragraph', post.description)] : [])),
+						doc(
+							node('heading', post.title),
+							...(post.description ? [node('paragraph', post.description)] : []),
+						),
 						t('newsletter.email.readPost'),
 					]
 				: [state.subject ?? '', state.body ?? null, '']
@@ -60,6 +67,9 @@ export async function renderEmail(state: EmailState): Promise<RenderedEmail> {
 		html: `<!DOCTYPE html>
 <html lang="${language.tag}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(subject)}</title></head>
 <body style="margin:0;padding:0">${content}</body></html>`,
-		text: emailText(email, { website: t('newsletter.email.website'), unsubscribe: t('newsletter.email.unsubscribe') }),
+		text: emailText(email, {
+			website: t('newsletter.email.website'),
+			unsubscribe: t('newsletter.email.unsubscribe'),
+		}),
 	}
 }

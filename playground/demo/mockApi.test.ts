@@ -64,7 +64,10 @@ describe('demo mock API', () => {
 
 	it('a save changes the working copy, not the view; publishing does', async () => {
 		const { data: page } = await call<PageDetail>('GET', `/api/pages/${DEMO_PAGE_ID}`)
-		const blocks = [...page.blocks, { id: 'new', name: 'paragraph', attributes: { text: 'Hello demo' }, innerBlocks: [] }]
+		const blocks = [
+			...page.blocks,
+			{ id: 'new', name: 'paragraph', attributes: { text: 'Hello demo' }, innerBlocks: [] },
+		]
 
 		const saved = await call<PageSummary>('PUT', `/api/pages/${DEMO_PAGE_ID}`, { blocks })
 		expect(saved.data.hasUnpublishedChanges).toBe(true)

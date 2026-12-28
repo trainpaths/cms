@@ -19,7 +19,10 @@ export const usePublicPageStore = defineStore('publicPage', () => {
 	/** false when the page doesn't exist (or the request failed): the caller hands over to the server. */
 	async function load(nextSlug: string): Promise<boolean> {
 		try {
-			set(nextSlug, (await getApiPublicPagesBySlug({ path: { slug: nextSlug }, query: { lang: lang.value } })).data)
+			set(
+				nextSlug,
+				(await getApiPublicPagesBySlug({ path: { slug: nextSlug }, query: { lang: lang.value } })).data,
+			)
 			return true
 		} catch {
 			return false

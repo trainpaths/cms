@@ -6,9 +6,17 @@ import type { BlockInstance, PageDetail, RichTextNode } from '../lib/web-editor/
 
 vi.mock('../api/sdk.gen', () => ({ getApiPagesById: vi.fn(), putApiPagesById: vi.fn() }))
 
-const doc = (text: string): RichTextNode => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+const doc = (text: string): RichTextNode => ({
+	type: 'doc',
+	content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+})
 
-const text = (value: unknown): BlockInstance => ({ id: 't', name: 'paragraph', attributes: { text: value }, innerBlocks: [] })
+const text = (value: unknown): BlockInstance => ({
+	id: 't',
+	name: 'paragraph',
+	attributes: { text: value },
+	innerBlocks: [],
+})
 
 const post = (patch: Partial<PageDetail> = {}): PageDetail => ({
 	id: 'p1',
@@ -54,7 +62,9 @@ describe('Text blocks in the editor store', () => {
 	afterEach(() => vi.useRealTimers())
 
 	it('is clean after loading, whatever key order jsonb returned, and again after typing back', async () => {
-		const stored = JSON.parse('{"type":"doc","content":[{"type":"paragraph","content":[{"text":"Hello","type":"text"}]}]}')
+		const stored = JSON.parse(
+			'{"type":"doc","content":[{"type":"paragraph","content":[{"text":"Hello","type":"text"}]}]}',
+		)
 		const store = await load(post({ blocks: [text(stored)] }))
 		expect(store.isDirty).toBe(false)
 		store.updateBlockAttributes('t', { text: doc('Changed') })
@@ -79,7 +89,12 @@ describe('Text blocks in the editor store', () => {
 	})
 
 	it('typing in a nested text is redone as typed, its neighbours untouched', async () => {
-		const list = (inner: BlockInstance[]): BlockInstance => ({ id: 'l', name: 'list', attributes: {}, innerBlocks: inner })
+		const list = (inner: BlockInstance[]): BlockInstance => ({
+			id: 'l',
+			name: 'list',
+			attributes: {},
+			innerBlocks: inner,
+		})
 		const store = await load(post({ blocks: [list([text('')]), { ...text('Other'), id: 'o' }] }))
 		for (const word of ['a', 'ab']) store.updateBlockAttributes('t', { text: doc(word) }, 'typing')
 		store.updateBlockTranslation('t', 'de', { text: doc('x') }, 'german')

@@ -43,7 +43,7 @@ function link(href: string, children: VNodeChild[]): VNodeChild {
 
 function inline(nodes: RichTextNode[]): VNodeChild[] {
 	const result: VNodeChild[] = []
-	for (let i = 0; i < nodes.length; ) {
+	for (let i = 0; i < nodes.length;) {
 		const href = hrefOf(nodes[i]!)
 		const start = i++
 		if (!href) {

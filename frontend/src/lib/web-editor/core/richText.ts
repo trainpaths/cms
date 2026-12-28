@@ -88,7 +88,9 @@ export function cleanRichText(doc: RichTextNode | null | undefined): RichTextNod
 			},
 		]
 	})
-	return content.some((node) => node.type === 'horizontalRule' || plainText(node).trim()) ? { type: 'doc', content } : null
+	return content.some((node) => node.type === 'horizontalRule' || plainText(node).trim())
+		? { type: 'doc', content }
+		: null
 }
 
 /** Whether an attribute value is a document (the only object the API accepts there). */
@@ -104,13 +106,19 @@ export function toRichText(value: unknown, align?: unknown): RichTextNode | null
 	if (isRichText(value)) return cleanRichText(value)
 	if (typeof value !== 'string') return null
 	const attrs = align === 'center' || align === 'right' ? { attrs: { textAlign: align } as const } : {}
-	const paragraphs = value.replace(/\r\n?/g, '\n').trim().split(/\n\s*\n/)
+	const paragraphs = value
+		.replace(/\r\n?/g, '\n')
+		.trim()
+		.split(/\n\s*\n/)
 	const content = paragraphs.map((paragraph): RichTextNode => ({
 		type: 'paragraph',
 		...attrs,
 		content: paragraph
 			.split('\n')
-			.flatMap((text, i): RichTextNode[] => [...(i ? [{ type: 'hardBreak' as const }] : []), { type: 'text', text }]),
+			.flatMap((text, i): RichTextNode[] => [
+				...(i ? [{ type: 'hardBreak' as const }] : []),
+				{ type: 'text', text },
+			]),
 	}))
 	return cleanRichText({ type: 'doc', content })
 }
@@ -144,7 +152,9 @@ export function textSource(value: unknown): string {
 /** `blocks` with every document in the editor's form: `jsonb` reorders keys, an undone edit would look unsaved. */
 export function cleanBlocks(blocks: BlockInstance[]): BlockInstance[] {
 	const clean = (values: Record<string, unknown>) =>
-		Object.fromEntries(Object.entries(values).map(([key, v]) => [key, isRichText(v) ? (cleanRichText(v) ?? '') : v]))
+		Object.fromEntries(
+			Object.entries(values).map(([key, v]) => [key, isRichText(v) ? (cleanRichText(v) ?? '') : v]),
+		)
 	return blocks.map((block) => ({
 		...block,
 		attributes: clean(block.attributes),

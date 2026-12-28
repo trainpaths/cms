@@ -113,7 +113,10 @@ export function headTags(state: PublicState, t: Translate): string {
 		const { url: src, width, height } = shareImage(image)
 		tags.push(meta('property', 'og:image', state.baseUrl + src))
 		if (width && height)
-			tags.push(meta('property', 'og:image:width', String(width)), meta('property', 'og:image:height', String(height)))
+			tags.push(
+				meta('property', 'og:image:width', String(width)),
+				meta('property', 'og:image:height', String(height)),
+			)
 	}
 	tags.push(meta('name', 'twitter:card', image ? 'summary_large_image' : 'summary'))
 	return tags.join('\n')

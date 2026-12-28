@@ -95,7 +95,9 @@ async function save() {
 			<Switch
 				v-model="published"
 				:label="$t('admin.status.published')"
-				:description="published ? $t('admin.pages.liveAt', { slug: normalizedSlug }) : $t('admin.pages.draftHint')"
+				:description="
+					published ? $t('admin.pages.liveAt', { slug: normalizedSlug }) : $t('admin.pages.draftHint')
+				"
 				data-testid="page-edit-published"
 			/>
 			<!-- not FormField: TagInput doesn't take its label id -->

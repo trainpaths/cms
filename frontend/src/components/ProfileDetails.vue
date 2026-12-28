@@ -125,7 +125,9 @@ async function handleLogout() {
 					<DescriptionItem :label="$t('account.type')">{{ authType }}</DescriptionItem>
 					<DescriptionItem :label="$t('account.userType')">{{ user.userType ?? '—' }}</DescriptionItem>
 					<DescriptionItem :label="$t('account.roles')">{{ user.roles?.join(', ') || '—' }}</DescriptionItem>
-					<DescriptionItem :label="$t('account.organization')">{{ user.organizationId ?? '—' }}</DescriptionItem>
+					<DescriptionItem :label="$t('account.organization')">{{
+						user.organizationId ?? '—'
+					}}</DescriptionItem>
 				</DescriptionList>
 			</Card>
 

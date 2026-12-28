@@ -1,4 +1,10 @@
-import type { Block, PageDetail, PageTextTranslation, RichTextNode, SiteConfigResponse } from '@trainpaths/cms/src/api/types.gen.ts'
+import type {
+	Block,
+	PageDetail,
+	PageTextTranslation,
+	RichTextNode,
+	SiteConfigResponse,
+} from '@trainpaths/cms/src/api/types.gen.ts'
 import { MEDIA, toRef } from './media'
 
 /** The one demo page as first seen (published) plus the site around it: main menu and site config. */
@@ -29,7 +35,11 @@ const centered = (text: string): RichTextNode => ({
 				.map((run): RichTextNode => {
 					if (run.startsWith('**')) return { type: 'text', text: run.slice(2, -2), marks: [{ type: 'bold' }] }
 					if (run.startsWith('['))
-						return { type: 'text', text: run.slice(1, -1), marks: [{ type: 'link', attrs: { href: REPO } }] }
+						return {
+							type: 'text',
+							text: run.slice(1, -1),
+							marks: [{ type: 'link', attrs: { href: REPO } }],
+						}
 					return { type: 'text', text: run }
 				}),
 		},
@@ -72,7 +82,12 @@ export function seedBlocks(): Block[] {
 		),
 		block(
 			'image',
-			{ mediaId: 'media-lake', caption: 'Full width: the widest a block can go.', width: 100, blockWidth: 'full' },
+			{
+				mediaId: 'media-lake',
+				caption: 'Full width: the widest a block can go.',
+				width: 100,
+				blockWidth: 'full',
+			},
 			{ de: { caption: 'Volle Breite: so breit, wie ein Block werden kann.' } },
 		),
 		block(
@@ -92,7 +107,8 @@ export function seedBlocks(): Block[] {
 			'card',
 			{
 				title: 'Design',
-				description: 'Layouts, colours and type that fit your brand. The site theme sets the palette the editor offers.',
+				description:
+					'Layouts, colours and type that fit your brand. The site theme sets the palette the editor offers.',
 				mediaId: 'media-mountains',
 			},
 			{
@@ -108,7 +124,8 @@ export function seedBlocks(): Block[] {
 			'card',
 			{
 				title: 'Development',
-				description: 'Your own blocks and page templates next to the built-in ones, rendered on the server for fast pages.',
+				description:
+					'Your own blocks and page templates next to the built-in ones, rendered on the server for fast pages.',
 				mediaId: 'media-city',
 				backgroundColor: 'light',
 			},
@@ -138,28 +155,57 @@ export function seedBlocks(): Block[] {
 						'Entwerfen, ansehen und veröffentlichen, wenn du bereit bist. Übersetzungen stehen Block für Block neben dem Originaltext.',
 				},
 			},
-			[link('Try it in the editor', '/edit', { de: { label: 'Im Editor ausprobieren' } }, { textColor: 'white' })],
+			[
+				link(
+					'Try it in the editor',
+					'/edit',
+					{ de: { label: 'Im Editor ausprobieren' } },
+					{ textColor: 'white' },
+				),
+			],
 		),
 		heading('How it works', 2, { de: { text: 'So funktioniert es' } }),
 		block('list', { ordered: true }, {}, [
-			listItem('Add blocks from the sidebar or with the + buttons.', 'Blöcke aus der Seitenleiste oder mit den +-Knöpfen hinzufügen.'),
-			listItem('Drag them into place and set width and colours.', 'An die richtige Stelle ziehen und Breite und Farben wählen.'),
-			listItem('Save a draft, look at it, then publish.', 'Einen Entwurf speichern, ansehen, dann veröffentlichen.'),
+			listItem(
+				'Add blocks from the sidebar or with the + buttons.',
+				'Blöcke aus der Seitenleiste oder mit den +-Knöpfen hinzufügen.',
+			),
+			listItem(
+				'Drag them into place and set width and colours.',
+				'An die richtige Stelle ziehen und Breite und Farben wählen.',
+			),
+			listItem(
+				'Save a draft, look at it, then publish.',
+				'Einen Entwurf speichern, ansehen, dann veröffentlichen.',
+			),
 		]),
 		block(
 			'image',
-			{ mediaId: 'media-forest', caption: 'Wide: a little wider than the text column.', width: 100, blockWidth: 'wide' },
+			{
+				mediaId: 'media-forest',
+				caption: 'Wide: a little wider than the text column.',
+				width: 100,
+				blockWidth: 'wide',
+			},
 			{ de: { caption: 'Breit: etwas breiter als die Textspalte.' } },
 		),
 		heading('Why blocks?', 3, { de: { text: 'Warum Blöcke?' } }),
 		block('list', { ordered: false }, {}, [
-			listItem('Every block looks the same in the editor and on the site.', 'Jeder Block sieht im Editor und auf der Website gleich aus.'),
+			listItem(
+				'Every block looks the same in the editor and on the site.',
+				'Jeder Block sieht im Editor und auf der Website gleich aus.',
+			),
 			listItem('Undo and redo for every change.', 'Rückgängig und Wiederholen für jede Änderung.'),
 			listItem('Works on phones and tablets too.', 'Funktioniert auch auf Handys und Tablets.'),
-			listItem('Your developer can add blocks of their own.', 'Dein Entwicklungsteam kann eigene Blöcke hinzufügen.'),
+			listItem(
+				'Your developer can add blocks of their own.',
+				'Dein Entwicklungsteam kann eigene Blöcke hinzufügen.',
+			),
 		]),
 		paragraph(
-			centered('Text can be **bold** or contain [a link], be aligned and coloured with the site palette, like this one.'),
+			centered(
+				'Text can be **bold** or contain [a link], be aligned and coloured with the site palette, like this one.',
+			),
 			{
 				de: {
 					text: centered(
@@ -192,14 +238,11 @@ export function seedBlocks(): Block[] {
 			{ de: { text: 'Kontakt' } },
 			{ backgroundColor: 'accent', textColor: 'dark', blockWidth: 'wide' },
 		),
-		paragraph(
-			'Want a site like this? Start from the template, or read how the CMS works on GitHub.',
-			{
-				de: {
-					text: 'Du willst eine Website wie diese? Starte mit der Vorlage oder lies auf GitHub, wie das CMS funktioniert.',
-				},
+		paragraph('Want a site like this? Start from the template, or read how the CMS works on GitHub.', {
+			de: {
+				text: 'Du willst eine Website wie diese? Starte mit der Vorlage oder lies auf GitHub, wie das CMS funktioniert.',
 			},
-		),
+		}),
 		link('Start with the cms-starter template', STARTER, { de: { label: 'Mit der cms-starter-Vorlage beginnen' } }),
 		link('The CMS on GitHub', REPO, { de: { label: 'Das CMS auf GitHub' } }, { textColor: 'primary' }),
 	]
@@ -257,7 +300,15 @@ export const MENU: DemoMenuItem[] = [
 	{
 		label: { en: 'Get the CMS', de: 'Das CMS', fr: 'Le CMS', it: 'Il CMS' },
 		children: [
-			{ label: { en: 'Starter template', de: 'Starter-Vorlage', fr: 'Modèle de départ', it: 'Modello iniziale' }, url: STARTER },
+			{
+				label: {
+					en: 'Starter template',
+					de: 'Starter-Vorlage',
+					fr: 'Modèle de départ',
+					it: 'Modello iniziale',
+				},
+				url: STARTER,
+			},
 			{ label: { en: 'Source code', de: 'Quellcode', fr: 'Code source', it: 'Codice sorgente' }, url: REPO },
 		],
 	},
@@ -274,7 +325,12 @@ export const SITE_CONFIG: SiteConfigResponse = {
 				label: 'Address',
 				type: 'address',
 				value: '',
-				address: { street: 'Example Street 1', postalCode: '1234', city: 'Sample Town', country: 'Exampleland' },
+				address: {
+					street: 'Example Street 1',
+					postalCode: '1234',
+					city: 'Sample Town',
+					country: 'Exampleland',
+				},
 			},
 			{ id: 'contact-phone', key: 'phone', label: 'Phone', type: 'phone', value: '+41 44 000 00 00' },
 			{ id: 'contact-email', key: 'email', label: 'Email', type: 'email', value: 'hello@example.com' },

@@ -63,7 +63,9 @@ const statusOptions = computed<{ value: PageStatusFilter; label: string }[]>(() 
 				square
 				class="shrink-0"
 				:title="sort === 'updated-desc' ? $t('admin.filters.newestFirst') : $t('admin.filters.oldestFirst')"
-				:aria-label="sort === 'updated-desc' ? $t('admin.filters.sortedNewest') : $t('admin.filters.sortedOldest')"
+				:aria-label="
+					sort === 'updated-desc' ? $t('admin.filters.sortedNewest') : $t('admin.filters.sortedOldest')
+				"
 				:data-sort="sort"
 				data-testid="page-filter-sort"
 				@click="sort = sort === 'updated-desc' ? 'updated-asc' : 'updated-desc'"

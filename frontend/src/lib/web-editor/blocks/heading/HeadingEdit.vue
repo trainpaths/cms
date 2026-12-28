@@ -16,7 +16,9 @@ const selected = computed(() => isSelected(props.block.id))
 const { value: text, original } = useBlockText(() => props.block, 'text')
 const level = useBlockAttribute(() => props.block, 'level', 2)
 
-const levelOptions = computed(() => [1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: t('editor.heading.level', { n }) })))
+const levelOptions = computed(() =>
+	[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: t('editor.heading.level', { n }) })),
+)
 
 const headingSizes: Record<number, string> = {
 	1: 'text-4xl',

@@ -144,8 +144,18 @@ onBeforeUnmount(hoverEnd)
 function rowActions(page: PageSummary): ActionItem[] {
 	return [
 		{ label: t('common.edit'), icon: 'edit', testId: 'page-edit', onSelect: () => (editing.value = page) },
-		{ label: t('admin.pages.duplicate'), icon: 'duplicate', testId: 'page-duplicate', onSelect: () => handleDuplicatePage(page) },
-		{ label: t('admin.pages.export'), icon: 'download', testId: 'page-export', onSelect: () => handleExportPage(page) },
+		{
+			label: t('admin.pages.duplicate'),
+			icon: 'duplicate',
+			testId: 'page-duplicate',
+			onSelect: () => handleDuplicatePage(page),
+		},
+		{
+			label: t('admin.pages.export'),
+			icon: 'download',
+			testId: 'page-export',
+			onSelect: () => handleExportPage(page),
+		},
 		{
 			label: t('common.delete'),
 			icon: 'trash',

@@ -2,7 +2,10 @@ import { test, expect, createPage, insertBlock, rowAction, publish, texts } from
 
 // What the playground adds as an instance (playground/src/, cms.config.json): the extension points a client site uses.
 
-test('instance block: inserted in the editor, server-rendered on the public site', async ({ staffPage: page, request }) => {
+test('instance block: inserted in the editor, server-rendered on the public site', async ({
+	staffPage: page,
+	request,
+}) => {
 	await createPage(page)
 	const slug = `e2e-${crypto.randomUUID().slice(0, 8)}`
 	await page.getByTestId('page-slug').fill(slug)
@@ -14,7 +17,9 @@ test('instance block: inserted in the editor, server-rendered on the public site
 
 	// the renderer's SSR bundle carries the instance block (rendered HTML replaces the shell once ready)
 	await expect
-		.poll(async () => (await (await request.get(`/${slug}`)).text()).includes('Instance block text'), { timeout: 15_000 })
+		.poll(async () => (await (await request.get(`/${slug}`)).text()).includes('Instance block text'), {
+			timeout: 15_000,
+		})
 		.toBe(true)
 	const html = await (await request.get(`/${slug}`)).text()
 	expect(html).toContain('data-testid="callout"')
@@ -67,7 +72,9 @@ test('template page in the editor: blocks stay editable, slug is fixed', async (
 	await expect(page.getByTestId('page-save')).toBeDisabled()
 })
 
-test('non-editable page: public, linkable in menus, but not in the pages list or the editor', async ({ staffPage: page }) => {
+test('non-editable page: public, linkable in menus, but not in the pages list or the editor', async ({
+	staffPage: page,
+}) => {
 	await page.goto('/changelog')
 	await expect(page.getByTestId('changelog')).toBeVisible()
 

@@ -38,8 +38,17 @@ const entry = (e: Partial<ConfigEntryValue>): ConfigEntryValue => ({
 
 describe('entryChoices', () => {
 	it('offers free presets named unlike any type to a custom entry', () => {
-		const values = entryChoices({ ...socials, allowCustom: true }, 'type:text', ['instagram'], names).map((o) => o.value)
-		expect(values).toEqual(['preset:linkedin', 'type:text', 'type:email', 'type:phone', 'type:link', 'type:address'])
+		const values = entryChoices({ ...socials, allowCustom: true }, 'type:text', ['instagram'], names).map(
+			(o) => o.value,
+		)
+		expect(values).toEqual([
+			'preset:linkedin',
+			'type:text',
+			'type:email',
+			'type:phone',
+			'type:link',
+			'type:address',
+		])
 	})
 
 	it('offers only the presets without custom entries, used ones disabled', () => {

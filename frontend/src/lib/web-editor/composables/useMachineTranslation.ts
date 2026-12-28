@@ -43,7 +43,11 @@ interface Translated<T> {
 }
 
 /** Each entry = the parts of one text: translated as a whole or not at all. */
-async function translateParts(target: string, texts: string[][], format: 'text' | 'html'): Promise<Translated<string[]>> {
+async function translateParts(
+	target: string,
+	texts: string[][],
+	format: 'text' | 'html',
+): Promise<Translated<string[]>> {
 	const fits = texts.map((parts) => parts.every((part) => part.length <= MAX_TEXT_LENGTH))
 	const translated: string[] = []
 	let error: unknown
@@ -51,7 +55,8 @@ async function translateParts(target: string, texts: string[][], format: 'text' 
 		// one after the other: the API already sends each to DeepL in parallel batches
 		for (const request of translateRequests(texts.filter((_, i) => fits[i]).flat()))
 			translated.push(
-				...(await postApiTranslate({ body: { target, texts: request, ...(format === 'html' && { format }) } })).data.texts,
+				...(await postApiTranslate({ body: { target, texts: request, ...(format === 'html' && { format }) } }))
+					.data.texts,
 			)
 	} catch (err: unknown) {
 		error = err
@@ -89,9 +94,7 @@ export function useMachineTranslation() {
 	const { toast } = useToast()
 	const { confirm } = useConfirm()
 
-	const available = computed(
-		() => instance.config.machineTranslation && store.editLang !== DEFAULT_LANGUAGE.code,
-	)
+	const available = computed(() => instance.config.machineTranslation && store.editLang !== DEFAULT_LANGUAGE.code)
 
 	// still untranslated or outdated now (the owner may have typed one while the request ran)
 	function stillMissing(code: string, blockId: string | null, key: string): boolean {
@@ -106,7 +109,13 @@ export function useMachineTranslation() {
 		if (running.value || !available.value) return
 		const code = store.editLang
 		const pageId = store.pageId
-		const fields = textFields(store.blocks, store.pageText, store.pageTranslations, missingOnly ? code : undefined, true)
+		const fields = textFields(
+			store.blocks,
+			store.pageText,
+			store.pageTranslations,
+			missingOnly ? code : undefined,
+			true,
+		)
 		if (!fields.length) {
 			toast({ message: t('editor.deepl.nothing'), type: 'info' })
 			return
@@ -116,8 +125,15 @@ export function useMachineTranslation() {
 			const plain = fields.filter((f) => !f.doc)
 			const rich = fields.filter((f) => f.doc)
 			const [texts, docs] = await Promise.all([
-				translateParts(code, plain.map((f) => [f.source]), 'text'),
-				translateDocs(code, rich.map((f) => f.doc!)),
+				translateParts(
+					code,
+					plain.map((f) => [f.source]),
+					'text',
+				),
+				translateDocs(
+					code,
+					rich.map((f) => f.doc!),
+				),
 			])
 			// the owner may have switched language or page meanwhile: apply only to the one it was asked for
 			if (store.editLang !== code || store.pageId !== pageId) return

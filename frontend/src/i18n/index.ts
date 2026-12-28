@@ -29,7 +29,8 @@ const fileOf = (files: Record<string, unknown>, code: string) =>
 export function mergeMessages(target: Messages, source: Messages | undefined): Messages {
 	for (const [key, value] of Object.entries(source ?? {})) {
 		const current = target[key]
-		target[key] = typeof value === 'object' ? mergeMessages(typeof current === 'object' ? current : {}, value) : value
+		target[key] =
+			typeof value === 'object' ? mergeMessages(typeof current === 'object' ? current : {}, value) : value
 	}
 	return target
 }
@@ -39,7 +40,10 @@ const codes = () => [...new Set([SOURCE_LANG, ...LANGUAGES.map((l) => l.code)])]
 
 const publicOf = (code: string) => {
 	const file = fileOf(publicMessages, code)
-	return mergeMessages(mergeMessages({}, file ? publicMessages[file] : undefined), instanceMessages[fileOf(instanceMessages, code)!])
+	return mergeMessages(
+		mergeMessages({}, file ? publicMessages[file] : undefined),
+		instanceMessages[fileOf(instanceMessages, code)!],
+	)
 }
 
 /** One i18n per app (per server render): public messages of every language, current locale = `lang`. */

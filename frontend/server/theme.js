@@ -36,7 +36,9 @@ export function themeColors(json, source = 'cms.config.json') {
 	for (const [key, value] of Object.entries(colors)) {
 		if (!KEY.test(key)) throw new Error(`${source}: theme.colors key '${key}' must be kebab-case.`)
 		if (typeof value !== 'string' || !COLOR.test(value))
-			throw new Error(`${source}: theme.colors.${key} '${value}' is not a colour (hex or a function like oklch(...)).`)
+			throw new Error(
+				`${source}: theme.colors.${key} '${value}' is not a colour (hex or a function like oklch(...)).`,
+			)
 	}
 	return /** @type {Record<string, string>} */ (colors)
 }

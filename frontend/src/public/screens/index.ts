@@ -27,8 +27,18 @@ export const SCREENS: readonly Screen[] = [
 	{ slug: 'verify-email', name: 'verify-email', title: 'screens.verifyEmail.title', account: false },
 	{ slug: 'user/profile', name: 'user-profile', title: 'screens.profile.title', account: true },
 	{ slug: 'user/password', name: 'user-password', title: 'screens.password.title', account: true },
-	{ slug: 'newsletter-confirm', name: 'newsletter-confirm', title: 'screens.newsletterConfirm.title', account: false },
-	{ slug: 'newsletter-unsubscribe', name: 'newsletter-unsubscribe', title: 'screens.newsletterUnsubscribe.title', account: false },
+	{
+		slug: 'newsletter-confirm',
+		name: 'newsletter-confirm',
+		title: 'screens.newsletterConfirm.title',
+		account: false,
+	},
+	{
+		slug: 'newsletter-unsubscribe',
+		name: 'newsletter-unsubscribe',
+		title: 'screens.newsletterUnsubscribe.title',
+		account: false,
+	},
 ]
 
 /**

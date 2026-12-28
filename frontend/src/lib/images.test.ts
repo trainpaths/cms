@@ -24,7 +24,9 @@ describe('imageAttrs', () => {
 	})
 
 	it('offers the original when no version reaches its width', () => {
-		expect(imageAttrs(media(1000, 500, [320])).srcset).toBe('/api/public/media/a-320.webp 320w, /api/public/media/a.jpg 1000w')
+		expect(imageAttrs(media(1000, 500, [320])).srcset).toBe(
+			'/api/public/media/a-320.webp 320w, /api/public/media/a.jpg 1000w',
+		)
 	})
 
 	it('never offers a bigger original than the largest version', () => {
@@ -39,8 +41,16 @@ describe('imageAttrs', () => {
 
 describe('fittedImageAttrs', () => {
 	it('is the size the image ends up with, never larger than it is', () => {
-		expect(fittedImageAttrs(media(463, 173, [320, 640]), [160, 40])).toMatchObject({ width: 107, height: 40, sizes: '107px' })
-		expect(fittedImageAttrs(media(100, 20, [320]), [160, 40])).toMatchObject({ width: 100, height: 20, sizes: '100px' })
+		expect(fittedImageAttrs(media(463, 173, [320, 640]), [160, 40])).toMatchObject({
+			width: 107,
+			height: 40,
+			sizes: '107px',
+		})
+		expect(fittedImageAttrs(media(100, 20, [320]), [160, 40])).toMatchObject({
+			width: 100,
+			height: 20,
+			sizes: '100px',
+		})
 	})
 })
 
@@ -51,7 +61,11 @@ describe('shareImage', () => {
 			width: 1280,
 			height: 640,
 		})
-		expect(shareImage(media(800, 400, [320, 640, 960]))).toEqual({ url: '/api/public/media/a-960.webp', width: 800, height: 400 })
+		expect(shareImage(media(800, 400, [320, 640, 960]))).toEqual({
+			url: '/api/public/media/a-960.webp',
+			width: 800,
+			height: 400,
+		})
 		expect(shareImage({ id: 'a', url: '/a.gif', alt: '' })).toEqual({ url: '/a.gif' })
 	})
 })

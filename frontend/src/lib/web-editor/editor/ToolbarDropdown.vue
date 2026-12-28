@@ -47,7 +47,11 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMouseDown))
 			@click="open = !open"
 		>
 			<slot :value="model" />
-			<Icon name="chevron" :size="12" :rotate="open ? 90 : 270" />
+			<Icon
+				name="chevron"
+				:size="12"
+				:rotate="open ? 90 : 270"
+			/>
 		</button>
 		<div
 			v-if="open"
