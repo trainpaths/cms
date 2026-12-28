@@ -193,7 +193,8 @@
 			"new": "+ New Post",
 			"titlePlaceholder": "Post title...",
 			"empty": "No posts yet.",
-			"emptyHint": "Write the first post: a hero image, text and tags."
+			"emptyHint": "Write the first post: a hero image, text and tags.",
+			"noMatch": "No posts match."
 		},
 		"pageExport": {
 			"invalidJson": "The file is not valid JSON.",

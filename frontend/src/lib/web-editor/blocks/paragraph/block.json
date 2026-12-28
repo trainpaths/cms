@@ -2,7 +2,7 @@
 	"name": "paragraph",
 	"title": "Text",
 	"category": "text",
-	"description": "Paragraphs and headings with bold, italic, links",
+	"description": "Paragraphs and headings with bold, italic and links",
 	"supports": {
 		"width": true,
 		"backgroundColor": true,

@@ -97,6 +97,30 @@ describe('LanguageDropdown', () => {
 	})
 })
 
+describe('block labels', () => {
+	type Meta = { name: string; title: string; description?: string }
+	const blocks = Object.values(
+		import.meta.glob<Meta>('../lib/web-editor/blocks/*/block.json', { eager: true, import: 'default' }),
+	)
+	const labels = (code: string) =>
+		files[`../locales/admin/${code}.json`]!.blocks as Messages as Record<string, Partial<Meta> | undefined>
+
+	it('finds the built-in blocks', () => {
+		expect(blocks.map((b) => b.name)).toContain('paragraph')
+	})
+
+	// `useConfiguredLabel` translates only what block.json words like the English message
+	for (const { name, title, description } of blocks) {
+		it(`${name}: block.json says what en.json does, every language has it`, () => {
+			expect(labels('en')[name]).toEqual({ title, description })
+			for (const code of ['de', 'fr', 'it']) {
+				expect(labels(code)[name]?.title, code).toBeTruthy()
+				expect(labels(code)[name]?.description, code).toBeTruthy()
+			}
+		})
+	}
+})
+
 describe('site config labels', () => {
 	const Labels = defineComponent({
 		props: { label: { type: String, required: true } },
