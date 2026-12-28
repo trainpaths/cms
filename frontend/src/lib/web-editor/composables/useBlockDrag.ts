@@ -1,6 +1,5 @@
 import { ref } from 'vue'
-import { getBlockType } from '../core/blockRegistry'
-import type { BlockInstance } from '../core/types'
+import { canNest, hasDescendant } from '../core/nesting'
 import { useEditorStore } from '../../../stores/editor'
 
 /**
@@ -14,10 +13,6 @@ export type DraggedBlock = { kind: 'move'; id: string; name: string } | { kind: 
 const dragged = ref<DraggedBlock | null>(null)
 /** Where the dragged block would land; shared so only one list (the innermost under the pointer) shows it. */
 const dropTarget = ref<{ parentId: string | null; index: number } | null>(null)
-
-function contains(block: BlockInstance, targetId: string): boolean {
-	return block.innerBlocks.some((child) => child.id === targetId || contains(child, targetId))
-}
 
 export function useBlockDrag() {
 	const store = useEditorStore()
@@ -35,21 +30,16 @@ export function useBlockDrag() {
 	function canDropInto(parentId: string | null): boolean {
 		const d = dragged.value
 		if (!d) return false
-
-		const requiredParents = getBlockType(d.name)?.parent
-		if (!parentId) return !requiredParents?.length
+		if (!parentId) return canNest(d.name, null)
 
 		const parent = store.findBlockById(parentId)
-		if (!parent) return false
-		if (requiredParents?.length && !requiredParents.includes(parent.name)) return false
-		const allowed = getBlockType(parent.name)?.allowedBlocks
-		if (allowed?.length && !allowed.includes(d.name)) return false
+		if (!parent || !canNest(d.name, parent.name)) return false
 
 		// never into itself or its own descendants
 		if (d.kind === 'move') {
 			if (parentId === d.id) return false
 			const self = store.findBlockById(d.id)
-			if (self && contains(self, parentId)) return false
+			if (self && hasDescendant(self, parentId)) return false
 		}
 		return true
 	}

@@ -4,6 +4,7 @@ import { ref, computed } from 'vue'
 import { Icon } from '@trainpaths/nb-ui'
 import type { BlockInstance } from '../core/types'
 import { getBlockType } from '../core/blockRegistry'
+import { hasDescendant } from '../core/nesting'
 import { blockOutdated } from '../core/translatable'
 import { DEFAULT_LANGUAGE } from '../../../i18n/languages'
 import { blockColorStyle } from '../core/colors'
@@ -47,13 +48,6 @@ function onMouseLeave(e: MouseEvent) {
 	if (!related || !wrapper.contains(related)) {
 		isHovered.value = false
 	}
-}
-
-function hasDescendant(block: BlockInstance, targetId: string): boolean {
-	for (const child of block.innerBlocks) {
-		if (child.id === targetId || hasDescendant(child, targetId)) return true
-	}
-	return false
 }
 
 const hasSelectedDescendant = computed(() => {

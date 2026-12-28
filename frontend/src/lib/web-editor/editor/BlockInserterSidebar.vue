@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { getRegisteredBlockTypes, getBlockType, createBlockInstance } from '../core/blockRegistry'
+import { getRegisteredBlockTypes, createBlockInstance } from '../core/blockRegistry'
+import { canNest } from '../core/nesting'
 import { useEditorStore } from '../../../stores/editor'
 import type { BlockCategory, BlockType } from '../core/types'
 import { useBlockDrag } from '../composables/useBlockDrag'
@@ -35,8 +36,7 @@ function filteredBlocks(categoryId: BlockCategory): BlockType[] {
 			!query ||
 			blockLabels.title(block).toLowerCase().includes(query) ||
 			blockLabels.description(block).toLowerCase().includes(query)
-		const isTopLevel = !block.parent?.length
-		return matchesCategory && matchesSearch && isTopLevel
+		return matchesCategory && matchesSearch && canNest(block.name, null)
 	})
 }
 
@@ -45,13 +45,12 @@ async function insertBlock(name: string) {
 	let parentId: string | undefined
 	let insertIndex: number | undefined
 
-	// Insert after selection, climbing out of parents whose allowedBlocks reject this type
+	// Insert after selection, climbing out of parents that don't take this type
 	// (e.g. Heading while a Link inside a Card is selected).
 	let ctx = selectedId ? store.getBlockContext(selectedId) : null
 	while (ctx?.parentId) {
 		const parent = store.findBlockById(ctx.parentId)
-		const allowed = parent ? getBlockType(parent.name)?.allowedBlocks : undefined
-		if (!allowed?.length || allowed.includes(name)) break
+		if (!parent || canNest(name, parent.name)) break
 		ctx = store.getBlockContext(ctx.parentId)
 	}
 	if (ctx) {

@@ -1,25 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { getRegisteredBlockTypes, getBlockType, createBlockInstance } from '../core/blockRegistry'
+import { getRegisteredBlockTypes, createBlockInstance } from '../core/blockRegistry'
+import { canNest } from '../core/nesting'
 import { useEditorStore } from '../../../stores/editor'
 import { useBlockLabels } from '../../../i18n/siteConfigLabels'
 
-const props = defineProps<{ parentId?: string }>()
+/** Buttons that add a block at the end of a container. */
+const props = defineProps<{ parentId: string }>()
 const store = useEditorStore()
 
 const blockLabels = useBlockLabels()
 
 const blockTypes = computed(() => {
-	const all = getRegisteredBlockTypes().filter((bt) => store.offers(bt.name))
-	if (!props.parentId) return all
-
-	const parentBlock = store.findBlockById(props.parentId)
-	if (!parentBlock) return all
-
-	const parentType = getBlockType(parentBlock.name)
-	if (!parentType?.allowedBlocks?.length) return all
-
-	return all.filter((bt) => parentType.allowedBlocks!.includes(bt.name))
+	const parentName = store.findBlockById(props.parentId)?.name ?? null
+	return getRegisteredBlockTypes().filter((bt) => store.offers(bt.name) && canNest(bt.name, parentName))
 })
 
 function insert(name: string) {

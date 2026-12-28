@@ -43,9 +43,8 @@ inner blocks are structured, repeatable children with their own editing (a card'
 }
 ```
 - Metadata (name/title/category/description/supports/parent) lives in each block's `block.json`.
-- `allowedBlocks` is enforced by the inline inserter (`editor/Inserter.vue`), the sidebar inserter
-  (climbs out of parents that don't accept the block) and drag & drop (`useBlockDrag().canDropInto`,
-  which also checks `parent`).
+- `allowedBlocks` (container) and `parent` (child) are one rule, `canNest` in `core/nesting.ts`: the inline inserter
+  (`editor/Inserter.vue`), the sidebar inserter (`BlockInserterSidebar.vue`) and drag & drop (`useBlockDrag`) all ask it.
 - Wrappers add **no spacing**: `editor/BlockWrapper.vue` is only selection (ring, no layout), toolbar and
   drag & drop; `view/ViewBlockWrapper.vue` only width + colours. **Each block pads its own root**, with the
   same class in `*Edit.vue` and `*View.vue` (image/link/list: `p-16`, text: `.rich-text` (px) + `py-16`, list-item: `px-8 py-4`, card: its

@@ -13,6 +13,7 @@ import type {
 	RichTextNode,
 } from '../lib/web-editor/core/types'
 import { DEFAULT_LANGUAGE, LANGUAGES } from '../i18n/languages'
+import { hasDescendant } from '../lib/web-editor/core/nesting'
 import { cleanBlocks, textSource } from '../lib/web-editor/core/richText'
 import { pruneTranslations, sourceHash, translationCounts } from '../lib/web-editor/core/translatable'
 import { getApiPagesById, putApiPagesById } from '../api/sdk.gen'
@@ -244,10 +245,11 @@ export const useEditorStore = defineStore('editor', () => {
 
 	function moveBlockToPosition(blockId: string, targetParentId: string | null, targetIndex: number): void {
 		const result = findBlockRecursive(blockId)
-		if (!result) return
-		result.parent.splice(result.index, 1)
 		const target = targetParentId ? findBlockById(targetParentId)?.innerBlocks : blocks.value
-		if (!target) return
+		// checked before the block is taken out: a target that is gone or inside it would lose it
+		if (!result || !target) return
+		if (targetParentId && (targetParentId === blockId || hasDescendant(result.block, targetParentId))) return
+		result.parent.splice(result.index, 1)
 		target.splice(targetIndex, 0, result.block)
 		trackChange()
 	}
