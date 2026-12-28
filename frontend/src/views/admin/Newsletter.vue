@@ -1,7 +1,19 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Alert, Button, Card, Icon, Input, Loading, Switch, useConfirm, useToast } from '@trainpaths/nb-ui'
+import {
+	Alert,
+	Button,
+	Card,
+	Icon,
+	Input,
+	Loading,
+	Switch,
+	useConfirm,
+	useToast,
+	useUnsavedChanges,
+} from '@trainpaths/nb-ui'
 import {
 	deleteApiNewsletterEmailsById,
 	getApiNewsletter,
@@ -13,8 +25,9 @@ import {
 } from '../../api/sdk.gen'
 import type { NewsletterEmailItem, NewsletterOverview, RichTextNode } from '../../api/types.gen'
 import { errorMessage } from '../../api-error'
-import { plainText } from '../../lib/web-editor/core/richText'
+import { plainText, richTextSource } from '../../lib/web-editor/core/richText'
 import EmailForm from '../../components/newsletter/EmailForm.vue'
+import UnsavedDialog from '../../components/UnsavedDialog.vue'
 import SubscriberList from '../../components/newsletter/SubscriberList.vue'
 
 /**
@@ -30,6 +43,22 @@ const loadError = ref('')
 const busy = ref(false)
 /** Email in the form; 'new' = a new one, null = closed. */
 const editing = ref<string | null>(null)
+type EmailDraft = { subject: string; body: RichTextNode | null }
+const draft = shallowRef<EmailDraft>({ subject: '', body: null })
+// the draft as the form opened with it
+const opened = shallowRef(draft.value)
+const draftDirty = computed(
+	() =>
+		!!editing.value &&
+		(draft.value.subject !== opened.value.subject ||
+			richTextSource(draft.value.body) !== richTextSource(opened.value.body)),
+)
+const draftValid = computed(() => !!draft.value.subject.trim() && !!draft.value.body)
+
+function openForm(id: string, { subject, body }: EmailDraft = { subject: '', body: null }) {
+	opened.value = draft.value = { subject, body }
+	editing.value = id
+}
 
 const intervalDays = ref<string | number>('')
 const postEmails = ref(true)
@@ -44,21 +73,27 @@ onMounted(async () => {
 	}
 })
 
-/** Runs an action with the busy flag; its error becomes a toast. */
-async function run(action: (current: NewsletterOverview) => Promise<void>, failed = t('admin.newsletter.saveFailed')) {
-	if (!state.value || busy.value) return
+/** Runs an action with the busy flag; its error becomes a toast. Resolves to whether it worked. */
+async function run(
+	action: (current: NewsletterOverview) => Promise<void>,
+	failed = t('admin.newsletter.saveFailed'),
+): Promise<boolean> {
+	if (!state.value || busy.value) return false
 	busy.value = true
 	try {
 		await action(state.value)
+		return true
 	} catch (e) {
 		toast({ message: errorMessage(e, failed), type: 'error' })
+		return false
 	} finally {
 		busy.value = false
 	}
 }
 
-const save = (body: { subject: string; body: RichTextNode }) =>
+const saveEmail = () =>
 	run(async (current) => {
+		const body = { subject: draft.value.subject.trim(), body: draft.value.body! }
 		if (editing.value === 'new') current.emails.push((await postApiNewsletterEmails({ body })).data)
 		else {
 			const { data } = await putApiNewsletterEmailsById({ path: { id: editing.value! }, body })
@@ -112,6 +147,13 @@ const saveSettings = () =>
 		toast({ message: t('admin.newsletter.settingsSaved'), type: 'success' })
 	})
 
+// leaving with an unsaved email or settings
+const unsaved = useUnsavedChanges(
+	computed(() => draftDirty.value || settingsDirty.value),
+	async () => (!draftDirty.value || (await saveEmail())) && (!settingsDirty.value || (await saveSettings())),
+)
+onBeforeRouteLeave(() => unsaved.confirmLeave())
+
 const preview = (email: NewsletterEmailItem) => (email.body.content ?? []).map(plainText).filter(Boolean).join(' ')
 </script>
 
@@ -164,10 +206,10 @@ const preview = (email: NewsletterEmailItem) => (email.body.content ?? []).map(p
 					>
 						<EmailForm
 							v-if="editing === email.id"
-							:subject="email.subject"
-							:body="email.body"
+							v-model="draft"
 							:busy="busy"
-							@save="save"
+							:can-save="draftValid"
+							@save="saveEmail"
 							@cancel="editing = null"
 						/>
 						<div
@@ -227,7 +269,7 @@ const preview = (email: NewsletterEmailItem) => (email.body.content ?? []).map(p
 									:title="$t('common.edit')"
 									:aria-label="$t('common.edit')"
 									data-testid="newsletter-edit"
-									@click="editing = email.id"
+									@click="openForm(email.id, email)"
 								>
 									<Icon name="edit" />
 								</Button>
@@ -250,11 +292,11 @@ const preview = (email: NewsletterEmailItem) => (email.body.content ?? []).map(p
 				</ol>
 				<EmailForm
 					v-if="editing === 'new'"
+					v-model="draft"
 					class="mt-12"
-					subject=""
-					:body="null"
 					:busy="busy"
-					@save="save"
+					:can-save="draftValid"
+					@save="saveEmail"
 					@cancel="editing = null"
 				/>
 				<Button
@@ -262,7 +304,7 @@ const preview = (email: NewsletterEmailItem) => (email.body.content ?? []).map(p
 					class="mt-12"
 					:disabled="busy || !!editing"
 					data-testid="newsletter-add"
-					@click="editing = 'new'"
+					@click="openForm('new')"
 				>
 					{{ $t('admin.newsletter.add') }}
 				</Button>
@@ -314,4 +356,13 @@ const preview = (email: NewsletterEmailItem) => (email.body.content ?? []).map(p
 			/>
 		</template>
 	</div>
+	<UnsavedDialog
+		v-if="unsaved.prompting.value"
+		:saving="busy"
+		:can-save="(!draftDirty || draftValid) && (!settingsDirty || intervalValid)"
+		:blocked-hint="draftDirty && !draftValid ? $t('admin.newsletter.incomplete') : undefined"
+		@save="unsaved.answer('save')"
+		@discard="unsaved.answer('discard')"
+		@cancel="unsaved.answer('cancel')"
+	/>
 </template>

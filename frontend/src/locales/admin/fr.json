@@ -325,6 +325,7 @@
 			"altPlaceholder": "Décrivez l’image…"
 		},
 		"newsletter": {
+			"incomplete": "L’e-mail a besoin d’un objet et d’un texte pour être enregistré.",
 			"loadFailed": "Impossible de charger la newsletter",
 			"saveFailed": "Échec de l’enregistrement",
 			"noSmtp": "SMTP n’est pas configuré (SMTP_HOST dans .env) : rien n’est envoyé. Les e-mails en attente partiront dès qu’il le sera.",

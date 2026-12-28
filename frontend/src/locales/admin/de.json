@@ -325,6 +325,7 @@
 			"altPlaceholder": "Bild beschreiben…"
 		},
 		"newsletter": {
+			"incomplete": "Die E-Mail braucht einen Betreff und einen Text, damit sie gespeichert werden kann.",
 			"loadFailed": "Der Newsletter konnte nicht geladen werden",
 			"saveFailed": "Speichern fehlgeschlagen",
 			"noSmtp": "SMTP ist nicht eingerichtet (SMTP_HOST in .env): Es wird nichts verschickt. Wartende E-Mails gehen raus, sobald es eingerichtet ist.",

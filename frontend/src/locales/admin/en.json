@@ -325,6 +325,7 @@
 			"altPlaceholder": "Describe the image…"
 		},
 		"newsletter": {
+			"incomplete": "The email needs a subject and a text before it can be saved.",
 			"loadFailed": "Failed to load the newsletter",
 			"saveFailed": "Saving failed",
 			"noSmtp": "SMTP is not set up (SMTP_HOST in .env): nothing is sent. Waiting emails go out once it is.",
