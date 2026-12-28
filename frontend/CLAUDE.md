@@ -135,7 +135,7 @@ screens/            customer screens + the newsletter's link pages: index.ts SCR
 session.ts          useGuestScreen (target() after login, carry(path) keeps redirect, signed-in → straight on),
                     useCustomerSession (account pages: ready once ensureSession() confirms a customer, else → login)
 redirect.ts         safeRedirect: same-site paths only, no guest screen, no /admin (+ redirect.test.ts)
-store.ts            usePublicPageStore: current slug + page + lang, load(slug) (`?lang=`)
+store.ts            usePublicPageStore: current slug + page + lang, fetchPage(slug) (`?lang=`): the router shows it once the navigation is confirmed
 head.ts             <head> tags (canonical in the page's language; localized: hreflang per language + x-default,
                     og:locale + alternates): title via lib/titles.ts documentTitle ("{metaTitle || title} | {firmName}", home without a meta
                     title: firm name alone; separator = `site.titleSeparator`, define `__CMS_TITLE_SEPARATOR__`), description (metaDescription, else the first

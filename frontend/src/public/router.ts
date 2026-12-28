@@ -1,4 +1,11 @@
-import { createRouter, START_LOCATION, type Router, type RouterHistory, type RouteComponent } from 'vue-router'
+import {
+	createRouter,
+	START_LOCATION,
+	type RouteComponent,
+	type RouteLocationNormalized,
+	type Router,
+	type RouterHistory,
+} from 'vue-router'
 import type { Pinia } from 'pinia'
 import { usePublicPageStore } from './store'
 import { pageTitle } from './head'
@@ -7,6 +14,7 @@ import { SCREENS } from './screens'
 import PublicPage from './PublicPage.vue'
 import { useSiteConfigStore } from '../stores/siteConfig'
 import { usePublicPostsStore } from '../stores/posts'
+import type { PublicPage as PageData } from '../lib/web-editor/core/types'
 import type { Translate } from './head'
 
 // lazy: plain visitors don't load the forms; router.isReady() resolves them before SSR and hydration
@@ -48,7 +56,12 @@ export function createPublicRouter(history: RouterHistory, pinia: Pinia, t: Tran
 		scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
 	})
 
+	// a page is shown once its navigation is confirmed: another link clicked meanwhile wins, whichever answers first
+	const fetched = new WeakMap<RouteLocationNormalized, { slug: string; page: PageData }>()
+	let latest: RouteLocationNormalized | undefined
+
 	router.beforeEach(async (to, from) => {
+		latest = to
 		if (from === START_LOCATION) {
 			// the server sent something else for this screen path (not-found: public auth off): render that, same URL
 			if (to.meta.screen && to.meta.screen.slug !== usePublicPageStore(pinia).slug)
@@ -73,16 +86,23 @@ export function createPublicRouter(history: RouterHistory, pinia: Pinia, t: Tran
 			// same page (hash/query) or a page that exists
 			if (slug === store.slug) return true
 			// the next page may show posts: at once, not after it is there (loaded once, side by side)
-			const [found] = await Promise.all([store.load(slug), usePublicPostsStore(pinia).ensure()])
-			if (found) return true
+			const [page] = await Promise.all([store.fetchPage(slug), usePublicPostsStore(pinia).ensure()])
+			// superseded: no full page load to a page nobody waits for
+			if (to !== latest) return false
+			if (page) {
+				fetched.set(to, { slug, page })
+				return true
+			}
 		}
 		// href includes the history base (language prefix), fullPath doesn't
 		window.location.assign(router.resolve(to).href)
 		return false
 	})
 
-	router.afterEach((to, from) => {
-		if (from === START_LOCATION) return
+	router.afterEach((to, from, failure) => {
+		if (from === START_LOCATION || failure) return
+		const next = fetched.get(to)
+		if (next) usePublicPageStore(pinia).set(next.slug, next.page)
 		const config = useSiteConfigStore(pinia).config
 		document.title = to.meta.screen
 			? screenTitle(t(to.meta.screen.title), config)
