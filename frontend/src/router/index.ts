@@ -148,7 +148,8 @@ router.beforeEach(async (to) => {
 		return { name: 'change-password' }
 	}
 
-	if (to.meta.guest && authStore.authType === 'staff' && authStore.isAuthenticated) {
+	// a valid token, not just one: expired with the refresh unanswered, the dashboard would send them back here, forever
+	if (to.meta.guest && authStore.authType === 'staff' && authStore.hasValidAccessToken()) {
 		return { name: 'dashboard' }
 	}
 
