@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { InfoTip } from '@trainpaths/nb-ui'
 import { computed } from 'vue'
 import PageSettings from './PageSettings.vue'
 import ColorPicker from './ColorPicker.vue'
@@ -85,6 +86,10 @@ const widthOptions = [
 					/>
 				</span>
 				<span class="text-sm font-medium text-gray-700">{{ blockLabels.title(blockType) }}</span>
+				<InfoTip
+					v-if="blockType.description"
+					:text="blockLabels.description(blockType)"
+				/>
 			</div>
 
 			<component

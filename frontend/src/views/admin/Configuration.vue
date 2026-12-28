@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { nanoid } from 'nanoid'
-import { Button, FormField, Input, Loading, useToast, useUnsavedChanges } from '@trainpaths/nb-ui'
+import { Button, FormField, InfoTip, Input, Loading, useToast, useUnsavedChanges } from '@trainpaths/nb-ui'
 import { useI18n } from 'vue-i18n'
 import ErrorBanner from '../../components/ErrorBanner.vue'
 import UnsavedDialog from '../../components/UnsavedDialog.vue'
@@ -194,8 +194,11 @@ onBeforeRouteLeave(() => unsaved.confirmLeave())
 
 <template>
 	<div class="mx-auto max-w-5xl px-16 py-24 font-sans">
-		<div class="mb-4 flex items-center justify-between gap-12">
-			<h1 class="m-0 text-2xl text-gray-900">{{ $t('admin.nav.configuration') }}</h1>
+		<div class="mb-16 flex items-center justify-between gap-12">
+			<div class="flex items-center gap-8">
+				<h1 class="m-0 text-2xl text-gray-900">{{ $t('admin.nav.configuration') }}</h1>
+				<InfoTip :text="$t('admin.config.intro')" />
+			</div>
 			<div
 				v-if="loaded"
 				class="flex items-center gap-12"
@@ -215,7 +218,6 @@ onBeforeRouteLeave(() => unsaved.confirmLeave())
 				</Button>
 			</div>
 		</div>
-		<p class="mb-16 text-xs text-gray-500">{{ $t('admin.config.intro') }}</p>
 
 		<ErrorBanner
 			:message="errorMessage"

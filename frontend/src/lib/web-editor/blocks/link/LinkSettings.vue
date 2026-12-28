@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FormField, Input } from '@trainpaths/nb-ui'
 import SettingsSection from '../../editor/SettingsSection.vue'
 import type { BlockInstance } from '../../core/types'
 import { useBlockAttribute } from '../../composables/useBlockAttribute'
@@ -10,14 +11,12 @@ const url = useBlockAttribute(() => props.block, 'url', '')
 
 <template>
 	<SettingsSection :title="$t('blocks.link.title')">
-		<label class="field-label">
-			{{ $t('editor.link.url') }}
-			<input
+		<FormField :label="$t('editor.link.url')">
+			<Input
 				v-model="url"
 				type="url"
-				class="input-field"
 				placeholder="https://..."
 			/>
-		</label>
+		</FormField>
 	</SettingsSection>
 </template>

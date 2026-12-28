@@ -75,7 +75,7 @@ async function save() {
 		<FormField
 			:label="$t('admin.pages.slug')"
 			:error="slugError ?? undefined"
-			:hint="page.locked ? $t('admin.pages.lockedSlug') : undefined"
+			:info="page.locked ? $t('admin.pages.lockedSlug') : undefined"
 		>
 			<Input
 				v-model="slug"

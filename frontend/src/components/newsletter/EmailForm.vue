@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted } from 'vue'
-import { Button, Input, Loading } from '@trainpaths/nb-ui'
+import { Button, InfoTip, Input, Loading } from '@trainpaths/nb-ui'
 import type { RichTextNode } from '../../lib/web-editor/core/types'
 import { emailTextStyles, type NewsletterEmailContent } from '../../newsletter/email'
 import { DEFAULT_LANGUAGE } from '../../i18n/languages'
@@ -58,7 +58,10 @@ const css = Object.entries(emailTextStyles)
 			/>
 		</label>
 		<div class="flex flex-col gap-4">
-			<span class="text-sm font-medium text-gray-700">{{ $t('admin.newsletter.text') }}</span>
+			<div class="flex items-center gap-4">
+				<span class="text-sm font-medium text-gray-700">{{ $t('admin.newsletter.text') }}</span>
+				<InfoTip :text="$t('admin.newsletter.textHint')" />
+			</div>
 			<component :is="'style'">{{ css }}</component>
 			<!-- the preview's links lead away from the unsaved text -->
 			<div @click.capture="($event.target as HTMLElement).closest('a') && $event.preventDefault()">
@@ -73,7 +76,6 @@ const css = Object.entries(emailTextStyles)
 					</div>
 				</NewsletterEmail>
 			</div>
-			<p class="m-0 text-xs text-gray-500">{{ $t('admin.newsletter.textHint') }}</p>
 		</div>
 		<div class="flex gap-8">
 			<Button
