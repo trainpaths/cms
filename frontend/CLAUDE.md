@@ -344,7 +344,7 @@ Live in the playground instance: `playground/e2e/` → see `playground/CLAUDE.md
 
 ## Code style (.prettierrc)
 Tabs (width 4), no semicolons, single quotes, 120-char lines, one attribute per line in templates.
-Prettier isn't a dependency; format with `pnpm dlx prettier@3 --write <paths>`.
+`pnpm format` at the repo root formats everything (`.prettierignore` = exceptions), CI checks it.
 
 ## Scripts (`pnpm --filter @trainpaths/cms <script>`, or the root scripts)
 ```
