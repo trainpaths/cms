@@ -18,8 +18,10 @@ public static class PageSnapshot
 		page.PublishedFields = new(page.Fields);
 		page.PublishedExternalUrl = page.ExternalUrl;
 		page.PublishedExcerpts = page.Kind == PageKind.Post ? PostExcerpts.From(page.Blocks) : null;
+		// every save of a published external post publishes: a corrected typo must not make the card new again
+		if (page is not { Status: PageStatus.Published, ExternalUrl: not null, PublishedAt: not null })
+			page.PublishedAt = DateTimeOffset.UtcNow;
 		page.Status = PageStatus.Published;
-		page.PublishedAt = DateTimeOffset.UtcNow;
 	}
 
 	/// <summary>Off the public site; the live copy stays.</summary>
