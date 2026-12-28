@@ -1,13 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { localizeBlocks, localizeText } from './localize'
-import {
-	blockFieldState,
-	pruneTranslations,
-	sourceHash,
-	textFields,
-	translationCounts,
-} from './translatable'
+import { blockFieldState, pruneTranslations, sourceHash, textFields, translationCounts } from './translatable'
 import { registerAllBlocks } from './blockTypes'
 import type { BlockInstance, RichTextNode } from './types'
 import { richTextSource, toRichText } from './richText'
@@ -103,7 +97,12 @@ describe('translationCounts / pruneTranslations', () => {
 		expect(blockFieldState(blocks[0]!, 'text', 'fr')).toBe('missing') // empty translation
 		const page = { title: 'About', metaTitle: '', metaDescription: '' }
 		const translations = {
-			de: { title: 'Über', metaTitle: '', metaDescription: '', sources: { title: sourceHash('Old'), metaTitle: '', metaDescription: '' } },
+			de: {
+				title: 'Über',
+				metaTitle: '',
+				metaDescription: '',
+				sources: { title: sourceHash('Old'), metaTitle: '', metaDescription: '' },
+			},
 		}
 		expect(translationCounts(blocks, page, translations, ['de']).de).toEqual({ missing: 2, outdated: 2 })
 		// DeepL "translate missing" takes the outdated ones too
@@ -122,7 +121,13 @@ describe('translationCounts / pruneTranslations', () => {
 		const blocks: BlockInstance[] = [
 			...tree(),
 			{ id: 'x', name: 'gone', attributes: {}, translations: { de: { any: 'thing' } }, innerBlocks: [] },
-			{ id: 'i', name: 'image', attributes: { mediaId: 'm' }, translations: { de: { mediaId: 'n' } }, innerBlocks: [] },
+			{
+				id: 'i',
+				name: 'image',
+				attributes: { mediaId: 'm' },
+				translations: { de: { mediaId: 'n' } },
+				innerBlocks: [],
+			},
 		]
 		const pruned = pruneTranslations(blocks)
 		expect(pruned[0]!.translations).toEqual({ de: { text: 'Hallo' }, fr: { text: '' } })
@@ -140,8 +145,17 @@ describe('translationCounts / pruneTranslations', () => {
 })
 
 describe('rich text in blocks', () => {
-	const doc = (text: string): RichTextNode => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
-	const text = (patch: Partial<BlockInstance>): BlockInstance => ({ id: 't', name: 'paragraph', attributes: {}, innerBlocks: [], ...patch })
+	const doc = (text: string): RichTextNode => ({
+		type: 'doc',
+		content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+	})
+	const text = (patch: Partial<BlockInstance>): BlockInstance => ({
+		id: 't',
+		name: 'paragraph',
+		attributes: {},
+		innerBlocks: [],
+		...patch,
+	})
 	const page = { title: '', metaTitle: '', metaDescription: '' }
 
 	it('localizeBlocks mixes strings and documents, other objects are ignored', () => {
@@ -177,7 +191,9 @@ describe('rich text in blocks', () => {
 		setActivePinia(createPinia())
 		const store = useEditorStore()
 		store.pageId = 'p1'
-		store.setBlocks([text({ attributes: { text: 'Hello', alignment: 'center' }, translations: { de: { text: 'Hallo' } } })])
+		store.setBlocks([
+			text({ attributes: { text: 'Hello', alignment: 'center' }, translations: { de: { text: 'Hallo' } } }),
+		])
 		store.updateBlockAttributes('t', { blockWidth: 'wide' }) // history baseline
 		const block = () => store.findBlockById('t')!
 		const { value, original, write } = useBlockRichText(block, 'text', () => block().attributes.alignment)
@@ -299,7 +315,11 @@ describe('editing a language', () => {
 		store.updateBlockTranslation('c', 'de', { title: 'Karte' })
 		expect(store.findBlockById('c')!.translationSources).toEqual({ de: { title: sourceHash('Card') } })
 		store.setPageText('de', { title: 'Über uns' })
-		expect(store.pageTranslations.de!.sources).toEqual({ title: sourceHash('About'), metaTitle: '', metaDescription: '' })
+		expect(store.pageTranslations.de!.sources).toEqual({
+			title: sourceHash('About'),
+			metaTitle: '',
+			metaDescription: '',
+		})
 		expect(store.translationStatus.de!.outdated).toBe(0)
 
 		store.updateBlockAttributes('c', { title: 'New card' })

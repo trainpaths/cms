@@ -113,7 +113,10 @@ function onKeydown(e: KeyboardEvent) {
 				data-testid="site-nav-burger"
 				@click="open = !open"
 			>
-				<Icon :name="open ? 'x' : 'menu'" :size="22" />
+				<Icon
+					:name="open ? 'x' : 'menu'"
+					:size="22"
+				/>
 			</button>
 		</div>
 

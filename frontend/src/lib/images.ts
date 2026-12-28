@@ -67,7 +67,8 @@ export function shareImage(media: MediaRef): { url: string; width?: number; heig
 	const best = candidates(media)
 		.filter((c) => c.url !== media.url && c.width <= SHARE_WIDTH)
 		.at(-1)
-	if (!best) return { url: media.url, ...(media.width && media.height ? { width: media.width, height: media.height } : {}) }
+	if (!best)
+		return { url: media.url, ...(media.width && media.height ? { width: media.width, height: media.height } : {}) }
 	return { ...best, height: Math.round((media.height! * best.width) / media.width!) }
 }
 
@@ -103,8 +104,7 @@ export function providePageImages(options: { contentWidth?: number; blocks?: () 
 }
 
 /** Setup only. See `providePageImages`. */
-export const usePageImages = (): PageImages =>
-	inject(PAGE_IMAGES, { contentWidth: null, priorityBlock: () => null })
+export const usePageImages = (): PageImages => inject(PAGE_IMAGES, { contentWidth: null, priorityBlock: () => null })
 
 /**
  * `sizes` of an image taking `share` (0-1) of the block column, and all of it in windows narrower than `from` px.

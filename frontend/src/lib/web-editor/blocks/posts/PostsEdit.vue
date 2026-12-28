@@ -17,7 +17,9 @@ onMounted(() => void store.ensure())
 		:linked="false"
 	>
 		<template #empty>
-			<div class="m-16 rounded border-2 border-dashed border-gray-200 bg-gray-50 px-16 py-32 text-center text-sm text-gray-400">
+			<div
+				class="m-16 rounded border-2 border-dashed border-gray-200 bg-gray-50 px-16 py-32 text-center text-sm text-gray-400"
+			>
 				{{ $t(store.loaded ? 'editor.posts.empty' : 'editor.posts.loading') }}
 			</div>
 		</template>

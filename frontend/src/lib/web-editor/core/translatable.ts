@@ -90,7 +90,8 @@ function eachField(
 ): void {
 	for (const key of PAGE_FIELDS) {
 		const source = page[key]
-		if (source.trim()) visit({ blockId: null, key, source }, (code) => pageFieldState(page, translations, key, code))
+		if (source.trim())
+			visit({ blockId: null, key, source }, (code) => pageFieldState(page, translations, key, code))
 	}
 	const walk = (list: BlockInstance[]) => {
 		for (const block of list) {

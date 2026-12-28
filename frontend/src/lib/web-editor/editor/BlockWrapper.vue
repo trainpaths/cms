@@ -72,9 +72,7 @@ const toolbarClass = computed(() => {
 
 // ring = box-shadow: chrome without layout; the wrapper adds no spacing, blocks pad themselves
 // translating, and the default text changed since a translation of this block was made
-const outdated = computed(
-	() => store.editLang !== DEFAULT_LANGUAGE.code && blockOutdated(props.block, store.editLang),
-)
+const outdated = computed(() => store.editLang !== DEFAULT_LANGUAGE.code && blockOutdated(props.block, store.editLang))
 
 const borderClass = computed(() => {
 	if (selected.value) return 'ring-2 ring-cms-primary shadow-md'
@@ -183,7 +181,10 @@ function onDragStart(e: DragEvent) {
 						:title="$t('admin.remove')"
 						@click.stop="store.removeBlock(block.id)"
 					>
-						<Icon name="trash" :size="18" />
+						<Icon
+							name="trash"
+							:size="18"
+						/>
 					</button>
 					<span
 						:id="`inline-toolbar-${block.id}`"

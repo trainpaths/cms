@@ -114,12 +114,7 @@ export const useEditorStore = defineStore('editor', () => {
 	const otherCodes = LANGUAGES.filter((l) => l.code !== DEFAULT_LANGUAGE.code).map((l) => l.code)
 	/** Missing + outdated fields per non-default language code (header select + Page tab; one tree walk per change). */
 	const translationStatus = computed(() =>
-		translationCounts(
-			blocks.value,
-			pageText.value,
-			pageTranslations.value,
-			otherCodes,
-		),
+		translationCounts(blocks.value, pageText.value, pageTranslations.value, otherCodes),
 	)
 
 	/** `edited`: the only block a grouped edit changed. */
@@ -249,7 +244,9 @@ export const useEditorStore = defineStore('editor', () => {
 			name: block.name,
 			attributes: { ...block.attributes },
 			...(block.translations && { translations: JSON.parse(JSON.stringify(block.translations)) }),
-			...(block.translationSources && { translationSources: JSON.parse(JSON.stringify(block.translationSources)) }),
+			...(block.translationSources && {
+				translationSources: JSON.parse(JSON.stringify(block.translationSources)),
+			}),
 			innerBlocks: block.innerBlocks.map(deepCloneBlock),
 		}
 	}

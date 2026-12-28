@@ -15,7 +15,8 @@ export function usePageText(field: Field) {
 	const store = useEditorStore()
 	const translating = computed(() => store.editLang !== DEFAULT_LANGUAGE.code)
 	const value = computed({
-		get: () => (translating.value ? (store.pageTranslations[store.editLang]?.[field] ?? '') : store[columns[field]]),
+		get: () =>
+			translating.value ? (store.pageTranslations[store.editLang]?.[field] ?? '') : store[columns[field]],
 		set: (next: string) => {
 			if (translating.value) store.setPageText(store.editLang, { [field]: next })
 			else store[columns[field]] = next

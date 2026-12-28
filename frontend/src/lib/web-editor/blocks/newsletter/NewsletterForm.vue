@@ -58,7 +58,11 @@ const text = computed(() => (key: string) => String(props.block.attributes[key] 
 					:disabled="status === 'sending'"
 					data-testid="newsletter-submit"
 				>
-					{{ status === 'sending' ? $t('newsletter.form.submitting') : text('button') || $t('newsletter.form.submit') }}
+					{{
+						status === 'sending'
+							? $t('newsletter.form.submitting')
+							: text('button') || $t('newsletter.form.submit')
+					}}
 				</Button>
 			</div>
 			<!-- bots fill every field; nobody else gets here -->

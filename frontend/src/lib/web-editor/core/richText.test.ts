@@ -26,7 +26,14 @@ describe('cleanRichText', () => {
 					type: 'paragraph',
 					attrs: { textAlign: 'left' },
 					content: [
-						{ marks: [{ type: 'link', attrs: { href: '/a', target: null, class: 'x' } }, { type: 'bold' }], text: 'x', type: 'text' },
+						{
+							marks: [
+								{ type: 'link', attrs: { href: '/a', target: null, class: 'x' } },
+								{ type: 'bold' },
+							],
+							text: 'x',
+							type: 'text',
+						},
 						{ type: 'text', text: 'y', marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }] },
 					],
 				},
@@ -90,7 +97,11 @@ it('textSource: formatting makes no difference, words and link targets do', () =
 	const plain = source(p(t('See '), link('our team', '/team'), t('.')))
 	expect(
 		source(
-			{ type: 'heading', attrs: { level: 2, textAlign: 'center' }, content: [t('See '), link('our ', '/team', true), link('team', '/team'), t('.')] },
+			{
+				type: 'heading',
+				attrs: { level: 2, textAlign: 'center' },
+				content: [t('See '), link('our ', '/team', true), link('team', '/team'), t('.')],
+			},
 			{ type: 'horizontalRule' },
 			p(),
 		),
@@ -100,10 +111,19 @@ it('textSource: formatting makes no difference, words and link targets do', () =
 	expect(source({ type: 'horizontalRule' })).toBe('')
 })
 
-it('cleanBlocks puts documents in the editor\'s key order, attributes and translations at every depth', () => {
+it("cleanBlocks puts documents in the editor's key order, attributes and translations at every depth", () => {
 	// as jsonb returns it: shorter keys first
-	const stored = { type: 'doc', content: [{ type: 'paragraph', content: [{ text: 'x', type: 'text', marks: [{ type: 'bold' }] }] }] }
-	const block = { id: 'a', name: 'paragraph', attributes: { text: stored, n: 1 }, translations: { de: { text: stored } }, innerBlocks: [] }
+	const stored = {
+		type: 'doc',
+		content: [{ type: 'paragraph', content: [{ text: 'x', type: 'text', marks: [{ type: 'bold' }] }] }],
+	}
+	const block = {
+		id: 'a',
+		name: 'paragraph',
+		attributes: { text: stored, n: 1 },
+		translations: { de: { text: stored } },
+		innerBlocks: [],
+	}
 	const [outer] = cleanBlocks([{ id: 'b', name: 'card', attributes: { title: 'T' }, innerBlocks: [block] }])
 	const clean = JSON.stringify(cleanRichText(stored as RichTextNode))
 	expect(outer!.attributes).toEqual({ title: 'T' })
@@ -113,7 +133,9 @@ it('cleanBlocks puts documents in the editor\'s key order, attributes and transl
 
 it('firstParagraph skips headings and empty paragraphs', () => {
 	const heading: RichTextNode = { type: 'heading', attrs: { level: 2 }, content: [t('Title')] }
-	expect(firstParagraph({ type: 'doc', content: [heading, p(), p(t('One'), { type: 'hardBreak' }, t('two'))] })).toBe('One two')
+	expect(firstParagraph({ type: 'doc', content: [heading, p(), p(t('One'), { type: 'hardBreak' }, t('two'))] })).toBe(
+		'One two',
+	)
 	expect(firstParagraph(null)).toBe('')
 })
 

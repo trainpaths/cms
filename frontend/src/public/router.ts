@@ -52,7 +52,12 @@ export function createPublicRouter(history: RouterHistory, pinia: Pinia, t: Tran
 		if (from === START_LOCATION) {
 			// the server sent something else for this screen path (not-found: public auth off): render that, same URL
 			if (to.meta.screen && to.meta.screen.slug !== usePublicPageStore(pinia).slug)
-				return { name: 'external', params: { pathMatch: to.path.slice(1).split('/') }, query: to.query, hash: to.hash }
+				return {
+					name: 'external',
+					params: { pathMatch: to.path.slice(1).split('/') },
+					query: to.query,
+					hash: to.hash,
+				}
 			return true
 		}
 		if (to.meta.screen) {

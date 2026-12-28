@@ -52,7 +52,12 @@ function snapshot(): string {
 		groups: Object.fromEntries(
 			Object.entries(groups.value).map(([k, entries]) => [
 				k,
-				entries.map((e) => ({ ...e, key: trim(e.key), value: trim(e.value), title: trim(e.title ?? '') || null })),
+				entries.map((e) => ({
+					...e,
+					key: trim(e.key),
+					value: trim(e.value),
+					title: trim(e.title ?? '') || null,
+				})),
 			]),
 		),
 		logo: logo.value?.id ?? null,
@@ -98,7 +103,10 @@ const dirty = computed(() => loaded.value && snapshot() !== saved.value)
 /** Problems the API would reject anyway; shown inline, block saving. */
 const fieldErrors = computed(() =>
 	Object.fromEntries(
-		schema.value.fields.map((f) => [f.key, f.required && !fields.value[f.key]?.trim() ? t('admin.config.required') : '']),
+		schema.value.fields.map((f) => [
+			f.key,
+			f.required && !fields.value[f.key]?.trim() ? t('admin.config.required') : '',
+		]),
 	),
 )
 const entryErrors = computed(() =>
@@ -126,7 +134,9 @@ const entriesOf = (group: ConfigGroupDef) => groups.value[group.key] ?? []
 const unusedPresets = (group: ConfigGroupDef) =>
 	group.presets.filter((p) => !entriesOf(group).some((e) => e.key === p.key))
 const usedKeys = (group: ConfigGroupDef, except: ConfigEntryValue) =>
-	entriesOf(group).filter((e) => e !== except).map((e) => e.key)
+	entriesOf(group)
+		.filter((e) => e !== except)
+		.map((e) => e.key)
 const full = (group: ConfigGroupDef) => entriesOf(group).length >= CONFIG_MAX_ENTRIES
 
 function addPreset(group: ConfigGroupDef, preset: ConfigPresetDef) {
@@ -265,7 +275,9 @@ onBeforeRouteLeave(() => unsaved.confirmLeave())
 				class="rounded-lg border border-gray-200 bg-white p-16 shadow-xs"
 				:data-testid="`config-group-${group.key}`"
 			>
-				<h2 class="m-0 mb-12 text-base font-semibold text-gray-900">{{ labels.group(group.key, group.label) }}</h2>
+				<h2 class="m-0 mb-12 text-base font-semibold text-gray-900">
+					{{ labels.group(group.key, group.label) }}
+				</h2>
 				<p
 					v-if="!entriesOf(group).length"
 					class="m-0 mb-12 text-sm text-gray-400"

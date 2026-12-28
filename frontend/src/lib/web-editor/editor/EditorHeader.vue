@@ -51,7 +51,10 @@ function handleTitleBlur() {
 				:aria-label="$t('common.back')"
 				@click="emit('back')"
 			>
-				<Icon name="arrow" :size="18" />
+				<Icon
+					name="arrow"
+					:size="18"
+				/>
 			</button>
 			<button
 				class="header-icon-btn"
@@ -62,7 +65,10 @@ function handleTitleBlur() {
 				data-testid="toggle-left-sidebar"
 				@click="store.toggleInserterSidebar()"
 			>
-				<Icon name="panel" :size="18" />
+				<Icon
+					name="panel"
+					:size="18"
+				/>
 			</button>
 			<!-- < sm: hidden, no room (title + publish live in the Page tab there); content width: language select sits right after it -->
 			<input
@@ -122,7 +128,10 @@ function handleTitleBlur() {
 				:aria-label="isPublished ? $t('admin.pages.view') : $t('admin.pages.previewDraft')"
 				target="_blank"
 			>
-				<Icon name="eye" :size="18" />
+				<Icon
+					name="eye"
+					:size="18"
+				/>
 			</RouterLink>
 			<Button
 				bg="primary"
@@ -141,7 +150,10 @@ function handleTitleBlur() {
 				:disabled="!store.isDirty"
 				@click="store.savePage()"
 			>
-				<Icon name="save" :size="18" />
+				<Icon
+					name="save"
+					:size="18"
+				/>
 			</Button>
 			<!-- md+: text button; < md: globe icon (same rules) -->
 			<Button
@@ -199,7 +211,11 @@ function handleTitleBlur() {
 				data-testid="toggle-right-sidebar"
 				@click="store.toggleSettingsPanel()"
 			>
-				<Icon name="panel" :size="18" :rotate="180" />
+				<Icon
+					name="panel"
+					:size="18"
+					:rotate="180"
+				/>
 			</button>
 		</div>
 	</header>

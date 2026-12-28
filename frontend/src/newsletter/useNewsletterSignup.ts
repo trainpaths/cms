@@ -36,7 +36,9 @@ export function useNewsletterSignup() {
 			confirmationNeeded.value = data.confirmationNeeded
 			status.value = 'done'
 		} catch (e) {
-			error.value = t((e as { status?: number }).status === 400 ? 'newsletter.form.invalid' : 'newsletter.form.failed')
+			error.value = t(
+				(e as { status?: number }).status === 400 ? 'newsletter.form.invalid' : 'newsletter.form.failed',
+			)
 			status.value = 'idle'
 		}
 	}

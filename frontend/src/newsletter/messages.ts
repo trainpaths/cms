@@ -12,11 +12,16 @@ export const newsletterMessages = (code: string): Messages | undefined => files[
 const done = new WeakSet<object>()
 
 /** Adds them to `i18n` once; what is there already (the instance's wording) wins. */
-export function addNewsletterMessages(i18n: Pick<CmsI18n['global'], 'availableLocales' | 'getLocaleMessage' | 'setLocaleMessage'>) {
+export function addNewsletterMessages(
+	i18n: Pick<CmsI18n['global'], 'availableLocales' | 'getLocaleMessage' | 'setLocaleMessage'>,
+) {
 	if (done.has(i18n)) return
 	done.add(i18n)
 	for (const code of i18n.availableLocales)
-		i18n.setLocaleMessage(code, mergeMessages(mergeMessages({}, newsletterMessages(code)), i18n.getLocaleMessage(code) as Messages))
+		i18n.setLocaleMessage(
+			code,
+			mergeMessages(mergeMessages({}, newsletterMessages(code)), i18n.getLocaleMessage(code) as Messages),
+		)
 }
 
 /** For components that show `newsletter.*` texts; call it in `setup`. */

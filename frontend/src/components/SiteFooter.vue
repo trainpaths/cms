@@ -64,7 +64,9 @@ const visible = computed(() => hasContent.value || bottomRow.value)
 					class="min-w-0"
 					data-testid="site-footer-entry"
 				>
-					<dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ labels.entry('contact', entry.key, entry.label) }}</dt>
+					<dt class="text-xs font-medium uppercase tracking-wide text-gray-500">
+						{{ labels.entry('contact', entry.key, entry.label) }}
+					</dt>
 					<dd class="m-0 mt-2 text-sm text-gray-800">
 						<SiteConfigEntry :entry="entry" />
 					</dd>

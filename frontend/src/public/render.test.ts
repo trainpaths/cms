@@ -66,7 +66,15 @@ const state = (overrides: Partial<PublicState> = {}): PublicState => ({
 				{ id: 'e', key: 'email', label: 'Email', type: 'email', value: '', address: null },
 			],
 			socials: [
-				{ id: 'i', key: 'instagram', label: 'Acme on Insta', type: 'link', value: 'https://instagram.com/acme', address: null, title: 'Acme on Insta' },
+				{
+					id: 'i',
+					key: 'instagram',
+					label: 'Acme on Insta',
+					type: 'link',
+					value: 'https://instagram.com/acme',
+					address: null,
+					title: 'Acme on Insta',
+				},
 				{ id: 'l', key: 'linkedin', label: 'LinkedIn', type: 'link', value: '', address: null },
 			],
 		},
@@ -188,7 +196,10 @@ describe('render', () => {
 
 	it('a Text block without text renders nothing', async () => {
 		const empty = { type: 'doc', content: [{ type: 'paragraph' }] }
-		const page = { ...state().page!, blocks: [block('paragraph', { text: '' }), block('paragraph', { text: empty }), block('paragraph', {})] }
+		const page = {
+			...state().page!,
+			blocks: [block('paragraph', { text: '' }), block('paragraph', { text: empty }), block('paragraph', {})],
+		}
 		expect((await render(state({ page }))).html).not.toContain('rich-text')
 	})
 
@@ -200,9 +211,24 @@ describe('render', () => {
 })
 
 describe('images', () => {
-	const photo = { id: 'm1', url: '/api/public/media/m1.png', alt: 'Team', width: 2400, height: 1200, variantWidths: [320, 640, 960, 1280, 1920] }
-	const logo = { id: 'l', url: '/api/public/media/l.png', alt: 'Logo', width: 463, height: 173, variantWidths: [320, 640] }
-	const withImages = (blocks: BlockInstance[], media = [photo]) => state({ page: { ...state().page!, blocks, media } })
+	const photo = {
+		id: 'm1',
+		url: '/api/public/media/m1.png',
+		alt: 'Team',
+		width: 2400,
+		height: 1200,
+		variantWidths: [320, 640, 960, 1280, 1920],
+	}
+	const logo = {
+		id: 'l',
+		url: '/api/public/media/l.png',
+		alt: 'Logo',
+		width: 463,
+		height: 173,
+		variantWidths: [320, 640],
+	}
+	const withImages = (blocks: BlockInstance[], media = [photo]) =>
+		state({ page: { ...state().page!, blocks, media } })
 	const imgs = (html: string) => html.match(/<img[^>]*>/g) ?? []
 
 	it('image block: srcset, sizes by its width, pixel size, first one loads first', async () => {
@@ -253,7 +279,9 @@ describe('images', () => {
 		const page = { ...state().page!, kind: 'post' as const, heroMediaId: 'm1', media: [other, photo] }
 		for (const blocks of [[], [block('image', { mediaId: 'm2' })]]) {
 			const { head } = await render(state({ page: { ...page, blocks } }))
-			expect(head).toContain('<meta property="og:image" content="https://site.test/api/public/media/m1-1280.webp">')
+			expect(head).toContain(
+				'<meta property="og:image" content="https://site.test/api/public/media/m1-1280.webp">',
+			)
 			expect(head).toContain('summary_large_image')
 		}
 	})
@@ -326,7 +354,12 @@ describe('splice', () => {
 	})
 
 	it('keeps $ patterns in content literally', () => {
-		const out = splice('<!--app-head--><!--app-html--><!--app-state-->', { head: '$&', html: "$'", state: '$1', tag: 'en' })
+		const out = splice('<!--app-head--><!--app-html--><!--app-state-->', {
+			head: '$&',
+			html: "$'",
+			state: '$1',
+			tag: 'en',
+		})
 		expect(out).toBe("$&$'$1")
 	})
 })
@@ -383,7 +416,9 @@ describe('site lang (build time)', () => {
 describe('theme colours (build time)', () => {
 	it('reads theme.colors, none by default', () => {
 		expect(themeColors('{}')).toEqual({})
-		expect(themeColors('{ "theme": { "colors": { "primary": "#111", "soft-bg": "oklch(0.97 0 0 / 80%)", }, }, }')).toEqual({
+		expect(
+			themeColors('{ "theme": { "colors": { "primary": "#111", "soft-bg": "oklch(0.97 0 0 / 80%)", }, }, }'),
+		).toEqual({
 			primary: '#111',
 			'soft-bg': 'oklch(0.97 0 0 / 80%)',
 		})
@@ -398,7 +433,9 @@ describe('theme colours (build time)', () => {
 
 	it('injects the variables into <head>, nothing without colours', () => {
 		const style = themeStyle({ primary: '#111', brand: '#0f766e' })
-		expect(style).toBe('<style data-cms-theme>:root .site-theme{--color-primary:#111;--color-brand:#0f766e}</style>')
+		expect(style).toBe(
+			'<style data-cms-theme>:root .site-theme{--color-primary:#111;--color-brand:#0f766e}</style>',
+		)
 		expect(injectThemeStyle('<head><title>x</title></head>', style)).toBe(`<head><title>x</title>${style}</head>`)
 		expect(injectThemeStyle('<head></head>', themeStyle({}))).toBe('<head></head>')
 	})
@@ -432,7 +469,9 @@ describe('languages (localized site: en-US default + de-CH, it-CH, fr-CH)', () =
 	it('home: /de, the default unprefixed', async () => {
 		const page = { ...state().page!, slug: 'home' }
 		expect((await render(state({ slug: 'home', page, lang: 'fr' }))).head).toContain('href="https://site.test/fr"')
-		expect((await render(state({ slug: 'home', page }))).head).toContain('<link rel="canonical" href="https://site.test/">')
+		expect((await render(state({ slug: 'home', page }))).head).toContain(
+			'<link rel="canonical" href="https://site.test/">',
+		)
 	})
 
 	it('router with a language base resolves names and paths with the prefix', () => {
@@ -462,7 +501,16 @@ describe('languages (localized site: en-US default + de-CH, it-CH, fr-CH)', () =
 		expect(localeHref('/about?x=1#y', 'de')).toBe('/de/about?x=1#y')
 		expect(localeHref('/', 'fr')).toBe('/fr')
 		expect(localeHref('/about', 'en')).toBe('/about')
-		for (const url of ['https://x.test/a', '//x.test/a', 'mailto:a@b.c', '#top', '/admin/pages', '/api/x', '/fr/about', '/en/about'])
+		for (const url of [
+			'https://x.test/a',
+			'//x.test/a',
+			'mailto:a@b.c',
+			'#top',
+			'/admin/pages',
+			'/api/x',
+			'/fr/about',
+			'/en/about',
+		])
 			expect(localeHref(url, 'de')).toBe(url)
 	})
 
@@ -526,7 +574,11 @@ describe('posts', () => {
 					{ type: 'text', text: 'all', marks: [{ type: 'bold' }, { type: 'italic' }, { type: 'underline' }] },
 					{ type: 'hardBreak' },
 					{ type: 'text', text: 'about ', marks: [{ type: 'link', attrs: { href: '/about' } }] },
-					{ type: 'text', text: 'us', marks: [{ type: 'link', attrs: { href: '/about' } }, { type: 'bold' }] },
+					{
+						type: 'text',
+						text: 'us',
+						marks: [{ type: 'link', attrs: { href: '/about' } }, { type: 'bold' }],
+					},
 				],
 			},
 			{ type: 'horizontalRule' },

@@ -13,7 +13,10 @@ test.describe('Newsletter', () => {
 		await expect(admin.getByTestId('newsletter-subscribers')).toBeVisible()
 		const before = await emails.count()
 
-		const [first, second] = [`First ${crypto.randomUUID().slice(0, 8)}`, `Second ${crypto.randomUUID().slice(0, 8)}`]
+		const [first, second] = [
+			`First ${crypto.randomUUID().slice(0, 8)}`,
+			`Second ${crypto.randomUUID().slice(0, 8)}`,
+		]
 		for (const subject of [first, second]) {
 			await admin.getByTestId('newsletter-add').click()
 			const form = admin.getByTestId('newsletter-email-form')

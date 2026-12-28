@@ -87,12 +87,18 @@ test('visitors get a resized WebP that fits the shown size', async ({ staffPage:
 		[1440, /-960\.webp$/],
 		[360, /-640\.webp$/],
 	] as const) {
-		const visitor = await (await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 })).newPage()
+		const visitor = await (
+			await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 })
+		).newPage()
 		await visitor.goto(`/${slug}`)
 		const img = visitor.locator('figure img')
 		await expect(img).toHaveAttribute('width', '1000')
 		await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.currentSrc)).toMatch(file)
-		expect((await visitor.request.get(await img.evaluate((el: HTMLImageElement) => el.currentSrc))).headers()['content-type']).toBe('image/webp')
+		expect(
+			(await visitor.request.get(await img.evaluate((el: HTMLImageElement) => el.currentSrc))).headers()[
+				'content-type'
+			],
+		).toBe('image/webp')
 	}
 })
 

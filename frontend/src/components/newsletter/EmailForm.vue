@@ -22,20 +22,18 @@ onMounted(() => void siteConfig.load())
 
 const subject = ref(props.subject)
 const body = shallowRef(props.body)
-const email = computed(
-	(): NewsletterEmailContent => ({
-		kind: 'series',
-		lang: DEFAULT_LANGUAGE.code,
-		subject: subject.value,
-		body: null,
-		action: null,
-		post: null,
-		unsubscribeUrl: '#',
-		// images from this origin
-		baseUrl: '',
-		config: siteConfig.config,
-	}),
-)
+const email = computed((): NewsletterEmailContent => ({
+	kind: 'series',
+	lang: DEFAULT_LANGUAGE.code,
+	subject: subject.value,
+	body: null,
+	action: null,
+	post: null,
+	unsubscribeUrl: '#',
+	// images from this origin
+	baseUrl: '',
+	config: siteConfig.config,
+}))
 
 const css = Object.entries(emailTextStyles)
 	.map(([tag, style]) => `.email-text .rich-text ${tag === 'a' ? '' : '> '}${tag}{${style}}`)
