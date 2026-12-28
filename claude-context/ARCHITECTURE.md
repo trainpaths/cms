@@ -212,8 +212,8 @@ nginx, the HTML endpoint, the renderer keys and the language prefixes, for a cos
   translations and their source hashes; `parsePageExport` does the same for old export files).
 - **Categories = tags** (live, no snapshot): post lists filter by them.
 - **Post lists render from the state**: every published post as a summary (`PublicPostSummary`: title, slug, hero,
-  description = meta description else the first paragraph (`PublishedExcerpts`, written on publish, so no blocks are
-  loaded), tags, publishedAt; newest first) rides in `RenderState` /
+  description = meta description else the first paragraph, cut to the same 200 characters (`PublishedExcerpts`, written on
+  publish, so no blocks are loaded), tags, publishedAt; newest first) rides in `RenderState` /
   `PublicStateResponse` (`posts`) and `PublicCache` (per language), so a list is server-rendered like the menu, not
   fetched. A change a card shows (post published/unpublished, live content or slug, a published post's tags) →
   `Refresh()` (quiet re-render of everything + `data-refresh`, `PageUpdate.PostsChanged`). The HTML embeds them only when
