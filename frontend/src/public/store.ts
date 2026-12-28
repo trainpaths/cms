@@ -4,7 +4,7 @@ import type { PublicPage } from '../lib/web-editor'
 import { getApiPublicPagesBySlug } from '../api/sdk.gen'
 import { DEFAULT_LANGUAGE } from '../i18n/languages'
 
-/** Current public page (in the app's language). Seeded from the embedded state; client navigation loads the next one. */
+/** Current public page (in the app's language). Seeded from the embedded state; client navigation (`router.ts`) sets the next one. */
 export const usePublicPageStore = defineStore('publicPage', () => {
 	const slug = ref('')
 	const page = ref<PublicPage | null>(null)
@@ -16,18 +16,14 @@ export const usePublicPageStore = defineStore('publicPage', () => {
 		if (nextLang) lang.value = nextLang
 	}
 
-	/** false when the page doesn't exist (or the request failed): the caller hands over to the server. */
-	async function load(nextSlug: string): Promise<boolean> {
+	/** Another page, not shown yet. null: it doesn't exist (or the request failed), the caller hands over to the server. */
+	async function fetchPage(nextSlug: string): Promise<PublicPage | null> {
 		try {
-			set(
-				nextSlug,
-				(await getApiPublicPagesBySlug({ path: { slug: nextSlug }, query: { lang: lang.value } })).data,
-			)
-			return true
+			return (await getApiPublicPagesBySlug({ path: { slug: nextSlug }, query: { lang: lang.value } })).data
 		} catch {
-			return false
+			return null
 		}
 	}
 
-	return { slug, page, lang, set, load }
+	return { slug, page, lang, set, fetchPage }
 })
