@@ -169,6 +169,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 			e.Property(x => x.PublishedTranslations).HasJson().IsRequired()
 				.HasDefaultValueSql("'{}'::jsonb");
 			e.Property(x => x.PublishedExcerpts).HasNullableJson();
+			e.Property(x => x.ExternalUrl).HasMaxLength(ExternalLinks.MaxLength);
+			e.Property(x => x.PublishedExternalUrl).HasMaxLength(ExternalLinks.MaxLength);
 			// instance page fields: working copy + snapshot
 			e.Property(x => x.Fields).HasJson().IsRequired().HasDefaultValueSql("'{}'::jsonb");
 			e.Property(x => x.PublishedFields).HasJson().IsRequired().HasDefaultValueSql("'{}'::jsonb");

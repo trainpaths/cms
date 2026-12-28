@@ -109,7 +109,7 @@ public partial class MenuService(AppDbContext db, CmsConfig cms)
 
 		var ids = PageIds(menu.Items);
 		var pages = await db.Pages.AsNoTracking()
-			.Where(p => ids.Contains(p.Id) && p.Status == PageStatus.Published)
+			.WithPublicPage().Where(p => ids.Contains(p.Id))
 			.Select(p => new { p.Id, Title = p.PublishedTitle!, p.PublishedTranslations, p.Slug })
 			.ToDictionaryAsync(p => p.Id, ct);
 		var defaultCode = cms.Site.Lang.DefaultCode;

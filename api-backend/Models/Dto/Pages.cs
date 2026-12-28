@@ -9,6 +9,7 @@ namespace api_backend.Models.Dto;
 /// <summary>
 /// <see cref="HasUnpublishedChanges"/>: published, and the saved copy differs from the live one.
 /// <see cref="Editable"/> false: the instance's template renders everything, the admin doesn't list the page.
+/// <see cref="ExternalUrl"/>: an external post (a card leading there, no page, no blocks).
 /// </summary>
 public record PageSummary(
 	Guid Id,
@@ -23,7 +24,8 @@ public record PageSummary(
 	bool HasUnpublishedChanges,
 	bool Locked,
 	bool Editable,
-	PageKind Kind);
+	PageKind Kind,
+	string? ExternalUrl);
 
 /// <summary>
 /// The working copy (what the editor saves; the public site shows the published snapshot).
@@ -51,14 +53,19 @@ public record PageDetail(
 	Dictionary<string, PageTextTranslation> Translations,
 	PageKind Kind,
 	Guid? HeroMediaId,
-	Dictionary<string, string> Fields);
+	Dictionary<string, string> Fields,
+	string? ExternalUrl);
 
-/// <summary>Slug is generated from the title when omitted. <see cref="Kind"/>: page (default) or post, fixed afterwards.</summary>
+/// <summary>
+/// Slug is generated from the title when omitted. <see cref="Kind"/>: page (default) or post, fixed afterwards.
+/// <see cref="ExternalUrl"/> (posts only) makes it an external post, for good.
+/// </summary>
 public record CreatePageRequest(
 	[Required, MaxLength(PageTexts.MaxTitleLength)] string Title,
 	[MaxLength(PageSlugs.MaxLength)] string? Slug,
 	List<Block>? Blocks,
-	PageKind? Kind = null);
+	PageKind? Kind = null,
+	string? ExternalUrl = null);
 
 /// <summary>
 /// A page from an exported page file (frontend <c>lib/pageExport.ts</c>). Always creates a new draft; the slug is
@@ -74,7 +81,8 @@ public record ImportPageRequest(
 	Dictionary<string, PageTextTranslation>? Translations = null,
 	PageKind? Kind = null,
 	Guid? HeroMediaId = null,
-	Dictionary<string, string>? Fields = null);
+	Dictionary<string, string>? Fields = null,
+	string? ExternalUrl = null);
 
 /// <summary><see cref="MissingMediaIds"/>: <c>mediaId</c>s in the blocks (and the hero) that this site's media library doesn't have.</summary>
 public record ImportPageResult(PageDetail Page, List<Guid> MissingMediaIds);
@@ -87,6 +95,7 @@ public record ImportPageResult(PageDetail Page, List<Guid> MissingMediaIds);
 /// <see cref="Translations"/> replaces the title/meta translations (working copy, like the other content fields).
 /// <see cref="HeroMediaId"/> (posts only): a media id, <c>""</c> removes the hero (working copy).
 /// <see cref="Fields"/> replaces the page field values (instance config <c>pageFields</c>; working copy).
+/// <see cref="ExternalUrl"/>: another address for an external post (working copy); external posts take no blocks.
 /// </summary>
 public record UpdatePageRequest(
 	[MaxLength(PageTexts.MaxTitleLength)] string? Title,
@@ -98,7 +107,8 @@ public record UpdatePageRequest(
 	[MaxLength(TagLimits.MaxPerPage)] List<string>? Tags = null,
 	Dictionary<string, PageTextTranslation>? Translations = null,
 	[MaxLength(36)] string? HeroMediaId = null,
-	Dictionary<string, string>? Fields = null);
+	Dictionary<string, string>? Fields = null,
+	string? ExternalUrl = null);
 
 /// <summary>A tag in use and how many pages carry it (autocomplete, "popular" suggestions).</summary>
 public record TagUsage(string Name, int PageCount);
@@ -125,7 +135,7 @@ public record PublicPage(
 
 /// <summary>
 /// A published post as post lists show it (cards). <see cref="Description"/>: the meta description, else the first
-/// paragraph of the text. Newest first.
+/// paragraph of the text. Newest first. <see cref="ExternalUrl"/>: the card leads there, <c>/{Slug}</c> doesn't exist.
 /// </summary>
 public record PublicPostSummary(
 	string Title,
@@ -133,7 +143,8 @@ public record PublicPostSummary(
 	MediaRef? Hero,
 	string Description,
 	List<string> Tags,
-	DateTimeOffset? PublishedAt);
+	DateTimeOffset? PublishedAt,
+	string? ExternalUrl = null);
 
 /// <summary>
 /// Public client state in one response; <see cref="Menu"/> = the main menu, <see cref="Posts"/> = every published post

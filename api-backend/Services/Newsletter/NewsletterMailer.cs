@@ -52,7 +52,7 @@ public sealed class NewsletterMailer(
 		/// <summary>The signup's link, before anything else.</summary>
 		public sealed record Confirm() : Mail("confirm email");
 
-		public sealed record Post(Guid Id, string Slug, DateTimeOffset? PublishedAt) : Mail($"post /{Slug}");
+		public sealed record Post(Guid Id, string Slug, DateTimeOffset? PublishedAt, string? ExternalUrl) : Mail($"post /{Slug}");
 
 		public sealed record Series(NewsletterEmail Email) : Mail($"email {Email.Id}");
 	}
@@ -133,7 +133,7 @@ public sealed class NewsletterMailer(
 			? []
 			: await db.Pages.AsNoTracking()
 				.Where(p => ids.Contains(p.Id) && p.Status == PageStatus.Published)
-				.Select(p => new Mail.Post(p.Id, p.Slug, p.PublishedAt))
+				.Select(p => new Mail.Post(p.Id, p.Slug, p.PublishedAt, p.PublishedExternalUrl))
 				.ToDictionaryAsync(p => p.Id, ct);
 	}
 
@@ -284,7 +284,7 @@ public sealed class NewsletterMailer(
 			Mail.Confirm => new EmailState("confirm", lang, BaseUrl, config,
 				ActionUrl: $"{site}/newsletter-confirm?token={TokenPlaceholder}"),
 			Mail.Post post => new EmailState("post", lang, BaseUrl, config, Post: await SummaryAsync(post, lang, ct),
-				ActionUrl: $"{site}/{post.Slug}", UnsubscribeUrl: unsubscribe),
+				ActionUrl: post.ExternalUrl ?? $"{site}/{post.Slug}", UnsubscribeUrl: unsubscribe),
 			Mail.Series { Email: var email } => new EmailState("series", lang, BaseUrl, config, email.Subject, email.Body,
 				UnsubscribeUrl: unsubscribe),
 			_ => throw new ArgumentOutOfRangeException(nameof(mail)),

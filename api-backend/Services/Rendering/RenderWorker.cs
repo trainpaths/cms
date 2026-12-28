@@ -116,7 +116,7 @@ public sealed class RenderWorker(
 		var codes = cms.Site.Lang.Codes;
 		// one current row per published page and language (key: page + lang), so counts tell; a language added to the
 		// config counts as missing HTML
-		var published = await db.Pages.CountAsync(p => p.Status == PageStatus.Published, ct);
+		var published = await db.Pages.WithPublicPage().CountAsync(ct);
 		var rendered = await db.RenderedPages.CountAsync(r => r.RendererVersion == version && codes.Contains(r.Lang)
 			&& r.Page!.Status == PageStatus.Published, ct);
 		var stale = rendered < published * codes.Count && await MissingBeyondFailuresAsync(db, version, codes, ct);
@@ -135,7 +135,7 @@ public sealed class RenderWorker(
 	private async Task<bool> MissingBeyondFailuresAsync(AppDbContext db, string version, IReadOnlyList<string> codes,
 		CancellationToken ct)
 	{
-		var ids = await db.Pages.Where(p => p.Status == PageStatus.Published).Select(p => p.Id).ToListAsync(ct);
+		var ids = await db.Pages.WithPublicPage().Select(p => p.Id).ToListAsync(ct);
 		var current = (await db.RenderedPages.Where(r => r.RendererVersion == version && codes.Contains(r.Lang))
 			.Select(r => new { r.PageId, r.Lang }).ToListAsync(ct))
 			.Select(r => (r.PageId, r.Lang)).ToHashSet();
@@ -195,7 +195,7 @@ public sealed class RenderWorker(
 		var stopwatch = Stopwatch.StartNew();
 		// one page: GetPublishedByIdsAsync drops it when unpublished meanwhile
 		var targets = all
-			? await db.Pages.AsNoTracking().Where(p => p.Status == PageStatus.Published).Select(p => p.Id).ToListAsync(ct)
+			? await db.Pages.AsNoTracking().WithPublicPage().Select(p => p.Id).ToListAsync(ct)
 			: ids.ToList();
 
 		// per chunk: pages + media refs in two queries, existing row keys in one, one commit (one POST per page and

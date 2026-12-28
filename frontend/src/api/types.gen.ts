@@ -127,6 +127,7 @@ export type CreatePageRequest = {
     slug?: string | null;
     blocks?: Array<Block> | null;
     kind?: PageKind | null;
+    externalUrl?: string | null;
 };
 
 export type CustomerUser = {
@@ -168,6 +169,7 @@ export type ImportPageRequest = {
     fields?: {
         [key: string]: string;
     } | null;
+    externalUrl?: string | null;
 };
 
 export type ImportPageResult = {
@@ -317,6 +319,7 @@ export type PageDetail = {
     fields: {
         [key: string]: string;
     };
+    externalUrl?: string | null;
 };
 
 export type PageFieldDef = {
@@ -352,6 +355,7 @@ export type PageSummary = {
     locked: boolean;
     editable: boolean;
     kind: PageKind;
+    externalUrl?: string | null;
 };
 
 export type PageTextSources = {
@@ -412,6 +416,7 @@ export type PublicPostSummary = {
     description: string;
     tags: Array<string>;
     publishedAt?: string | null;
+    externalUrl?: string | null;
 };
 
 export type PublicStateResponse = {
@@ -575,6 +580,7 @@ export type UpdatePageRequest = {
     fields?: {
         [key: string]: string;
     } | null;
+    externalUrl?: string | null;
 };
 
 export type UpdateProfileRequest = {

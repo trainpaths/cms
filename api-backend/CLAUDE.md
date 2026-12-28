@@ -38,7 +38,7 @@ Staff (= site owners) manage pages; anyone reads published ones. The block tree 
 PagesController        /api/pages            [Authorize(StaffOnly)], rate limit "pages"
   GET    /                     → PageSummary[] (incl. blockCount, newest updated first)
   GET    /{id}                 → PageDetail | 404
-  POST   /                     CreatePageRequest(title, slug?, blocks?) → 201 PageDetail | 400 | 409 slug taken
+  POST   /                     CreatePageRequest(title, slug?, blocks?, kind?, externalUrl?) → 201 PageDetail | 400 | 409 slug taken
   POST   /import               ImportPageRequest(title, slug?, blocks, metaTitle?, metaDescription?, tags?) → 201
                                  ImportPageResult(page, missingMediaIds) | 400 — always a new draft, never overwrites
   PUT    /{id}                 UpdatePageRequest(title?, slug?, blocks?, metaTitle?, metaDescription?, status?, tags?) —
@@ -86,6 +86,8 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   pages reject a hero). `PublicPageService.GetPublishedPostsAsync(codes)` → `PublicPostSummary` per language (two queries:
   live posts with string_agg tags but no blocks, heroes); its texts = `Page.PublishedExcerpts` (`PostExcerpts`: first paragraph
   per language, written on publish, cut to 200 characters when read (`MaxLength` = the meta description's); `FillMissingAsync` in `DatabaseSetup` for posts published before v0.8.1); `PageUpdate.PostsChanged` → `PagesController` calls `Refresh()`.
+  External posts: `ExternalUrl`/`PublishedExternalUrl` (`ExternalLinks.Normalize`: complete http(s) only; set on create for good, no blocks). Whatever
+  needs `/{slug}` to exist filters with `WithPublicPage()`, never `Status == Published` alone.
 - Rich text (`Models/Pages/RichText.cs`, `Services/Pages/RichText.cs`; why: ARCHITECTURE.md → Rich text): a typed Tiptap document as a
   block attribute or translation value (and `NewsletterEmail.Body`). Unknown nodes/marks/attributes fail to deserialize (400);
   `RichText.Normalize` checks structure, heading level 2-4, links and limits, and drops defaults (empty = null / `""`).

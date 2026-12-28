@@ -16,6 +16,7 @@ public static class PageSnapshot
 		page.PublishedTranslations = new(page.Translations);
 		page.PublishedHeroMediaId = page.HeroMediaId;
 		page.PublishedFields = new(page.Fields);
+		page.PublishedExternalUrl = page.ExternalUrl;
 		page.PublishedExcerpts = page.Kind == PageKind.Post ? PostExcerpts.From(page.Blocks) : null;
 		page.Status = PageStatus.Published;
 		page.PublishedAt = DateTimeOffset.UtcNow;
@@ -32,7 +33,7 @@ public static class PageSnapshot
 	public static bool Matches(Page p) =>
 		p.PublishedBlocks is { } live && p.Title == p.PublishedTitle && p.MetaTitle == p.PublishedMetaTitle
 		&& p.HeroMediaId == p.PublishedHeroMediaId && PageFieldValues.Same(p.Fields, p.PublishedFields)
-		&& p.MetaDescription == p.PublishedMetaDescription
+		&& p.MetaDescription == p.PublishedMetaDescription && p.ExternalUrl == p.PublishedExternalUrl
 		&& p.Translations.Count == p.PublishedTranslations.Count
 		&& p.Translations.All(t => p.PublishedTranslations.GetValueOrDefault(t.Key) == t.Value)
 		&& PageBlocks.Same(p.Blocks, live);

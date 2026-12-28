@@ -45,7 +45,7 @@ public class SitemapController(AppDbContext db, CmsConfig cms, IOptions<Renderer
 	{
 		var lang = cms.Site.Lang;
 		var pages = await db.Pages.AsNoTracking()
-			.Where(p => p.Status == PageStatus.Published)
+			.WithPublicPage()
 			.OrderBy(p => p.Slug)
 			.Select(p => new { p.Slug, p.PublishedAt })
 			.ToListAsync(ct);

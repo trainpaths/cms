@@ -107,9 +107,10 @@ public class NewsletterTests(ApiFactory factory) : IClassFixture<ApiFactory>
 			return (await response.Content.ReadFromJsonAsync<NewsletterEmailItem>(Ct))!.Id;
 		}
 
-		public async Task<(Guid Id, string Slug)> CreatePostAsync(string title)
+		public async Task<(Guid Id, string Slug)> CreatePostAsync(string title, string? externalUrl = null)
 		{
-			var create = await RequestAsync(HttpMethod.Post, "/api/pages", new JsonObject { ["title"] = title, ["kind"] = "post" });
+			var create = await RequestAsync(HttpMethod.Post, "/api/pages",
+				new JsonObject { ["title"] = title, ["kind"] = "post", ["externalUrl"] = externalUrl });
 			create.StatusCode.Should().Be(HttpStatusCode.Created);
 			var page = (await create.Content.ReadFromJsonAsync<PageDetail>(Ct))!;
 			return (page.Id, page.Slug);
@@ -277,6 +278,16 @@ public class NewsletterTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
 		(await site.RequestAsync(HttpMethod.Put, $"{Admin}/emails/order", new JsonObject { ["ids"] = new JsonArray(three, two) }))
 			.StatusCode.Should().Be(HttpStatusCode.Conflict);
+	}
+
+	[Fact]
+	public async Task NewExternalPost_IsAnnouncedWithItsLink()
+	{
+		await using var site = await StartAsync();
+		await site.SignUpAsync("a@test.com");
+		await site.SetStatusAsync((await site.CreatePostAsync("Elsewhere", "https://example.com/article")).Id, "published");
+		await site.SendAsync();
+		site.Mail.Messages.Single().Body.Should().Contain("action:https://example.com/article|");
 	}
 
 	[Fact]
