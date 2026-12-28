@@ -264,9 +264,10 @@ BackupsController           /api/backups             [Authorize(SuperAdmin)], ra
 ```
 - `BackupService` (scoped): Create/List/Delete/SaveUpload/Restore/RunScheduledAsync, `ServiceResult<T>` (`Conflict`
   = busy), tool/disk failures throw `BackupFailedException` (controller → 500 with the message).
-  Names only via `BackupArchive.NamePattern()` (no traversal); work files in `<dir>/.work/<guid>`, archives written as `.partial`.
+  Names only via `BackupArchive.NamePattern()` (no traversal); work files in `<dir>/.work/<guid>`, archives written as `.partial`
+  (`DeleteLeftovers` removes both after a crash).
 - `BackupArchive` (layout, manifest record, `ReadManifestAsync` = first entry only, `ScanAsync` = full read + checks),
-  `BackupSchedule` (pure due/next logic, unit-tested), `BackupScheduler` (hosted, 1-min tick: `DeleteExpired` (> 2 years,
+  `BackupSchedule` (pure due/next logic, unit-tested), `BackupScheduler` (hosted, at start `DeleteLeftovers`, 1-min tick: `DeleteExpired` (> 2 years,
   any kind, by the file-name timestamp `BackupArchive.StoredAt`) + `RunScheduledAsync`; tests remove it),
   `BackupLock` (singleton: `TryEnter`, `Maintenance()` → the Program.cs middleware answers other `/api` requests 503).
 - `IDatabaseDumper` → `PgDumper`: `pg_dump --snapshot`, `pg_restore -f - | psql -1` (credentials via `PG*` env from

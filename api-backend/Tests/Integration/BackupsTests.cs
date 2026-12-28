@@ -114,6 +114,32 @@ public class BackupsTests : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
+	public async Task LeftoversOfInterruptedBackups_AreDeleted_NothingElse()
+	{
+		var dir = _factory.BackupDirectory;
+		var work = Path.Combine(dir, ".work", "1f0c");
+		Directory.CreateDirectory(work);
+		string[] leftovers = [Path.Combine(work, "db.dump"), Path.Combine(dir, "auto-20261001-030000.tar.gz.partial")];
+		string[] kept = [Path.Combine(dir, "auto-20261001-030000.tar.gz"), Path.Combine(dir, "movie.mkv.partial")];
+		foreach (var path in leftovers.Concat(kept))
+			await File.WriteAllTextAsync(path, "x", Ct);
+
+		using var scope = _factory.Services.CreateScope();
+		var backups = scope.ServiceProvider.GetRequiredService<BackupService>();
+		using (_factory.Services.GetRequiredService<BackupLock>().TryEnter())
+			backups.DeleteLeftovers().Should().Be(0, "a running backup uses them");
+		backups.DeleteLeftovers().Should().Be(2);
+
+		Directory.Exists(work).Should().BeFalse();
+		File.Exists(leftovers[1]).Should().BeFalse();
+		foreach (var path in kept)
+		{
+			File.Exists(path).Should().BeTrue(path);
+			File.Delete(path);
+		}
+	}
+
+	[Fact]
 	public async Task Restore_IsFinished_WhenTheBrowserLeavesDuringTheSwap()
 	{
 		using var request = new CancellationTokenSource();
