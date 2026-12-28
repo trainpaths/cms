@@ -45,6 +45,14 @@ const summary = (patch: Partial<PageSummary> = {}): PageSummary => ({
 	...patch,
 })
 
+it('add: first in the list, returns the row', () => {
+	setActivePinia(createPinia())
+	const store = usePagesStore()
+	store.items = [summary({ id: 'p0' })]
+	expect(store.add(detail())).toMatchObject({ id: 'p1', blockCount: 1 })
+	expect(store.items.map((p) => p.id)).toEqual(['p1', 'p0'])
+})
+
 describe('applySaved (PUT answers with the summary only)', () => {
 	beforeEach(() => setActivePinia(createPinia()))
 

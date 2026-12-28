@@ -7,7 +7,7 @@ import { webAddress, type ExternalPostContent } from '../lib/externalLink'
 import { useMediaStore } from '../stores/media'
 import MediaImage from './MediaImage.vue'
 
-/** The card of an external post: image, link, title, description (PageEditDialog). */
+/** The card of an external post: image, link, title, description (ExternalPostDialog). */
 const model = defineModel<ExternalPostContent>({ required: true })
 const emit = defineEmits<{ error: [message: string] }>()
 

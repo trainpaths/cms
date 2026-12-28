@@ -19,6 +19,7 @@ import { useInstanceStore } from '../../stores/instance'
 import { usePageFilter } from '../../composables/usePageFilter'
 import PageFilters from '../../components/PageFilters.vue'
 import PageEditDialog from '../../components/PageEditDialog.vue'
+import ExternalPostDialog from '../../components/ExternalPostDialog.vue'
 import { PageExportError, pageExportFileName, parsePageExport, toPageExport } from '../../lib/pageExport'
 import { saveJson } from '../../lib/download'
 import { linkHost } from '../../lib/externalLink'
@@ -106,9 +107,8 @@ async function handleImportFile(event: Event) {
 			type: missing ? 'warning' : 'success',
 		})
 		if (data.page.externalUrl) {
-			pages.add(data.page)
+			editing.value = pages.add(data.page)
 			tagsStore.refresh()
-			editing.value = pages.items.find((p) => p.id === data.page.id) ?? null
 			return
 		}
 		// leave first: updating the caches re-renders the whole list (slow with thousands of pages)
@@ -147,9 +147,13 @@ async function handleDuplicatePage(page: PageSummary) {
 
 // hover intent: only a pointer resting on a row prefetches its detail, sweeping over the list fetches nothing
 let hoverTimer: ReturnType<typeof setTimeout> | undefined
-function hoverStart(id: string) {
+function hoverStart(page: PageSummary) {
 	clearTimeout(hoverTimer)
-	hoverTimer = setTimeout(() => pages.prefetch(id), 150)
+	hoverTimer = setTimeout(() => prefetch(page), 150)
+}
+// for the editor; an external post's modal loads the post itself
+function prefetch(page: PageSummary) {
+	if (!page.externalUrl) pages.prefetch(page.id)
 }
 function hoverEnd() {
 	clearTimeout(hoverTimer)
@@ -331,9 +335,9 @@ async function handleDeletePage(page: PageSummary) {
 				:key="page.id"
 				class="mb-8 flex w-full cursor-pointer items-center rounded-md border border-gray-200 bg-white hover:bg-gray-100"
 				data-testid="page-row"
-				@pointerenter="hoverStart(page.id)"
+				@pointerenter="hoverStart(page)"
 				@pointerleave="hoverEnd"
-				@focusin="pages.prefetch(page.id)"
+				@focusin="prefetch(page)"
 			>
 				<component
 					:is="page.externalUrl ? 'button' : RouterLink"
@@ -406,9 +410,14 @@ async function handleDeletePage(page: PageSummary) {
 			</div>
 		</div>
 	</div>
-	<PageEditDialog
-		v-if="editing || addingExternal"
+	<ExternalPostDialog
+		v-if="addingExternal || editing?.externalUrl"
 		:page="editing"
 		@close="((editing = null), (addingExternal = false))"
+	/>
+	<PageEditDialog
+		v-else-if="editing"
+		:page="editing"
+		@close="editing = null"
 	/>
 </template>
