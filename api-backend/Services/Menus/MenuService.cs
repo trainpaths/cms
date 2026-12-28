@@ -58,43 +58,43 @@ public partial class MenuService(AppDbContext db, CmsConfig cms)
 	{
 		var handle = NormalizeHandle(req.Handle);
 		if (ValidateHandle(handle) is { } error)
-			return ServiceResult<MenuDetail>.Fail(ServiceError.Invalid, error);
+			return ServiceResult.Invalid(error);
 		if (await db.Menus.AnyAsync(m => m.Handle == handle, ct))
-			return ServiceResult<MenuDetail>.Fail(ServiceError.Conflict, $"Handle '{handle}' is already in use.");
+			return ServiceResult.Conflict($"Handle '{handle}' is already in use.");
 
 		var menu = new Menu { Handle = handle, UpdatedById = staffId };
 		db.Menus.Add(menu);
 		await db.SaveChangesAsync(ct);
-		return ServiceResult<MenuDetail>.Ok(ToDetail(menu));
+		return ServiceResult.Ok(ToDetail(menu));
 	}
 
 	public async Task<ServiceResult<MenuDetail>> UpdateAsync(Guid id, UpdateMenuRequest req, Guid staffId, CancellationToken ct)
 	{
 		var menu = await db.Menus.FirstOrDefaultAsync(m => m.Id == id, ct);
 		if (menu is null)
-			return ServiceResult<MenuDetail>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 
 		var items = req.Items ?? [];
 		if (await ValidateItemsAsync(items, ct) is { } itemError)
-			return ServiceResult<MenuDetail>.Fail(ServiceError.Invalid, itemError);
+			return ServiceResult.Invalid(itemError);
 
 		menu.Items = items;
 		menu.UpdatedAt = DateTimeOffset.UtcNow;
 		menu.UpdatedById = staffId;
 		await db.SaveChangesAsync(ct);
-		return ServiceResult<MenuDetail>.Ok(ToDetail(menu));
+		return ServiceResult.Ok(ToDetail(menu));
 	}
 
 	public async Task<ServiceResult<bool>> DeleteAsync(Guid id, CancellationToken ct)
 	{
 		var menu = await db.Menus.FirstOrDefaultAsync(m => m.Id == id, ct);
 		if (menu is null)
-			return ServiceResult<bool>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 		if (menu.Handle == Menu.MainHandle)
-			return ServiceResult<bool>.Fail(ServiceError.Invalid, "The main menu can't be deleted.");
+			return ServiceResult.Invalid("The main menu can't be deleted.");
 		db.Menus.Remove(menu);
 		await db.SaveChangesAsync(ct);
-		return ServiceResult<bool>.Ok(true);
+		return ServiceResult.Ok(true);
 	}
 
 	/// <summary>

@@ -37,7 +37,7 @@ public class StaffAuthService(
 	{
 		var email = NormalizeEmail(req.Email);
 		if (await Db.Staff.AnyAsync(s => s.Email == email, ct))
-			return ServiceResult<UserInfo>.Fail(ServiceError.Conflict);
+			return ServiceResult.Conflict();
 
 		var requested = (req.Roles is { Length: > 0 } ? req.Roles : [DefaultRole])
 			.Select(r => r.Trim().ToLowerInvariant())
@@ -46,7 +46,7 @@ public class StaffAuthService(
 		var roles = await Db.Roles.Where(r => requested.Contains(r.Name)).ToListAsync(ct);
 		// silently dropped, a typo would create an account with other rights than asked for
 		if (requested.Except(roles.Select(r => r.Name)).FirstOrDefault() is { } unknown)
-			return ServiceResult<UserInfo>.Fail(ServiceError.Invalid, $"Unknown role \"{unknown}\".");
+			return ServiceResult.Invalid($"Unknown role \"{unknown}\".");
 
 		var staff = new Staff
 		{
@@ -67,9 +67,9 @@ public class StaffAuthService(
 		}
 		catch (DbUpdateException ex) when (ex.IsUniqueViolation())
 		{
-			return ServiceResult<UserInfo>.Fail(ServiceError.Conflict);
+			return ServiceResult.Conflict();
 		}
 
-		return ServiceResult<UserInfo>.Ok(ToUserInfo(staff));
+		return ServiceResult.Ok(ToUserInfo(staff));
 	}
 }

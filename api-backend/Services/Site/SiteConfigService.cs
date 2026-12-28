@@ -98,7 +98,7 @@ public partial class SiteConfigService(AppDbContext db, CmsConfig cms)
 		var schema = cms.SiteConfigSchema();
 		var (values, error) = Normalize(schema, req);
 		if (error is not null)
-			return ServiceResult<SiteConfigResponse>.Fail(ServiceError.Invalid, error);
+			return ServiceResult.Invalid(error);
 
 		// one media query: validates all three ids and gives the response's refs
 		var mediaIds = new[] { req.LogoMediaId, req.IconMediaId, req.ShareImageMediaId }.OfType<Guid>().Distinct().ToList();
@@ -109,7 +109,7 @@ public partial class SiteConfigService(AppDbContext db, CmsConfig cms)
 				.ToDictionaryAsync(m => m.Id, MediaService.ToRef, ct);
 		foreach (var (id, label) in new[] { (req.LogoMediaId, "Logo"), (req.IconMediaId, "Icon"), (req.ShareImageMediaId, "Share image") })
 			if (id is { } mediaId && !media.ContainsKey(mediaId))
-				return ServiceResult<SiteConfigResponse>.Fail(ServiceError.Invalid, $"{label} media not found.");
+				return ServiceResult.Invalid($"{label} media not found.");
 
 		var config = await db.SiteConfig.FirstOrDefaultAsync(m => m.Id == SiteConfig.SingletonId, ct);
 		if (config is null)
@@ -129,7 +129,7 @@ public partial class SiteConfigService(AppDbContext db, CmsConfig cms)
 
 		// built from what was just written, not re-read
 		var (fields, groups) = Resolve(schema, values!);
-		return ServiceResult<SiteConfigResponse>.Ok(new SiteConfigResponse(fields, groups, RefOf(req.LogoMediaId), RefOf(req.IconMediaId),
+		return ServiceResult.Ok(new SiteConfigResponse(fields, groups, RefOf(req.LogoMediaId), RefOf(req.IconMediaId),
 			RefOf(req.ShareImageMediaId), config.UpdatedAt, (await FooterLinksAsync([cms.Site.Lang.DefaultCode], ct)).Values.Single(),
 			cms.Newsletter.Enabled));
 

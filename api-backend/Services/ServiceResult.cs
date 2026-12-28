@@ -11,9 +11,23 @@ public enum ServiceError
 	Invalid,
 }
 
-/// <summary>A service operation's value, or its <see cref="ServiceError"/> plus a user-facing <see cref="Detail"/>.</summary>
+/// <summary>
+/// A service operation's value, or its <see cref="ServiceError"/> plus a user-facing <see cref="Detail"/>. Made with
+/// <see cref="ServiceResult"/>: <c>return ServiceResult.NotFound;</c>, <c>return ServiceResult.Ok(value);</c>
+/// </summary>
 public record ServiceResult<T>(T? Value, ServiceError? Error = null, string? Detail = null)
 {
-	public static ServiceResult<T> Ok(T value) => new(value);
-	public static ServiceResult<T> Fail(ServiceError error, string? detail = null) => new(default, error, detail);
+	public static implicit operator ServiceResult<T>(ServiceFailure failure) => new(default, failure.Error, failure.Detail);
+}
+
+/// <summary>A failed operation, whatever it would have returned: converts to every <see cref="ServiceResult{T}"/>.</summary>
+public sealed record ServiceFailure(ServiceError Error, string? Detail = null);
+
+public static class ServiceResult
+{
+	public static readonly ServiceFailure NotFound = new(ServiceError.NotFound);
+
+	public static ServiceResult<T> Ok<T>(T value) => new(value);
+	public static ServiceFailure Conflict(string? detail = null) => new(ServiceError.Conflict, detail);
+	public static ServiceFailure Invalid(string detail) => new(ServiceError.Invalid, detail);
 }
