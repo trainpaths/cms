@@ -61,8 +61,9 @@ test.describe('Editor UX', () => {
 		await insertBlock(page, 'Heading')
 		await insertBlock(page, 'Text')
 		const blocks = main(page).locator('[data-block-id]')
-		// left edge: the selected text's toolbar covers the rest of the heading
-		await blocks.first().hover({ position: { x: 20, y: 12 } })
+		// right edge: the selected text's toolbar covers the rest of the heading
+		const width = (await blocks.first().boundingBox())!.width
+		await blocks.first().hover({ position: { x: width - 20, y: 12 } })
 		const handle = (await blocks.first().getByTestId('block-drag-handle').boundingBox())!
 		const second = (await blocks.nth(1).boundingBox())!
 		// gradual path: a one-step jump leaves the hover-only toolbar before Chromium starts the drag

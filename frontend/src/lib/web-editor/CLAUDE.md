@@ -94,7 +94,8 @@ editor/BlockList.vue      recursive list + HTML5 drag/drop (move + create from s
                           "Start adding blocks" placeholder, which is the drop target for the first block
 editor/BlockWrapper.vue   selection/hover ring (no padding/border: blocks pad themselves), data-block-id, floating toolbar (grip = only drag source), #inline-toolbar-{id}
                           target, width/colours; toolbar: grip, icon, title, ↑ ↓ duplicate remove (compact, gap-2) + the
-                          block's inline toolbar; no overflow-hidden (would clip child toolbars). Mobile: toolbar
+                          block's inline toolbar; right edge at 70% of the block's width, moved to stay on the canvas
+                          (useToolbarPosition); no overflow-hidden (would clip child toolbars). Mobile: toolbar
                           `<Teleport :disabled>` into `#editor-mobile-toolbar` when selected, no hover toolbars.
                           wide/full overhang only when `main` has room (`@min-[784px]/canvas`, `@min-[816px]/canvas`;
                           ViewBlockWrapper uses the same widths as viewport variants)
@@ -135,7 +136,8 @@ composables/        usePublishState (publish rules shared by header + Page tab: 
                     to publish"), statusText, publish/unpublish = nb-ui useConfirm, then the store action), useIsMobile (shared matchMedia ref, < 768px; store + BlockWrapper), useSelection (select/clear/prev/next/parent/child), useKeyboardNav (arrows, Esc, Delete;
                     undo Ctrl/Cmd+Z, redo Ctrl/Cmd+Shift+Z or Ctrl+Y, save Ctrl/Cmd+S (also in inputs); ignores keys
                     from inside `[role=dialog|alertdialog]`, and all but save inside `[data-own-keys]` / contenteditable), useToolbarPosition
-                    (rail above / below the block for the sticky toolbar, follows its height),
+                    (rail above / below the block for the sticky toolbar, right edge at 70% of the block, clamped to `main`; follows
+                    the sizes of toolbar, block and canvas; measures with core/innerRect.ts),
                     useBlockAttribute (writable computed over one attribute; translatable ones in store.editLang) +
                     useBlockText(block, key) → {value, original} (text inputs: value + the default's text while
                     translating, for placeholders) + useBlockRichText (value/original as documents, write(doc, step)), usePageText (title/meta in store.editLang + original), useMachineTranslation
