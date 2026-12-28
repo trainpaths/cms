@@ -329,7 +329,7 @@ Bumping nb-ui = devDependency + peerDependency here + `playground/package.json` 
 → Save / Don't save / Cancel; use in `onBeforeRouteLeave`; Menus + Configuration), `TagInput` (single-word chips; props
 `suggestions`/`popular`/`max`/`maxLength`/`normalize`), `Modal` (`PageSettingsModal`), `Select`, `Switch`, `Badge`,
 `EmptyState`, `useConfirm()` (every delete; never `window.confirm`; e2e clicks `confirm-ok`). Also available: `Textarea`,
-`Checkbox`, `RadioGroup`, `Dropdown`, `Tooltip`, `Tabs`, `Table`, `Pagination`, `Avatar`, `Skeleton`, `ProgressBar`, `Icon`.
+`Checkbox`, `RadioGroup`, `Dropdown`, `Tooltip`, `InfoTip`, `Tabs`, `Table`, `Pagination`, `Avatar`, `Skeleton`, `ProgressBar`, `Icon`.
 Colour props (`bg`, `text`, `border`) take theme colour names. `App.vue` mounts the global `ToastContainer` (bottom right, `bottom-[25vh]`) + `ConfirmDialog`.
 - A failed action on an admin screen: `components/ErrorBanner.vue` (`message`, `dismiss`; `floating` = over the page), no own markup.
 - UI icons: nb-ui `Icon`, no inline SVGs (exceptions: block-type `…Icon.vue`s, the `PageFilters` sort icon). Directional

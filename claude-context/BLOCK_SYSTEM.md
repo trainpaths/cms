@@ -68,13 +68,13 @@ inner blocks are structured, repeatable children with their own editing (a card'
    `useBlockAttribute(() => props.block, 'key', fallback)` (writes go through `store.updateBlockAttributes`, or
    `updateBlockTranslation` for a translatable attribute while another language is edited;
    never mutate directly — history/autosave depend on it). Translatable text inputs: `const { value, original } =
-   useBlockText(() => props.block, 'key')`, placeholder `original || <normal placeholder>` (shows the default's text). Multi-line text: `<textarea>` + `useAutoResize`. Inline toolbar controls go in `<InlineToolbar :show="selected" :block-id="block.id">`.
+   useBlockText(() => props.block, 'key')`, placeholder `original || <normal placeholder>` (shows the default's text). Text on the canvas: `<TextField v-model="text" tag="h2" class="<the view's classes>">` (`multiline` for line breaks): the view's element, so the site's typography applies and it wraps as on the page; no `<input>`/`<textarea>` of your own. Inline toolbar controls go in `<InlineToolbar :show="selected" :block-id="block.id">`.
    Containers render `<BlockList :blocks="block.innerBlocks" :parent-id="block.id" />`.
 3. `blocks/<name>/<Name>View.vue` — read-only render; containers use `<ViewBlockList :blocks="block.innerBlocks" />`.
    Pad the root yourself (wrappers don't), with the same padding class as the Edit root.
 4. `blocks/<name>/<Name>Icon.vue` — inline SVG, `stroke="currentColor"`.
-4b. Optional `blocks/<name>/<Name>Settings.vue` — right-sidebar panel (`SettingsSection` + `.field-label`/
-   `.input-field`), same `useBlockAttribute` bindings as the toolbar so both stay in sync.
+4b. Optional `blocks/<name>/<Name>Settings.vue` — right-sidebar panel (`SettingsSection` + nb-ui `FormField` with
+   `Input`/`Select`/…; explanations as `info`, not as text), same `useBlockAttribute` bindings as the toolbar so both stay in sync.
 5. `blocks/<name>/index.ts`: `export default defineBlock(meta, { icon, attributes, allowedBlocks?, edit, settings? })`
    (`meta` = `./block.json`). Nothing to register centrally: editor and
    public site find the folder by glob. Views are server-rendered: no `window`/`document` in setup.
