@@ -71,7 +71,10 @@ editor/EditorLayout.vue   md+: flex row, left LeftSidebar | scrolling <main> (fl
                           <main> (v-show while a block is selected). Canvas column is `@container` (blocks size by it) and
                           grows (flex) so the root BlockList fills it (drop below last block = append).
                           Its width: the core max-w-3xl column, or with the instance's `editor.canvasWidth` the full
-                          canvas, laid out ≥ that width and CSS `zoom`ed to fit (ResizeObserver on `main`; phones unzoomed).
+                          canvas, laid out ≥ that width and CSS `zoom`ed to fit (ResizeObserver on `main`; phones unzoomed). The blocks in it
+                          get the public page's column (`editor-block-column`): PageColumnProbe.vue renders the page's real layout
+                          (PageView: template / post / page, overrides included) invisibly with one stand-in block and
+                          measures it, so nothing repeats the site's max widths
                           Mobile view (store.mobileView, desktop only): column 390px in a white frame on grey, unzoomed;
                           the frame is then `@container/canvas` instead of `main` (no wide/full overhang)
                           Sidebars open/close with a `<Transition>`: slot width from 0 (md+, `md:w-0!`) + panel
@@ -211,7 +214,7 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
 - `data-testid`s used by e2e: `deepl-missing`, `deepl-all`, `edit-language`, `translation-hint`, `translation-<code>`, `preview-language`, `page-title`, `page-slug`, `page-save`, `page-publish`, `page-publish-icon`,
   `page-unpublish`, `page-status`, `settings-publish`, `settings-unpublish`, `page-row`, `block-drag-handle`, `inserter-block`, `drop-indicator`,
   `media-upload`, `media-upload-input`, `media-choose`, `media-replace`, `media-picker`, `media-item`, `media-alt`, `media-name`, `media-details`, `media-save`, `media-delete`,
-  `sidebar-tab-blocks`, `sidebar-tab-outline`, `outline-item`, `toggle-left-sidebar`, `toggle-right-sidebar`, `toggle-mobile-view`, `editor-canvas-column`,
+  `sidebar-tab-blocks`, `sidebar-tab-outline`, `outline-item`, `toggle-left-sidebar`, `toggle-right-sidebar`, `toggle-mobile-view`, `editor-canvas-column`, `editor-block-column`,
   `sidebar-close-left`, `sidebar-close-right`, `sidebar-tab-page`, `sidebar-tab-block`, `mobile-block-toolbar`, `page-title-mobile`,
   `color-swatch`, `rich-text-content`, `rich-text-toolbar`, `rich-text-{style,bold,italic,underline,link,align,divider}`,
   `rich-text-link-{input,apply,remove}`; public `rich-text`.

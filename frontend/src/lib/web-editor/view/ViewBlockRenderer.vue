@@ -19,6 +19,7 @@ const view = computed(() => getBlockView(props.block.name))
 		<div
 			v-else
 			class="rounded bg-yellow-50 p-8 text-sm text-yellow-700"
+			:data-unknown-block="block.name"
 		>
 			Unknown block type: {{ block.name }}
 		</div>

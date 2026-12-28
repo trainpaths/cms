@@ -61,6 +61,8 @@ export const useEditorStore = defineStore('editor', () => {
 	const pageTags = ref<string[]>([])
 	/** `post`: fixed post layout, a hero image, only text blocks (`POST_BLOCKS`). Set on create, never changes. */
 	const pageKind = ref<PageKind>('page')
+	/** Instance template that renders the page (`src/templates/<name>.vue`); null = the kind's layout. */
+	const pageTemplate = ref<string | null>(null)
 	/** Post hero image (media id), part of the content like the title; not in the undo history. */
 	const pageHeroMediaId = ref<string | null>(null)
 	/** Instance page field values (`pageFields`), filled ones only; content, not in the undo history. */
@@ -442,6 +444,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageEditable.value = page.editable
 		pageTags.value = page.tags
 		pageKind.value = page.kind ?? 'page'
+		pageTemplate.value = page.template || null
 		pageHeroMediaId.value = page.heroMediaId || null
 		pageFields.value = { ...page.fields }
 		blocks.value = cleanBlocks(page.blocks)
@@ -505,6 +508,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageEditable.value = true
 		pageTags.value = []
 		pageKind.value = 'page'
+		pageTemplate.value = null
 		pageHeroMediaId.value = null
 		pageFields.value = {}
 		blocks.value = []
@@ -679,6 +683,7 @@ export const useEditorStore = defineStore('editor', () => {
 		pageLocked,
 		pageEditable,
 		pageKind,
+		pageTemplate,
 		pageHeroMediaId,
 		pageText,
 		pageFields,

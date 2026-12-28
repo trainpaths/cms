@@ -88,7 +88,10 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 `PageContent` renders them. If your `PageContent` override renders full-width pages (blocks with their own
 containers), set `editor.canvasWidth` to the width your pages are designed for: the canvas then uses all the space
 between the sidebars and, when narrower, lays the page out at that width and zooms it down to fit, so container
-queries (`@md:`…) see the desktop width while editing. Phones edit at their real width.
+queries (`@md:`…) see the desktop width while editing. Phones edit at their real width. Layouts that do put the blocks in a
+column (a `PostContent` override, a template with its own `max-w-*`) need no setting: the editor renders the page's layout
+invisibly with one stand-in block of an unknown type and gives the blocks the width it gets there. So a layout must cope with
+`config: null`, empty `title` and `media`, as the admin preview's do; one that fails or shows no blocks gets the whole canvas.
 On desktop the editor header's phone button (mobile view) shows any page at 390px, unzoomed, the way a phone
 lays it out: check your blocks' small-screen layout there.
 
