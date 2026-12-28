@@ -259,6 +259,7 @@ export const useAuthStore = defineStore('auth', () => {
 		logout,
 		fetchCurrentUser,
 		refreshAuth,
+		hasValidAccessToken,
 		ensureSession,
 		changePassword,
 		updateProfile,

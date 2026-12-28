@@ -250,8 +250,9 @@ no API call, so SSR/hydration are identical for everyone (an expired session lan
 
 Guard (`router.beforeEach`): `meta.requiresAuth` → `ensureSession()` else `/admin/login` (remembers
 `redirectAfterLogin`); `meta.requiresStaff` (every `/admin*` route) → `authType === 'staff'` else a full page load to
-`/` (customer session; a guard redirect to `home` would 404 on the first navigation); `meta.guest` → signed-in staff go
-to `dashboard`; a temporary password (`user.mustChangePassword`) → `change-password` from every staff route.
+`/` (customer session; a guard redirect to `home` would 404 on the first navigation); `meta.guest` → staff with a
+valid access token (`hasValidAccessToken`, not `isAuthenticated`: an expired one would loop) go to `dashboard`; a
+temporary password (`user.mustChangePassword`) → `change-password` from every staff route.
 **New top-level route?** Also add its first path segment to `PageSlugs.Reserved` in
 `api-backend/Services/Pages/PageSlugs.cs` so no page can claim it.
 
