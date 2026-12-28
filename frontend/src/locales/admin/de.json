@@ -193,7 +193,8 @@
 			"new": "+ Neuer Beitrag",
 			"titlePlaceholder": "Titel des Beitrags…",
 			"empty": "Noch keine Beiträge.",
-			"emptyHint": "Schreiben Sie den ersten Beitrag: Titelbild, Text und Tags."
+			"emptyHint": "Schreiben Sie den ersten Beitrag: Titelbild, Text und Tags.",
+			"noMatch": "Keine passenden Beiträge."
 		},
 		"pageExport": {
 			"invalidJson": "Die Datei ist kein gültiges JSON.",

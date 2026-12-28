@@ -111,9 +111,10 @@ function onDragStart(e: DragEvent) {
 		@mouseenter="onMouseEnter"
 		@mouseleave="onMouseLeave"
 	>
-		<!-- rail as tall as the block: the sticky toolbar stays in reach in a tall one -->
+		<!-- rail as tall as the block: the sticky toolbar stays in reach in a tall one. At most as wide as the block,
+			wherever its right edge is (useToolbarPosition) -->
 		<div
-			class="pointer-events-none absolute right-0 z-20"
+			class="pointer-events-none absolute z-20 w-max max-w-full min-w-min"
 			:style="railStyle"
 		>
 			<Teleport

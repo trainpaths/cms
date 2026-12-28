@@ -1,10 +1,11 @@
 <script setup lang="ts" generic="T extends string | number">
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { Icon } from '@trainpaths/nb-ui'
+import { useMenuPosition } from '../composables/useMenuPosition'
 
 /**
  * Compact inline-toolbar control: shows only the current option, click opens the choices.
- * The default slot renders an option (`value`) both in the button and in the menu.
+ * The default slot renders an option (`value`) both in the button and in the menu. The menu opens where all of it shows.
  */
 const props = defineProps<{
 	options: { value: T; label: string }[]
@@ -16,6 +17,8 @@ const model = defineModel<T>({ required: true })
 
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
+const menu = ref<HTMLElement | null>(null)
+const { menuStyle } = useMenuPosition(root, menu, open)
 const currentLabel = computed(() => props.options.find((o) => o.value === model.value)?.label ?? '')
 
 function choose(value: T) {
@@ -55,8 +58,10 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMouseDown))
 		</button>
 		<div
 			v-if="open"
+			ref="menu"
 			role="listbox"
-			class="absolute left-0 top-full z-30 mt-4 flex min-w-full flex-col gap-2 rounded-md bg-gray-900 p-4 shadow-lg"
+			class="scrollbar-thin absolute z-30 flex w-max min-w-full flex-col gap-2 overflow-y-auto rounded-md bg-gray-900 p-4 shadow-lg"
+			:style="menuStyle"
 		>
 			<button
 				v-for="opt in options"
@@ -64,7 +69,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMouseDown))
 				role="option"
 				:aria-selected="opt.value === model"
 				:title="opt.label"
-				class="dropdown-btn"
+				class="dropdown-btn shrink-0"
 				:class="opt.value === model ? 'bg-gray-700 text-white' : ''"
 				@click="choose(opt.value)"
 			>

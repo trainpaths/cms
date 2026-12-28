@@ -102,8 +102,8 @@ test('keys in the text are its own, for the page all its typing is one undo step
 	const heading = page.getByPlaceholder('Click to add heading...')
 	await heading.fill('A block')
 
-	// focusing the text selects its block
-	await text(page).click()
+	// focusing the text selects its block; left edge: the heading's toolbar covers the middle
+	await text(page).click({ position: { x: 20, y: 24 } })
 	await expect(page.getByTestId('rich-text-toolbar')).toBeVisible()
 	await page.keyboard.type('one two')
 	for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace', 'Delete'])

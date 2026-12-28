@@ -193,7 +193,8 @@
 			"new": "+ Nuovo articolo",
 			"titlePlaceholder": "Titolo dell’articolo…",
 			"empty": "Ancora nessun articolo.",
-			"emptyHint": "Scrivi il primo articolo: immagine principale, testo e tag."
+			"emptyHint": "Scrivi il primo articolo: immagine principale, testo e tag.",
+			"noMatch": "Nessun articolo corrisponde."
 		},
 		"pageExport": {
 			"invalidJson": "Il file non è un JSON valido.",

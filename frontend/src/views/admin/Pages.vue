@@ -289,7 +289,7 @@ async function handleDeletePage(page: PageSummary) {
 			<EmptyState
 				v-else-if="filtering && !filtered.length"
 				icon="search"
-				:title="$t('admin.pages.noMatch')"
+				:title="label('noMatch')"
 				:description="$t('admin.pages.noMatchHint')"
 			>
 				<template #action>

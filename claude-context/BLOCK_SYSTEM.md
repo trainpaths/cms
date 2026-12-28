@@ -113,7 +113,7 @@ No backend change is needed.
   focusing it selects its block. For the block history everything typed from focus to blur is one step
   (`updateBlockAttributes(id, attrs, group)`).
 - Floating toolbar per block: move up/down, duplicate, remove, plus a `#inline-toolbar-{id}` teleport target. It sits above
-  the block (below it without room) and is `sticky` in a rail as tall as the block: it stays in reach in a long text.
+  the block (below it without room), its right edge at 70% of the block's width (moved where it would leave the canvas), and is `sticky` in a rail as tall as the block: it stays in reach in a long text.
   Below 768px (`useIsMobile`) the selected block's toolbar is teleported into a sticky bar at the top of the
   canvas (`#editor-mobile-toolbar`) and the sidebars are full-screen modals (one at a time).
 - Drag & drop reorders within/between lists (`BlockList.vue`, HTML5 DnD). Only the toolbar's grip handle
@@ -121,4 +121,5 @@ No backend change is needed.
   draggable too (create on drop). The dragged block lives in `useBlockDrag` (`getData` is unreadable during
   `dragover`); the innermost list decides and invalid targets show no indicator.
 - Click-inserting from the sidebar scrolls the new block (`[data-block-id]`) into view.
-- Choice controls in the inline toolbar use `editor/ToolbarDropdown.vue` (shows only the current value).
+- Choice controls in the inline toolbar use `editor/ToolbarDropdown.vue` (shows only the current value; its menu opens
+  where all of it shows on the canvas).
