@@ -171,10 +171,7 @@
 		"page": {
 			"type": "object",
 			"additionalProperties": false,
-			"required": [
-				"slug",
-				"title"
-			],
+			"required": ["slug", "title"],
 			"properties": {
 				"slug": {
 					"description": "Kebab-case, 1-100 characters; `home` is served at /. Not a reserved app route (login, admin, ...).",
@@ -224,10 +221,7 @@
 		},
 		"block": {
 			"type": "object",
-			"required": [
-				"id",
-				"name"
-			],
+			"required": ["id", "name"],
 			"properties": {
 				"id": {
 					"type": "string",
@@ -241,11 +235,7 @@
 				"attributes": {
 					"type": "object",
 					"additionalProperties": {
-						"type": [
-							"string",
-							"number",
-							"boolean"
-						]
+						"type": ["string", "number", "boolean"]
 					}
 				},
 				"innerBlocks": {
@@ -262,21 +252,12 @@
 			"maxLength": 50
 		},
 		"fieldType": {
-			"enum": [
-				"text",
-				"email",
-				"phone",
-				"link",
-				"address"
-			]
+			"enum": ["text", "email", "phone", "link", "address"]
 		},
 		"configField": {
 			"type": "object",
 			"additionalProperties": false,
-			"required": [
-				"key",
-				"label"
-			],
+			"required": ["key", "label"],
 			"properties": {
 				"key": {
 					"$ref": "#/$defs/identifier"
@@ -288,12 +269,7 @@
 				},
 				"type": {
 					"description": "Rendering hint (input type, mailto/tel/link). Not address.",
-					"enum": [
-						"text",
-						"email",
-						"phone",
-						"link"
-					],
+					"enum": ["text", "email", "phone", "link"],
 					"default": "text"
 				},
 				"required": {
@@ -306,10 +282,7 @@
 		"configGroup": {
 			"type": "object",
 			"additionalProperties": false,
-			"required": [
-				"key",
-				"label"
-			],
+			"required": ["key", "label"],
 			"properties": {
 				"key": {
 					"$ref": "#/$defs/identifier"
@@ -325,10 +298,7 @@
 					"items": {
 						"type": "object",
 						"additionalProperties": false,
-						"required": [
-							"key",
-							"label"
-						],
+						"required": ["key", "label"],
 						"properties": {
 							"key": {
 								"$ref": "#/$defs/identifier"
@@ -369,10 +339,7 @@
 		"pageField": {
 			"type": "object",
 			"additionalProperties": false,
-			"required": [
-				"key",
-				"label"
-			],
+			"required": ["key", "label"],
 			"properties": {
 				"key": {
 					"$ref": "#/$defs/identifier"
@@ -384,12 +351,7 @@
 				},
 				"type": {
 					"description": "text; image (a media id, its media in page.media); checkbox (\"true\"/\"false\"); select (an option's value).",
-					"enum": [
-						"text",
-						"image",
-						"checkbox",
-						"select"
-					],
+					"enum": ["text", "image", "checkbox", "select"],
 					"default": "text"
 				},
 				"hint": {
@@ -403,10 +365,7 @@
 					"items": {
 						"type": "object",
 						"additionalProperties": false,
-						"required": [
-							"value",
-							"label"
-						],
+						"required": ["value", "label"],
 						"properties": {
 							"value": {
 								"type": "string",

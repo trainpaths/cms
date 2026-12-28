@@ -27,12 +27,12 @@ It grew out of two projects:
 | Staff login, sessions, password flows | template auth (`api-backend/Controllers/*AuthController.cs`, `frontend/src/stores/auth.ts`) |
 | User management (Profile → Users: super admins create, edit, block, delete admins and set temporary passwords, changed at the first login; with `publicAuth` every admin searches and blocks customer logins) | `frontend/src/components/users/`; API `StaffUsersController.cs`, `CustomersController.cs`, `Services/Auth/UserAdminService.cs` |
 | Page list / create / view / delete | `/admin/pages` → `frontend/src/views/admin/Pages.vue` |
-| Posts (pages of kind post: fixed layout with hero image, text blocks, tags as categories; post lists from the public state, built-in `posts` block) | `/admin/posts` (same list view), editor post mode (`editor/PostHeroEdit.vue`), public `views/PostContent.vue`, `stores/posts.ts`, `lib/posts.ts`; API `GET /api/public/posts`, `PageService.GetPublishedPostsAsync`; ARCHITECTURE.md → Posts |
+| Posts (pages of kind post: fixed layout with hero image, text blocks, tags as categories; post lists from the public state, built-in `posts` block) | `/admin/posts` (same list view), editor post mode (`editor/PostHeroEdit.vue`), public `views/PostContent.vue`, `stores/posts.ts`, `lib/posts.ts`; API `GET /api/public/posts`, `PublicPageService.GetPublishedPostsAsync`; ARCHITECTURE.md → Posts |
 | Newsletter (optional, `newsletter` in the instance config: signup block, email series, email per new post, subscribers) | `/admin/newsletter` → `frontend/src/views/admin/Newsletter.vue`; emails `frontend/src/newsletter/`, `components/NewsletterEmail.vue`; API `api-backend/Services/Newsletter/`; ARCHITECTURE.md → Newsletter |
 | Admin navigation (left sidebar; full-screen burger menu on phones) + admin bar above the public site for staff | `frontend/src/components/AppNav.vue`, `components/AdminBar.vue` |
 | Instance config (`cms.config.json`: public auth, site language(s), hidden blocks, theme colour palette (block text/background colours; applied by `cms()` at build time), seeded pages incl. locked/template pages) | `api-backend/Services/Cms/`, `/api/public/instance`, schema `frontend/cms.config.schema.json` |
 | Localization (`site.lang`: one or several languages; UI strings in en/de/fr/it via vue-i18n, instance `src/locales/` overrides; admin language from the `cms_lang` cookie, `LanguageDropdown`; public pages per language at `/de/about`, rendered per language, `hreflang`, switch in the footer; translated page content (title, meta, `translatable` block attributes on one shared tree, edited per language in the editor)). optional DeepL pre-fill of missing translations (`DEEPL_API_KEY`) | `frontend/src/i18n/`, `frontend/src/locales/`, `components/LanguageDropdown.vue`, `frontend/src/public/locale.ts` |
-| Config pages (default: Home, Privacy Policy, Legal; seeded on a fresh install, locked/template ones on every start) | `api-backend/Services/Pages/{PageSeeder,DefaultPages}.cs` |
+| Config pages (default: Home, Privacy Policy, Legal; seeded on a fresh install, locked/template ones on every start) | `api-backend/Services/Pages/PageSeeder.cs`, `Services/Cms/DefaultPages.cs` |
 | Template pages (instance `src/templates/<name>.vue` renders the page; slug fixed, undeletable) | `frontend/src/public/templates.ts`, `views/PageView.vue` |
 | Block editor (3-panel: Blocks/Outline tabs, canvas, settings; desktop: mobile view toggle = canvas at 390px) | `/admin/pages/:id` → `lib/web-editor/editor/Editor.vue` |
 | Draft preview (the saved working copy) | `/admin/pages/:id/preview` |
@@ -46,12 +46,13 @@ It grew out of two projects:
 | Site config API | `SiteConfigController.cs` (staff GET/PUT), `PublicSiteConfigController.cs` (anonymous GET) |
 | Full backups (super admins; Profile → Backups tab, summary card on the dashboard): DB + media archives, daily/weekly/biweekly/monthly schedule + retention, everything deleted after 2 years, back up now, download, upload, restore (pre-restore backup first, signs everyone out) | `api-backend/Services/Backup/`, `/api/backups`, `components/backups/BackupsPanel.vue` + `BackupsSummary.vue`; design ARCHITECTURE.md → Backups |
 | Page JSON export/import (Export in a page row's "…" menu + editor Export section; Duplicate in the same menu = import of a copy; "Import" in the "+ New Page" row creates a new draft, slug deduplicated, media by id: unknown ids reported) | `frontend/src/lib/pageExport.ts`, `views/admin/Pages.vue`; API `POST /api/pages/import` |
-| Page tags (editor Page tab, pages-list modal; autocomplete + 3 most popular) + page search / tag filter / status filter (pages list only) / updatedAt sort | nb-ui `TagInput`, `components/PageFilters.vue`; API `PUT /api/pages/{id}/tags`, `GET /api/tags` |
+| Page tags (editor Page tab, pages-list modal; autocomplete + 3 most popular) + page search / tag filter / status filter (pages list only) / updatedAt sort | nb-ui `TagInput`, `components/PageFilters.vue`; API `PUT /api/pages/{id}` (`tags`), `GET /api/tags` |
 | Menus (nested links/folders; fixed **main** menu = public navigation, extra menus e.g. for a footer) | `/admin/menus` → `views/admin/Menus.vue`; public `components/SiteHeader.vue`; API `MenusController.cs`, `PublicMenusController.cs` |
 | Media API + storage | `MediaController.cs` (staff), `PublicMediaController.cs` (anonymous file reads) → SeaweedFS (S3) |
 
 Block types today: **card** (container, accepts link), **heading**, **paragraph**, **image** (from the media library),
-**list** (accepts list-item), **list-item**, **link**, **posts** (cards of the published posts, by tags).
+**list** (accepts list-item), **list-item**, **link**, **posts** (cards of the published posts, by tags),
+**newsletter** (signup form, only with the newsletter on).
 
 ## Roadmap / open items
 - **Media follow-ups** — usage tracking ("used on N pages", block delete when in use), focal point / cropping,

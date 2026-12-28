@@ -4,6 +4,7 @@ import { ref, computed } from 'vue'
 import { Icon } from '@trainpaths/nb-ui'
 import type { BlockInstance } from '../core/types'
 import { getBlockType } from '../core/blockRegistry'
+import { hasDescendant } from '../core/nesting'
 import { blockOutdated } from '../core/translatable'
 import { DEFAULT_LANGUAGE } from '../../../i18n/languages'
 import { blockColorStyle } from '../core/colors'
@@ -13,7 +14,12 @@ import { useToolbarPosition } from '../composables/useToolbarPosition'
 import { useBlockDrag } from '../composables/useBlockDrag'
 import { useIsMobile } from '../composables/useIsMobile'
 
-const props = defineProps<{ block: BlockInstance }>()
+const props = defineProps<{
+	block: BlockInstance
+	/** Position in its list (`BlockList`): no moving up from the first, down from the last */
+	first: boolean
+	last: boolean
+}>()
 const blockLabels = useBlockLabels()
 const store = useEditorStore()
 const { select, isSelected } = useSelection()
@@ -44,17 +50,6 @@ function onMouseLeave(e: MouseEvent) {
 	}
 }
 
-const context = computed(() => store.getBlockContext(props.block.id))
-const isFirst = computed(() => context.value?.index === 0)
-const isLast = computed(() => !!(context.value && context.value.index === context.value.siblings.length - 1))
-
-function hasDescendant(block: BlockInstance, targetId: string): boolean {
-	for (const child of block.innerBlocks) {
-		if (child.id === targetId || hasDescendant(child, targetId)) return true
-	}
-	return false
-}
-
 const hasSelectedDescendant = computed(() => {
 	if (!store.selectedBlockId) return false
 	return hasDescendant(props.block, store.selectedBlockId)
@@ -71,9 +66,7 @@ const toolbarClass = computed(() => {
 
 // ring = box-shadow: chrome without layout; the wrapper adds no spacing, blocks pad themselves
 // translating, and the default text changed since a translation of this block was made
-const outdated = computed(
-	() => store.editLang !== DEFAULT_LANGUAGE.code && blockOutdated(props.block, store.editLang),
-)
+const outdated = computed(() => store.editLang !== DEFAULT_LANGUAGE.code && blockOutdated(props.block, store.editLang))
 
 const borderClass = computed(() => {
 	if (selected.value) return 'ring-2 ring-cms-primary shadow-md'
@@ -157,7 +150,7 @@ function onDragStart(e: DragEvent) {
 					<button
 						class="floating-toolbar-btn"
 						:title="$t('admin.moveUp')"
-						:disabled="isFirst"
+						:disabled="first"
 						@click.stop="store.moveBlock(block.id, 'up')"
 					>
 						&#8593;
@@ -165,7 +158,7 @@ function onDragStart(e: DragEvent) {
 					<button
 						class="floating-toolbar-btn"
 						:title="$t('admin.moveDown')"
-						:disabled="isLast"
+						:disabled="last"
 						@click.stop="store.moveBlock(block.id, 'down')"
 					>
 						&#8595;
@@ -182,7 +175,10 @@ function onDragStart(e: DragEvent) {
 						:title="$t('admin.remove')"
 						@click.stop="store.removeBlock(block.id)"
 					>
-						<Icon name="trash" :size="18" />
+						<Icon
+							name="trash"
+							:size="18"
+						/>
 					</button>
 					<span
 						:id="`inline-toolbar-${block.id}`"

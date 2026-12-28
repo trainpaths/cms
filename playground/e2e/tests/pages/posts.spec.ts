@@ -1,4 +1,14 @@
-import { test, expect, createPage, createPost, insertBlock, publish, texts, uploadImage, type Page } from '../../fixtures/staff.fixture'
+import {
+	test,
+	expect,
+	createPage,
+	createPost,
+	insertBlock,
+	publish,
+	texts,
+	uploadImage,
+	type Page,
+} from '../../fixtures/staff.fixture'
 
 const unique = () => crypto.randomUUID().slice(0, 8)
 

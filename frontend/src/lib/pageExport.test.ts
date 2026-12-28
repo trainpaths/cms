@@ -9,7 +9,13 @@ const page: PageExportContent = {
 	translations: { de: { title: 'Über uns', metaTitle: '', metaDescription: '' } },
 	tags: ['team'],
 	blocks: [
-		{ id: 'p1', name: 'paragraph', attributes: { text: 'Hi' }, translations: { de: { text: 'Hallo' } }, innerBlocks: [] },
+		{
+			id: 'p1',
+			name: 'paragraph',
+			attributes: { text: 'Hi' },
+			translations: { de: { text: 'Hallo' } },
+			innerBlocks: [],
+		},
 	],
 }
 
@@ -60,14 +66,23 @@ describe('page export', () => {
 
 	it('carries the kind and hero of a post, nothing of them for a page', () => {
 		const post = { kind: 'post' as const, heroMediaId: 'm1' }
-		expect(parsePageExport(JSON.stringify(toPageExport({ ...page, ...post })))).toMatchObject({ ...post, blocks: page.blocks })
+		expect(parsePageExport(JSON.stringify(toPageExport({ ...page, ...post })))).toMatchObject({
+			...post,
+			blocks: page.blocks,
+		})
 		const file = toPageExport({ ...page, kind: 'page', heroMediaId: null })
 		for (const key of ['kind', 'heroMediaId']) expect(file.page).not.toHaveProperty(key)
 	})
 
 	it('turns the text of a post exported before the Text block into its first block', () => {
-		const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
-		const old = (patch: object) => parsePageExport(JSON.stringify({ format: 'cms-page', version: 2, page: { ...page, kind: 'post', ...patch } }))
+		const doc = (text: string) => ({
+			type: 'doc',
+			content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+		})
+		const old = (patch: object) =>
+			parsePageExport(
+				JSON.stringify({ format: 'cms-page', version: 2, page: { ...page, kind: 'post', ...patch } }),
+			)
 		const meta = { title: '', metaTitle: '', metaDescription: '' }
 
 		const [text, ...rest] = old({
@@ -89,7 +104,9 @@ describe('page export', () => {
 
 		expect(old({ richText: null }).blocks).toEqual(page.blocks)
 		// translated only: the default stays empty
-		expect(old({ translations: { de: { ...meta, richText: doc('Hallo') } } }).blocks[0]!.attributes).toEqual({ text: '' })
+		expect(old({ translations: { de: { ...meta, richText: doc('Hallo') } } }).blocks[0]!.attributes).toEqual({
+			text: '',
+		})
 	})
 
 	it('names the file after the slug', () => {

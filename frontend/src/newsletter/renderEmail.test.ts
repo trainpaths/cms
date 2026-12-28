@@ -11,7 +11,14 @@ const config: SiteConfig = {
 			{ id: 'e', key: 'email', label: 'Email', type: 'email', value: 'hi@acme.test', address: null },
 		],
 		socials: [
-			{ id: 'l', key: 'linkedin', label: 'LinkedIn', type: 'link', value: 'https://linkedin.com/acme', address: null },
+			{
+				id: 'l',
+				key: 'linkedin',
+				label: 'LinkedIn',
+				type: 'link',
+				value: 'https://linkedin.com/acme',
+				address: null,
+			},
 			{ id: 'i', key: 'instagram', label: 'Instagram', type: 'link', value: '', address: null },
 		],
 	},
@@ -40,7 +47,11 @@ const state = (overrides: Partial<EmailState> = {}): EmailState => ({
 				content: [
 					{ type: 'text', text: 'See ' },
 					{ type: 'text', text: 'our ', marks: [{ type: 'link', attrs: { href: '/about' } }] },
-					{ type: 'text', text: 'page', marks: [{ type: 'link', attrs: { href: '/about' } }, { type: 'bold' }] },
+					{
+						type: 'text',
+						text: 'page',
+						marks: [{ type: 'link', attrs: { href: '/about' } }, { type: 'bold' }],
+					},
 					{ type: 'hardBreak' },
 					{ type: 'text', text: 'here', marks: [{ type: 'link', attrs: { href: '#top' } }] },
 				],
@@ -93,7 +104,14 @@ describe('renderEmail', () => {
 				lang: 'de',
 				subject: null,
 				body: null,
-				post: { title: 'Neues', slug: 'neues', description: 'Kurz gesagt', tags: [], publishedAt: null, hero: null },
+				post: {
+					title: 'Neues',
+					slug: 'neues',
+					description: 'Kurz gesagt',
+					tags: [],
+					publishedAt: null,
+					hero: null,
+				},
 				actionUrl: 'https://site.test/de/neues',
 			}),
 		)
@@ -106,7 +124,13 @@ describe('renderEmail', () => {
 
 	it('confirms a signup without an unsubscribe link', async () => {
 		const { subject, html, text } = await renderEmail(
-			state({ kind: 'confirm', subject: null, body: null, unsubscribeUrl: null, actionUrl: 'https://site.test/newsletter-confirm?token=x' }),
+			state({
+				kind: 'confirm',
+				subject: null,
+				body: null,
+				unsubscribeUrl: null,
+				actionUrl: 'https://site.test/newsletter-confirm?token=x',
+			}),
 		)
 		expect(subject).toBe('Please confirm your subscription')
 		expect(html).toContain('https://site.test/newsletter-confirm?token=x')

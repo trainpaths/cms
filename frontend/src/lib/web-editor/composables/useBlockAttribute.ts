@@ -72,7 +72,9 @@ export function useBlockRichText(block: () => BlockInstance, key: string, align:
 	const plain = new Map<string, string>()
 	return {
 		value: computed(() => toRichText(raw.value, align())),
-		original: computed(() => (translating(store, block(), key) ? toRichText(block().attributes[key], align()) : null)),
+		original: computed(() =>
+			translating(store, block(), key) ? toRichText(block().attributes[key], align()) : null,
+		),
 		write(doc: RichTextNode | null, step?: string): void {
 			const b = block()
 			if (typeof raw.value === 'string' && raw.value) plain.set(store.editLang, raw.value)

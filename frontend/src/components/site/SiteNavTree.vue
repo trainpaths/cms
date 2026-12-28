@@ -15,7 +15,11 @@ defineProps<{ items: PublicMenuItem[] }>()
 			<SiteNavLink
 				:item="item"
 				class="block rounded px-12 py-6 text-sm no-underline"
-				:class="item.slug || item.url ? 'text-gray-700 hover:bg-gray-100 hover:text-gray-900' : 'font-medium text-gray-900'"
+				:class="
+					item.slug || item.url
+						? 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+						: 'font-medium text-gray-900'
+				"
 			/>
 			<SiteNavTree
 				v-if="item.children.length"

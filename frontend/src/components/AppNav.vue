@@ -84,10 +84,10 @@ onBeforeUnmount(() => (document.body.style.overflow = ''))
 			aria-controls="app-nav-menu"
 			:aria-label="open ? $t('site.closeMenu') : $t('site.openMenu')"
 			@click="open = !open"
-			>
+		>
 			<Icon
-			:name="open ? 'x' : 'menu'"
-			:size="20"
+				:name="open ? 'x' : 'menu'"
+				:size="20"
 			/>
 		</button>
 	</header>

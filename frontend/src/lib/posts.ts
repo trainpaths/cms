@@ -27,5 +27,7 @@ export function filterPosts(
 
 /** Published date as the site shows it, in UTC: server render and hydration agree whatever the visitor's zone. */
 export function postDate(value: string | null | undefined, tag: string): string {
-	return value ? new Date(value).toLocaleDateString(tag, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : ''
+	return value
+		? new Date(value).toLocaleDateString(tag, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
+		: ''
 }

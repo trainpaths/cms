@@ -15,7 +15,10 @@ const props = withDefaults(defineProps<{ block: BlockInstance; linked?: boolean 
 
 const store = usePublicPostsStore()
 const posts = computed(() =>
-	filterPosts(store.posts, { tags: parseTags(props.block.attributes.tags), limit: Number(props.block.attributes.limit) || 0 }),
+	filterPosts(store.posts, {
+		tags: parseTags(props.block.attributes.tags),
+		limit: Number(props.block.attributes.limit) || 0,
+	}),
 )
 const languageSwitch = useLanguageSwitch()
 // two columns from @md on, three from @3xl (768px)

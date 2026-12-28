@@ -55,8 +55,8 @@ public record PageDetail(
 
 /// <summary>Slug is generated from the title when omitted. <see cref="Kind"/>: page (default) or post, fixed afterwards.</summary>
 public record CreatePageRequest(
-	[Required, MaxLength(200)] string Title,
-	[MaxLength(100)] string? Slug,
+	[Required, MaxLength(PageTexts.MaxTitleLength)] string Title,
+	[MaxLength(PageSlugs.MaxLength)] string? Slug,
 	List<Block>? Blocks,
 	PageKind? Kind = null);
 
@@ -65,11 +65,11 @@ public record CreatePageRequest(
 /// deduplicated instead of rejected.
 /// </summary>
 public record ImportPageRequest(
-	[Required, MaxLength(200)] string Title,
-	[MaxLength(100)] string? Slug,
+	[Required, MaxLength(PageTexts.MaxTitleLength)] string Title,
+	[MaxLength(PageSlugs.MaxLength)] string? Slug,
 	[Required] List<Block> Blocks,
-	[MaxLength(PageService.MaxMetaTitleLength)] string? MetaTitle,
-	[MaxLength(PageService.MaxMetaDescriptionLength)] string? MetaDescription,
+	[MaxLength(PageTexts.MaxMetaTitleLength)] string? MetaTitle,
+	[MaxLength(PageTexts.MaxMetaDescriptionLength)] string? MetaDescription,
 	[MaxLength(TagLimits.MaxPerPage)] List<string>? Tags,
 	Dictionary<string, PageTextTranslation>? Translations = null,
 	PageKind? Kind = null,
@@ -89,11 +89,11 @@ public record ImportPageResult(PageDetail Page, List<Guid> MissingMediaIds);
 /// <see cref="Fields"/> replaces the page field values (instance config <c>pageFields</c>; working copy).
 /// </summary>
 public record UpdatePageRequest(
-	[MaxLength(PageService.MaxTitleLength)] string? Title,
-	[MaxLength(PageService.MaxSlugLength)] string? Slug,
+	[MaxLength(PageTexts.MaxTitleLength)] string? Title,
+	[MaxLength(PageSlugs.MaxLength)] string? Slug,
 	List<Block>? Blocks,
-	[MaxLength(PageService.MaxMetaTitleLength)] string? MetaTitle = null,
-	[MaxLength(PageService.MaxMetaDescriptionLength)] string? MetaDescription = null,
+	[MaxLength(PageTexts.MaxMetaTitleLength)] string? MetaTitle = null,
+	[MaxLength(PageTexts.MaxMetaDescriptionLength)] string? MetaDescription = null,
 	PageStatus? Status = null,
 	[MaxLength(TagLimits.MaxPerPage)] List<string>? Tags = null,
 	Dictionary<string, PageTextTranslation>? Translations = null,

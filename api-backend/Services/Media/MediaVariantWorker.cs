@@ -29,7 +29,7 @@ public sealed class MediaVariantWorker(
 				if (await RunAsync(stoppingToken))
 					continue;
 			}
-			catch (Exception e) when (e is not OperationCanceledException)
+			catch (Exception e) when (e is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
 			{
 				logger.LogError(e, "Resizing media failed.");
 			}
@@ -52,7 +52,7 @@ public sealed class MediaVariantWorker(
 				if (await scope.ServiceProvider.GetRequiredService<MediaVariantService>().CreateAsync(id, null, ct))
 					done++;
 			}
-			catch (Exception e) when (e is not OperationCanceledException)
+			catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
 			{
 				failed++;
 				logger.LogWarning(e, "Resizing media {Id} failed.", id);

@@ -40,7 +40,12 @@ const problem = (status: number, detail: string) =>
 export const NOT_IN_DEMO = 'Not available in the demo'
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-type DemoGroup = { key: string; label: string; allowCustom: boolean; presets: { key: string; label: string; type: string }[] }
+type DemoGroup = {
+	key: string
+	label: string
+	allowCustom: boolean
+	presets: { key: string; label: string; type: string }[]
+}
 
 const INSTANCE: InstanceConfig = {
 	publicAuth: false,
@@ -50,7 +55,12 @@ const INSTANCE: InstanceConfig = {
 	siteConfig: {
 		fields: [
 			{ key: 'firmName', label: 'Firm name', type: 'text', required: false },
-			...cmsConfig.siteConfig.fields.map((f) => ({ key: f.key, label: f.label, type: 'text' as const, required: false })),
+			...cmsConfig.siteConfig.fields.map((f) => ({
+				key: f.key,
+				label: f.label,
+				type: 'text' as const,
+				required: false,
+			})),
 		],
 		groups: [
 			{
@@ -78,14 +88,14 @@ const INSTANCE: InstanceConfig = {
 				allowCustom: false,
 			},
 			// instance groups (none in the playground: socials is core now); same key replaces a core one in the API
-			...(cmsConfig.siteConfig as { groups?: DemoGroup[] }).groups?.map((g) => ({
+			...((cmsConfig.siteConfig as { groups?: DemoGroup[] }).groups?.map((g) => ({
 				key: g.key,
 				label: g.label,
 				presets: g.presets.map((p) => ({ key: p.key, label: p.label, type: p.type as 'link' })),
 				defaults: [],
 				required: [],
 				allowCustom: g.allowCustom,
-			})) ?? [],
+			})) ?? []),
 		],
 	},
 	machineTranslation: false,
@@ -97,8 +107,7 @@ const content = (
 	p: Pick<PageDetail, 'title' | 'blocks' | 'metaTitle' | 'metaDescription' | 'translations'> & {
 		fields?: Record<string, string>
 	},
-) =>
-	JSON.stringify([p.title, p.blocks, p.metaTitle, p.metaDescription, p.translations, p.fields ?? {}])
+) => JSON.stringify([p.title, p.blocks, p.metaTitle, p.metaDescription, p.translations, p.fields ?? {}])
 
 function countBlocks(blocks: Block[]): number {
 	return blocks.reduce((n, b) => n + 1 + countBlocks(b.innerBlocks), 0)
@@ -251,7 +260,11 @@ export function createMockFetch(store: DemoStore, options: MockOptions): typeof 
 		],
 		['GET', /^\/api\/public\/site-config$/, () => json(SITE_CONFIG)],
 		// media URLs from this build (stored ones may point at an older deploy's assets)
-		['GET', /^\/api\/pages\/([^/]+)$/, (_r, m) => pageOr404(m[1]) ?? json({ ...store.data.page, media: MEDIA.map(toRef) })],
+		[
+			'GET',
+			/^\/api\/pages\/([^/]+)$/,
+			(_r, m) => pageOr404(m[1]) ?? json({ ...store.data.page, media: MEDIA.map(toRef) }),
+		],
 		['PUT', /^\/api\/pages\/([^/]+)$/, (r, m) => updatePage(r, m[1])],
 		['GET', /^\/api\/media$/, () => json(MEDIA)],
 		[

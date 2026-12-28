@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { translateRequests, useMachineTranslation } from './useMachineTranslation'
+import { MAX_TEXT_LENGTH, translateRequests, useMachineTranslation } from './useMachineTranslation'
 import { useEditorStore } from '../../../stores/editor'
 import { useInstanceStore } from '../../../stores/instance'
 import { registerAllBlocks } from '../core/blockTypes'
 import { postApiTranslate } from '../../../api/sdk.gen'
 import type { RichTextNode } from '../core/types'
 
-vi.mock('../../../api/sdk.gen', () => ({ getApiPagesById: vi.fn(), putApiPagesById: vi.fn(), postApiTranslate: vi.fn() }))
+vi.mock('../../../api/sdk.gen', () => ({
+	getApiPagesById: vi.fn(),
+	putApiPagesById: vi.fn(),
+	postApiTranslate: vi.fn(),
+}))
 vi.mock('vue-i18n', async (original) => ({
 	...(await original<typeof import('vue-i18n')>()),
 	useI18n: () => ({ t: (key: string) => key }),
@@ -67,7 +71,10 @@ describe('useMachineTranslation', () => {
 		const running = useMachineTranslation().translateMissing()
 		answer(['Über', 'Eins', 'Zwei'])
 		await running
-		expect(vi.mocked(postApiTranslate).mock.calls[0]![0]!.body).toEqual({ target: 'de', texts: ['About', 'One', 'Two'] })
+		expect(vi.mocked(postApiTranslate).mock.calls[0]![0]!.body).toEqual({
+			target: 'de',
+			texts: ['About', 'One', 'Two'],
+		})
 		expect(store.pageTranslations.de!.title).toBe('Über')
 		expect(store.findBlockById('a')!.translations!.de).toEqual({ text: 'Eins' })
 	})
@@ -121,13 +128,48 @@ describe('useMachineTranslation', () => {
 		for (const id of ['a', 'b', 'c']) expect(store.findBlockById(id)!.translations).toBeUndefined()
 	})
 
+	it('skips a text with a too long paragraph, says so, translates the rest', async () => {
+		const store = load()
+		store.updateBlockAttributes('a', { text: doc('Short', 'x'.repeat(MAX_TEXT_LENGTH)) }) // + `<>` of the mock
+		store.updateBlockAttributes('b', { text: doc('Two') })
+		vi.mocked(postApiTranslate).mockImplementation((async ({ body }: { body: { texts: string[] } }) => ({
+			data: { texts: body.texts.map((text) => text.toUpperCase()) },
+		})) as never)
+		await useMachineTranslation().translateMissing()
+		expect(vi.mocked(postApiTranslate).mock.calls.map(([options]) => options!.body!.texts)).toEqual([
+			['About'],
+			['<Two>'],
+		])
+		expect(store.findBlockById('a')!.translations).toBeUndefined()
+		expect(store.findBlockById('b')!.translations!.de!.text).toEqual(doc('<TWO>'))
+		expect(store.errorMessage).toBe('editor.deepl.tooLong')
+	})
+
+	it('a failed request keeps what the ones before it returned, whole texts only', async () => {
+		const store = load()
+		const words = Array.from({ length: 499 }, (_, i) => `w${i}`)
+		store.updateBlockAttributes('a', { text: doc(...words) })
+		store.updateBlockAttributes('b', { text: doc('Two', 'Three') }) // half of it in the second request
+		vi.mocked(postApiTranslate).mockImplementation((async ({ body }: { body: { texts: string[] } }) => {
+			if (body.texts.includes('<Three>')) throw new Error('quota')
+			return { data: { texts: body.texts } }
+		}) as never)
+		await useMachineTranslation().translateMissing()
+		expect(store.pageTranslations.de!.title).toBe('About')
+		expect(store.findBlockById('a')!.translations!.de!.text).toEqual(doc(...words.map((word) => `<${word}>`)))
+		expect(store.findBlockById('b')!.translations).toBeUndefined()
+		expect(store.errorMessage).toBeTruthy()
+		expect(toast).toHaveBeenCalledOnce()
+	})
+
 	it('splits what the API would refuse: 500 texts, 512 KB', () => {
 		const many = Array.from({ length: 1001 }, (_, i) => `t${i}`)
 		expect(translateRequests(many).map((r) => r.length)).toEqual([500, 500, 1])
 		const long = Array.from({ length: 100 }, () => 'ü'.repeat(9000))
 		const requests = translateRequests(long)
 		expect(requests.length).toBeGreaterThan(1)
-		for (const request of requests) expect(new TextEncoder().encode(JSON.stringify(request)).length).toBeLessThan(500_000)
+		for (const request of requests)
+			expect(new TextEncoder().encode(JSON.stringify(request)).length).toBeLessThan(500_000)
 		expect(requests.flat()).toEqual(long)
 		expect(translateRequests([])).toEqual([])
 	})

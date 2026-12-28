@@ -39,7 +39,7 @@ public static class PageSeeder
 			Status = PageStatus.Published,
 			// copies: the config's block lists are shared (singleton)
 			Blocks = JsonSerializer.Deserialize<List<Block>>(JsonSerializer.Serialize(p.Blocks))!,
-			BlockCount = PageService.CountBlocks(p.Blocks),
+			BlockCount = PageBlocks.Count(p.Blocks),
 			PublishedTitle = p.Title,
 			PublishedBlocks = JsonSerializer.Deserialize<List<Block>>(JsonSerializer.Serialize(p.Blocks))!,
 			PublishedAt = now,

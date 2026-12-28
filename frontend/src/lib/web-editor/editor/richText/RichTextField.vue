@@ -86,11 +86,7 @@ watch(
 		const source = richTextSource(doc)
 		if (!editor || source === current) return
 		current = source
-		editor
-			.chain()
-			.setMeta('addToHistory', false)
-			.setContent(contentOf(doc), { emitUpdate: false })
-			.run()
+		editor.chain().setMeta('addToHistory', false).setContent(contentOf(doc), { emitUpdate: false }).run()
 	},
 )
 </script>

@@ -325,6 +325,7 @@
 			"altPlaceholder": "Décrivez l’image…"
 		},
 		"newsletter": {
+			"incomplete": "L’e-mail a besoin d’un objet et d’un texte pour être enregistré.",
 			"loadFailed": "Impossible de charger la newsletter",
 			"saveFailed": "Échec de l’enregistrement",
 			"noSmtp": "SMTP n’est pas configuré (SMTP_HOST dans .env) : rien n’est envoyé. Les e-mails en attente partiront dès qu’il le sera.",
@@ -388,6 +389,7 @@
 			"mobileViewLabel": "Vue mobile"
 		},
 		"page": {
+			"titleRequired": "La page a besoin d’un titre pour être enregistrée.",
 			"section": "Page",
 			"title": "Titre",
 			"slugLocked": "Défini par la configuration du site.",
@@ -521,7 +523,8 @@
 			"retranslateMessage": "Chaque texte traduit dans cette langue est remplacé par une nouvelle traduction DeepL.",
 			"done": "{n} champ traduit par DeepL, à vérifier | {n} champs traduits par DeepL, à vérifier",
 			"nothing": "Rien à traduire",
-			"failed": "La traduction a échoué"
+			"failed": "La traduction a échoué",
+			"tooLong": "{n} texte n’a pas été traduit : un paragraphe dépasse {max} caractères, divisez-le | {n} textes n’ont pas été traduits : un paragraphe dépasse {max} caractères, divisez-le"
 		},
 		"post": {
 			"addHero": "Ajouter une image principale",

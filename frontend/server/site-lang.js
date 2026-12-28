@@ -43,10 +43,16 @@ export function siteLanguages(json, source = 'cms.config.json') {
 	if (typeof lang === 'string') {
 		tags = [lang]
 	} else if (typeof lang === 'object' && lang !== null && !Array.isArray(lang)) {
-		const { default: def = DEFAULT_LANG, localization = [], ...rest } = /** @type {Record<string, unknown>} */ (lang)
+		const {
+			default: def = DEFAULT_LANG,
+			localization = [],
+			...rest
+		} = /** @type {Record<string, unknown>} */ (lang)
 		const unknown = Object.keys(rest)
-		if (unknown.length) throw new Error(`${source}: site.lang has unknown key '${unknown[0]}' (default, localization).`)
-		if (!Array.isArray(localization)) throw new Error(`${source}: site.lang.localization must be a list of language tags.`)
+		if (unknown.length)
+			throw new Error(`${source}: site.lang has unknown key '${unknown[0]}' (default, localization).`)
+		if (!Array.isArray(localization))
+			throw new Error(`${source}: site.lang.localization must be a list of language tags.`)
 		tags = [def, ...localization]
 	} else {
 		throw new Error(`${source}: site.lang must be a language tag or { "default", "localization" }.`)
@@ -56,7 +62,9 @@ export function siteLanguages(json, source = 'cms.config.json') {
 		if (typeof tag !== 'string' || !LANG_TAG.test(tag))
 			throw new Error(`${source}: site.lang '${tag}' is not a language tag (e.g. en, de, en-GB).`)
 		if (codes.has(codeOf(tag)))
-			throw new Error(`${source}: site.lang '${tag}' has the same language code '${codeOf(tag)}' as another language.`)
+			throw new Error(
+				`${source}: site.lang '${tag}' has the same language code '${codeOf(tag)}' as another language.`,
+			)
 		codes.add(codeOf(tag))
 	}
 	return /** @type {string[]} */ (tags)

@@ -101,8 +101,10 @@ const router = createRouter({
 			component: () => import('../views/admin/Newsletter.vue'),
 			meta: staffOnly,
 			beforeEnter: (to) =>
-				useInstanceStore().config.newsletter ||
-				({ name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') } }),
+				useInstanceStore().config.newsletter || {
+					name: 'not-found',
+					params: { pathMatch: to.path.slice(1).split('/') },
+				},
 		},
 		{
 			path: '/admin/configuration',
@@ -112,7 +114,7 @@ const router = createRouter({
 		},
 		{
 			// Published CMS pages. Static routes above always win (vue-router ranks them higher);
-			// the API also rejects slugs that collide with them (PageService.ReservedSlugs).
+			// the API also rejects slugs that collide with them (PageSlugs.Reserved).
 			path: '/:slug',
 			name: 'public-page',
 			component: () => import('../views/NotFound.vue'),
@@ -146,7 +148,8 @@ router.beforeEach(async (to) => {
 		return { name: 'change-password' }
 	}
 
-	if (to.meta.guest && authStore.authType === 'staff' && authStore.isAuthenticated) {
+	// a valid token, not just one: expired with the refresh unanswered, the dashboard would send them back here, forever
+	if (to.meta.guest && authStore.authType === 'staff' && authStore.hasValidAccessToken()) {
 		return { name: 'dashboard' }
 	}
 

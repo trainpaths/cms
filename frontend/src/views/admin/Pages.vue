@@ -3,7 +3,7 @@ import { computed, ref, onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '../../i18n'
-import { Alert, Badge, Button, EmptyState, Icon, Input, Loading, useConfirm, useToast } from '@trainpaths/nb-ui'
+import { Badge, Button, EmptyState, Icon, Input, Loading, useConfirm, useToast } from '@trainpaths/nb-ui'
 import {
 	deleteApiPagesById,
 	getApiPagesById,
@@ -11,6 +11,7 @@ import {
 	postApiPagesByIdDuplicate,
 	postApiPagesImport,
 } from '../../api/sdk.gen'
+import ErrorBanner from '../../components/ErrorBanner.vue'
 import { errorMessage as describe, type PageKind, type PageSummary } from '../../lib/web-editor'
 import { usePagesStore } from '../../stores/pages'
 import { useTagsStore } from '../../stores/tags'
@@ -144,8 +145,18 @@ onBeforeUnmount(hoverEnd)
 function rowActions(page: PageSummary): ActionItem[] {
 	return [
 		{ label: t('common.edit'), icon: 'edit', testId: 'page-edit', onSelect: () => (editing.value = page) },
-		{ label: t('admin.pages.duplicate'), icon: 'duplicate', testId: 'page-duplicate', onSelect: () => handleDuplicatePage(page) },
-		{ label: t('admin.pages.export'), icon: 'download', testId: 'page-export', onSelect: () => handleExportPage(page) },
+		{
+			label: t('admin.pages.duplicate'),
+			icon: 'duplicate',
+			testId: 'page-duplicate',
+			onSelect: () => handleDuplicatePage(page),
+		},
+		{
+			label: t('admin.pages.export'),
+			icon: 'download',
+			testId: 'page-export',
+			onSelect: () => handleExportPage(page),
+		},
 		{
 			label: t('common.delete'),
 			icon: 'trash',
@@ -178,19 +189,11 @@ async function handleDeletePage(page: PageSummary) {
 </script>
 
 <template>
-	<div
-		v-if="errorMessage"
-		class="fixed left-1/2 top-16 z-50 -translate-x-1/2 transform"
-	>
-		<Alert
-			type="error"
-			dismissible
-			class="shadow-lg"
-			@dismiss="errorMessage = null"
-		>
-			{{ errorMessage }}
-		</Alert>
-	</div>
+	<ErrorBanner
+		:message="errorMessage"
+		floating
+		@dismiss="errorMessage = null"
+	/>
 
 	<div class="mx-auto max-w-3xl px-16 py-24 font-sans">
 		<h1 class="m-0 text-2xl text-gray-900">{{ $t(kind === 'post' ? 'admin.nav.posts' : 'admin.nav.pages') }}</h1>

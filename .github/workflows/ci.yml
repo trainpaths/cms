@@ -101,6 +101,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Formatting
+        run: pnpm format:check
+
       - name: Typecheck
         run: pnpm typecheck
 

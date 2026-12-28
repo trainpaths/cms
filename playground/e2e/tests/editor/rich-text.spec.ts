@@ -1,4 +1,13 @@
-import { test, expect, createPage, editLanguage, insertBlock, publish, texts, type Page } from '../../fixtures/staff.fixture'
+import {
+	test,
+	expect,
+	createPage,
+	editLanguage,
+	insertBlock,
+	publish,
+	texts,
+	type Page,
+} from '../../fixtures/staff.fixture'
 
 const main = (page: Page) => page.locator('main')
 const text = (page: Page) => texts(page).first()
@@ -20,10 +29,7 @@ async function selectBack(page: Page, length: number) {
 	for (let i = 0; i < length; i++) await page.keyboard.press('Shift+ArrowLeft')
 }
 
-test('a text with every format, published, looks the same on the public site', async ({
-	staffPage: page,
-	browser,
-}) => {
+test('a text with every format, published, looks the same on the public site', async ({ staffPage: page, browser }) => {
 	await createTextPage(page)
 	await text(page).click()
 	await page.keyboard.type('Main point')
@@ -100,7 +106,8 @@ test('keys in the text are its own, for the page all its typing is one undo step
 	await text(page).click()
 	await expect(page.getByTestId('rich-text-toolbar')).toBeVisible()
 	await page.keyboard.type('one two')
-	for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace', 'Delete']) await page.keyboard.press(key)
+	for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace', 'Delete'])
+		await page.keyboard.press(key)
 	await expect(page.locator('main [data-block-id]')).toHaveCount(2)
 	await expect(page.getByTestId('rich-text-toolbar')).toBeVisible()
 	await expect(text(page)).toHaveText('one tw')
@@ -155,7 +162,9 @@ test('the text is translated per language, by DeepL with its formats', async ({ 
 		const { texts, format } = route.request().postDataJSON() as { texts: string[]; format?: string }
 		formats.push(format)
 		await route.fulfill({
-			json: { texts: texts.map((t) => t.replace(/<[^>]*>|[^<]+/g, (m) => (m.startsWith('<') ? m : m.toUpperCase()))) },
+			json: {
+				texts: texts.map((t) => t.replace(/<[^>]*>|[^<]+/g, (m) => (m.startsWith('<') ? m : m.toUpperCase()))),
+			},
 		})
 	})
 	await createTextPage(page) // full page load: reads the stubbed config

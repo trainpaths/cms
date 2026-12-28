@@ -9,11 +9,16 @@ using System.Text.Json.Nodes;
 using api_backend.Models.Auth;
 using api_backend.Models.Backup;
 using api_backend.Models.Dto;
+using api_backend.Models.Pages;
 using api_backend.Services.Auth.JWT;
 using api_backend.Services.Backup;
+using api_backend.Services.Cms;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace api_backend.Tests.Integration;
 
@@ -108,6 +113,99 @@ public class BackupsTests : IClassFixture<ApiFactory>
 		{
 			File.Exists(Path.Combine(_factory.BackupDirectory, name)).Should().BeTrue(name);
 			File.Delete(Path.Combine(_factory.BackupDirectory, name));
+		}
+	}
+
+	[Fact]
+	public async Task LeftoversOfInterruptedBackups_AreDeleted_NothingElse()
+	{
+		var dir = _factory.BackupDirectory;
+		var work = Path.Combine(dir, ".work", "1f0c");
+		Directory.CreateDirectory(work);
+		string[] leftovers = [Path.Combine(work, "db.dump"), Path.Combine(dir, "auto-20261001-030000.tar.gz.partial")];
+		string[] kept = [Path.Combine(dir, "auto-20261001-030000.tar.gz"), Path.Combine(dir, "movie.mkv.partial")];
+		foreach (var path in leftovers.Concat(kept))
+			await File.WriteAllTextAsync(path, "x", Ct);
+
+		using var scope = _factory.Services.CreateScope();
+		var backups = scope.ServiceProvider.GetRequiredService<BackupService>();
+		using (_factory.Services.GetRequiredService<BackupLock>().TryEnter())
+			backups.DeleteLeftovers().Should().Be(0, "a running backup uses them");
+		backups.DeleteLeftovers().Should().Be(2);
+
+		Directory.Exists(work).Should().BeFalse();
+		File.Exists(leftovers[1]).Should().BeFalse();
+		foreach (var path in kept)
+		{
+			File.Exists(path).Should().BeTrue(path);
+			File.Delete(path);
+		}
+	}
+
+	[Fact]
+	public async Task Restore_IsFinished_WhenTheBrowserLeavesDuringTheSwap()
+	{
+		using var request = new CancellationTokenSource();
+		await using var app = WithDumper(ct => request.CancelAsync());
+		using var scope = app.Services.CreateScope();
+		var backups = scope.ServiceProvider.GetRequiredService<BackupService>();
+		var backup = (await backups.CreateAsync(BackupKind.Manual, Ct)).Value!;
+
+		var restored = await backups.RestoreAsync(backup.Name, request.Token);
+
+		request.IsCancellationRequested.Should().BeTrue();
+		restored.Value.Should().StartWith("pre-restore-");
+		backups.Delete(backup.Name);
+		backups.Delete(restored.Value!);
+	}
+
+	[Fact]
+	public async Task Restore_AddsConfigPagesTheBackupDoesntHaveYet()
+	{
+		const string slug = "added-later";
+		var cms = ApiFactory.Cms with { Pages = [new CmsPageConfig { Slug = slug, Title = "Added later", Locked = true }] };
+		WebApplicationFactory<Program>? app = null;
+		// a backup from before the page was in the config
+		await using var _ = app = WithDumper(ct => PagesOf(app!, db => db.Where(p => p.Slug == slug).ExecuteDeleteAsync(ct)), cms);
+		(await PagesOf(app, db => db.CountAsync(p => p.Slug == slug, Ct))).Should().Be(1, "seeded at the start");
+		using var scope = app.Services.CreateScope();
+		var backups = scope.ServiceProvider.GetRequiredService<BackupService>();
+		var backup = (await backups.CreateAsync(BackupKind.Manual, Ct)).Value!;
+
+		var restored = await backups.RestoreAsync(backup.Name, Ct);
+
+		(await PagesOf(app, db => db.CountAsync(p => p.Slug == slug, Ct))).Should().Be(1);
+		backups.Delete(backup.Name);
+		backups.Delete(restored.Value!);
+		await PagesOf(app, db => db.Where(p => p.Slug == slug).ExecuteDeleteAsync(Ct));
+	}
+
+	private static async Task<int> PagesOf(WebApplicationFactory<Program> app, Func<DbSet<Page>, Task<int>> query)
+	{
+		using var scope = app.Services.CreateScope();
+		return await query(scope.ServiceProvider.GetRequiredService<AppDbContext>().Pages);
+	}
+
+	private WebApplicationFactory<Program> WithDumper(Func<CancellationToken, Task> replace, CmsConfig? cms = null) =>
+		_factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+		{
+			s.RemoveAll<IDatabaseDumper>();
+			s.AddSingleton<IDatabaseDumper>(new FakeDumper(replace));
+			if (cms is null) return;
+			s.RemoveAll<CmsConfig>();
+			s.AddSingleton(cms);
+		}));
+
+	/// <summary>Without the Postgres tools: nothing is swapped, <paramref name="replace"/> runs instead.</summary>
+	private sealed class FakeDumper(Func<CancellationToken, Task> replace) : IDatabaseDumper
+	{
+		public Task DumpAsync(string connectionString, string snapshot, string targetFile, CancellationToken ct) =>
+			File.WriteAllTextAsync(targetFile, "dump", ct);
+
+		public async Task ReplaceAsync(string connectionString, string dumpFile, CancellationToken ct)
+		{
+			await replace(ct);
+			ct.ThrowIfCancellationRequested();
 		}
 	}
 

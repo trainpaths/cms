@@ -325,6 +325,7 @@
 			"altPlaceholder": "Bild beschreiben…"
 		},
 		"newsletter": {
+			"incomplete": "Die E-Mail braucht einen Betreff und einen Text, damit sie gespeichert werden kann.",
 			"loadFailed": "Der Newsletter konnte nicht geladen werden",
 			"saveFailed": "Speichern fehlgeschlagen",
 			"noSmtp": "SMTP ist nicht eingerichtet (SMTP_HOST in .env): Es wird nichts verschickt. Wartende E-Mails gehen raus, sobald es eingerichtet ist.",
@@ -388,6 +389,7 @@
 			"mobileViewLabel": "Mobilansicht"
 		},
 		"page": {
+			"titleRequired": "Die Seite braucht einen Titel, damit sie gespeichert werden kann.",
 			"section": "Seite",
 			"title": "Titel",
 			"slugLocked": "Durch die Website-Konfiguration festgelegt.",
@@ -521,7 +523,8 @@
 			"retranslateMessage": "Jeder übersetzte Text in dieser Sprache wird durch eine neue DeepL-Übersetzung ersetzt.",
 			"done": "{n} Feld von DeepL übersetzt, bitte prüfen | {n} Felder von DeepL übersetzt, bitte prüfen",
 			"nothing": "Nichts zu übersetzen",
-			"failed": "Übersetzung fehlgeschlagen"
+			"failed": "Übersetzung fehlgeschlagen",
+			"tooLong": "{n} Text wurde nicht übersetzt: Ein Absatz darin hat über {max} Zeichen, bitte aufteilen | {n} Texte wurden nicht übersetzt: Ein Absatz darin hat über {max} Zeichen, bitte aufteilen"
 		},
 		"post": {
 			"addHero": "Titelbild hinzufügen",

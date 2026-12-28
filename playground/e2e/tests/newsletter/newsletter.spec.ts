@@ -13,7 +13,10 @@ test.describe('Newsletter', () => {
 		await expect(admin.getByTestId('newsletter-subscribers')).toBeVisible()
 		const before = await emails.count()
 
-		const [first, second] = [`First ${crypto.randomUUID().slice(0, 8)}`, `Second ${crypto.randomUUID().slice(0, 8)}`]
+		const [first, second] = [
+			`First ${crypto.randomUUID().slice(0, 8)}`,
+			`Second ${crypto.randomUUID().slice(0, 8)}`,
+		]
 		for (const subject of [first, second]) {
 			await admin.getByTestId('newsletter-add').click()
 			const form = admin.getByTestId('newsletter-email-form')
@@ -42,6 +45,23 @@ test.describe('Newsletter', () => {
 			await page.getByTestId('confirm-ok').click()
 			await expect(emails).toHaveCount(left - 1)
 		}
+	})
+
+	test('leaving with an unsaved email asks first', async ({ staffPage: page }) => {
+		await page.goto('/admin/newsletter')
+		await page.getByTestId('newsletter-add').click()
+		const leave = () => page.getByRole('navigation').getByRole('link', { name: 'Pages', exact: true }).click()
+
+		await page.getByTestId('newsletter-subject').fill('Half an email')
+		await leave()
+		await expect(page.getByTestId('unsaved-dialog')).toContainText('needs a subject and a text')
+		await expect(page.getByTestId('unsaved-save')).toBeDisabled()
+		await page.getByTestId('unsaved-cancel').click()
+		await expect(page.getByTestId('newsletter-subject')).toHaveValue('Half an email')
+
+		await leave()
+		await page.getByTestId('unsaved-discard').click()
+		await expect(page).toHaveURL(/\/admin\/pages$/)
 	})
 
 	test('visitor signs up with the block, owner finds and removes the address', async ({ staffPage: page }) => {

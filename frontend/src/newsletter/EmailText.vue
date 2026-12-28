@@ -29,7 +29,9 @@ function block(node: RichTextNode, index: number): VNodeChild {
 	if (node.type === 'horizontalRule') return h('hr', { style: styleOf('hr') })
 	const tag = node.type === 'heading' ? (`h${node.attrs?.level ?? 2}` as 'h2' | 'h3' | 'h4') : 'p'
 	const align = node.attrs?.textAlign
-	const style = [styleOf(tag), index ? '' : 'margin-top:0', align ? `text-align:${align}` : ''].filter(Boolean).join(';')
+	const style = [styleOf(tag), index ? '' : 'margin-top:0', align ? `text-align:${align}` : '']
+		.filter(Boolean)
+		.join(';')
 	const content = linkRuns(node).flatMap(({ href, nodes }): VNodeChild[] => {
 		const url = href && emailHref(href, props.baseUrl, props.lang)
 		return url ? [h('a', { href: url, style: styleOf('a') }, nodes.map(run))] : nodes.map(run)

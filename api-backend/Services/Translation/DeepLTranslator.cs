@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
@@ -15,8 +15,8 @@ namespace api_backend.Services.Translation;
 public sealed partial class DeepLTranslator(HttpClient http, IOptions<TranslationOptions> options) : ITranslator
 {
 	public const int BatchSize = 50;
-	/// <summary>UTF-8 text per request; leaves room for JSON escaping under DeepL's 128 KiB body limit.</summary>
-	public const int BatchBytes = 100 * 1024;
+	/// <summary>Text per request as the JSON sends it, escaped (<c>ü</c> and <c>&lt;</c> take 6 bytes); DeepL's limit for the body is 128 KiB.</summary>
+	public const int BatchBytes = 120_000;
 	public const int Parallelism = 3;
 
 	private string ApiKey => options.Value.DeepL.ApiKey;
@@ -85,7 +85,7 @@ public sealed partial class DeepLTranslator(HttpClient http, IOptions<Translatio
 		for (var i = 0; i < texts.Count; i++)
 		{
 			if (texts[i].Length == 0) continue;
-			var size = Encoding.UTF8.GetByteCount(texts[i]);
+			var size = JsonEncodedText.Encode(texts[i]).EncodedUtf8Bytes.Length;
 			if (current.Count > 0 && (current.Count == BatchSize || bytes + size > BatchBytes))
 				(current, bytes) = (Add(current), 0);
 			current.Add(i);

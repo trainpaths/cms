@@ -1,0 +1,23 @@
+# generated
+frontend/src/api/
+frontend/openapi/
+pnpm-lock.yaml
+dist*/
+playwright-report/
+test-results/
+
+# C#: .editorconfig. Its JSON is mostly generated too
+api-backend/
+backups/
+TestResults/
+
+# hand-wrapped tables and columns; YAML needs 2 spaces
+*.md
+*.yaml
+*.yml
+
+# templates: placeholders filled by server/template.js, no whitespace around them
+*.html
+
+# personal
+.claude/

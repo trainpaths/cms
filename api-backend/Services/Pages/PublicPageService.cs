@@ -70,17 +70,23 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 
 	/// <summary>
 	/// Every published post as cards show it, newest first, in each of <paramref name="codes"/>: one query for the
-	/// posts (with their live tags), one for the heroes. Description = meta description, else the first
-	/// paragraph of the text.
+	/// posts (with their live tags, without their blocks), one for the heroes. Description = meta description, else the
+	/// first paragraph of the text (<see cref="PostExcerpts"/>).
 	/// </summary>
 	public async Task<Dictionary<string, List<PublicPostSummary>>> GetPublishedPostsAsync(IReadOnlyList<string> codes,
 		CancellationToken ct)
 	{
-		// ordered before Live's projection: EF can't translate an order on the projected record
-		var posts = await Live(db.Pages.AsNoTracking().Where(p => p.Kind == PageKind.Post)
-				.OrderByDescending(p => p.PublishedAt).ThenBy(p => p.Slug))
+		var posts = await db.Pages.AsNoTracking()
+			.Where(p => p.Kind == PageKind.Post && p.Status == PageStatus.Published)
+			.OrderByDescending(p => p.PublishedAt).ThenBy(p => p.Slug)
+			.Select(p => new
+			{
+				Title = p.PublishedTitle!, p.Slug, MetaDescription = p.PublishedMetaDescription, p.PublishedTranslations,
+				p.PublishedAt, p.PublishedHeroMediaId, p.PublishedExcerpts,
+				TagNames = string.Join(" ", p.PageTags.Select(pt => pt.Tag.Name)),
+			})
 			.ToListAsync(ct);
-		var heroIds = posts.Where(p => p.HeroMediaId is not null).Select(p => p.HeroMediaId!.Value).ToHashSet();
+		var heroIds = posts.Where(p => p.PublishedHeroMediaId is not null).Select(p => p.PublishedHeroMediaId!.Value).ToHashSet();
 		var heroes = heroIds.Count == 0
 			? new Dictionary<Guid, MediaRef>()
 			: await db.MediaAssets.AsNoTracking()
@@ -89,11 +95,13 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 		var defaultCode = cms.Site.Lang.DefaultCode;
 		return codes.ToDictionary(code => code, code => posts.Select(post =>
 		{
-			var page = Localize(post, code, defaultCode);
-			var hero = page.HeroMediaId is { } id ? heroes.GetValueOrDefault(id) : null;
-			var description = page.MetaDescription is { Length: > 0 } meta ? meta : FirstParagraph(page.Blocks);
-			return new PublicPostSummary(page.Title, page.Slug, hero, description, Tag.SplitNames(page.TagNames),
-				page.PublishedAt);
+			var translated = code == defaultCode ? null : code;
+			var text = translated is null ? null : post.PublishedTranslations.GetValueOrDefault(translated);
+			var hero = post.PublishedHeroMediaId is { } id ? heroes.GetValueOrDefault(id) : null;
+			var description = Pick(text?.MetaDescription, post.MetaDescription);
+			return new PublicPostSummary(Pick(text?.Title, post.Title), post.Slug, hero,
+				description.Length > 0 ? description : PostExcerpts.Of(post.PublishedExcerpts, translated),
+				Tag.SplitNames(post.TagNames), post.PublishedAt);
 		}).ToList());
 	}
 
@@ -121,27 +129,29 @@ public class PublicPageService(AppDbContext db, CmsConfig cms)
 	{
 		var overlay = code != defaultCode;
 		var text = overlay ? page.Translations.GetValueOrDefault(code) : null;
-		static string Pick(string? translated, string fallback) =>
-			string.IsNullOrEmpty(translated) ? fallback : translated;
 		return page with
 		{
 			Title = Pick(text?.Title, page.Title),
 			MetaTitle = Pick(text?.MetaTitle, page.MetaTitle),
 			MetaDescription = Pick(text?.MetaDescription, page.MetaDescription),
-			Blocks = Blocks(page.Blocks),
+			Blocks = LocalizeBlocks(page.Blocks, overlay ? code : null),
 			Translations = [],
 		};
-
-		List<Block> Blocks(List<Block> blocks) => blocks.Select(b =>
-		{
-			var attributes = new Dictionary<string, JsonElement>(b.Attributes);
-			if (overlay && b.Translations?.GetValueOrDefault(code) is { } values)
-				foreach (var (key, value) in values)
-					if (value.ValueKind != JsonValueKind.String || value.GetString()!.Length > 0)
-						attributes[key] = value;
-			return new Block { Id = b.Id, Name = b.Name, Attributes = attributes, InnerBlocks = Blocks(b.InnerBlocks) };
-		}).ToList();
 	}
+
+	/// <summary>The block part of <see cref="Localize"/>; <paramref name="code"/> null = the default language.</summary>
+	public static List<Block> LocalizeBlocks(List<Block> blocks, string? code) => blocks.Select(b =>
+	{
+		var attributes = new Dictionary<string, JsonElement>(b.Attributes);
+		if (code is not null && b.Translations?.GetValueOrDefault(code) is { } values)
+			foreach (var (key, value) in values)
+				if (value.ValueKind != JsonValueKind.String || value.GetString()!.Length > 0)
+					attributes[key] = value;
+		return new Block { Id = b.Id, Name = b.Name, Attributes = attributes, InnerBlocks = LocalizeBlocks(b.InnerBlocks, code) };
+	}).ToList();
+
+	private static string Pick(string? translated, string fallback) =>
+		string.IsNullOrEmpty(translated) ? fallback : translated;
 
 	/// <summary>The live title in <paramref name="code"/> (menus, footer links): its translation, else the default.</summary>
 	public static string LiveTitle(string title, Dictionary<string, PageTextTranslation> translations, string code,

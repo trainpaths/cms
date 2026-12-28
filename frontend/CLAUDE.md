@@ -97,7 +97,7 @@ components/LanguagePicker.vue    presentational language menu (nb-ui Dropdown, `
 components/LanguageDropdown.vue  LanguagePicker over useLanguageSwitch() (nothing when < 2 languages); admin: AppNav
                     bottom row between User and log out (`align="end"`: the sidebar scrolls), AdminLogin;
                     public: SiteFooter bottom row (localized sites)
-components/UnsavedDialog.vue     translated copy of nb-ui's UnsavedChangesDialog (Menus, Configuration)
+components/UnsavedDialog.vue     translated copy of nb-ui's UnsavedChangesDialog (Menus, Configuration, Newsletter, editor)
 ```
 - Admin (`createAdmin`): language = `cms_lang` cookie else default, `<html lang>` set at runtime, switch = load the
   admin chunk, set locale + cookie (no reload). Public app (`createPublicApp`): language = `state.lang` (from the URL
@@ -135,12 +135,12 @@ screens/            customer screens + the newsletter's link pages: index.ts SCR
 session.ts          useGuestScreen (target() after login, carry(path) keeps redirect, signed-in → straight on),
                     useCustomerSession (account pages: ready once ensureSession() confirms a customer, else → login)
 redirect.ts         safeRedirect: same-site paths only, no guest screen, no /admin (+ redirect.test.ts)
-store.ts            usePublicPageStore: current slug + page + lang, load(slug) (`?lang=`)
+store.ts            usePublicPageStore: current slug + page + lang, fetchPage(slug) (`?lang=`): the router shows it once the navigation is confirmed
 head.ts             <head> tags (canonical in the page's language; localized: hreflang per language + x-default,
                     og:locale + alternates): title via lib/titles.ts documentTitle ("{metaTitle || title} | {firmName}", home without a meta
                     title: firm name alone; separator = `site.titleSeparator`, define `__CMS_TITLE_SEPARATOR__`), description (metaDescription, else the first
                     paragraph), canonical, OG/Twitter (og:title = titles.ts mainHeading, og:site_name = firm, og:image =
-                    first image, else config.shareImage; lib/images.ts shareImage), icon; serializeState
+                    a post's hero, else the first image, else config.shareImage; lib/images.ts shareImage), icon; serializeState
 entry-server.ts     render(state) → {head, html, state, tag}: page, screen (screenOf) or not-found, memory history with the
                     language base (`vite build --ssr` → dist-ssr/); `tag` → `<html lang>` (splice)
 entry-client.ts     hydrates from #__STATE__ (web history base = its language prefix); without it (shell) strips the
@@ -233,7 +233,7 @@ weekday for weekly + biweekly, day 1-28 for monthly), storage folder (`hostPath`
 | `/admin/pages/:id/preview` | `admin/PagePreview.vue` (draft preview, no nav; localized: language select (`?lang=`, the editor eye passes its language), the working copy localized client-side via `core/localize.ts`) | staff |
 | `/admin/media` | `admin/Media.vue` (rename + alt; library grid 3/4/6 cols; details in a fixed right sidebar on lg+, modal below; click again to close) | staff |
 | `/admin/menus` | `admin/Menus.vue` (menu list by handle, all menus with items from one `GET /api/menus` (switching applies from the list, no fetch; save replaces the entry) (new menu = handle only, normalized, immutable), tree editor `components/menus/` (item = label + optional link: typing a page's path `/slug` links that page by id, else a `/path` or http(s) URL; drag & drop of rows and of picker pages via `useMenuDrag` (module-level state): 10px `MenuDropSlot` lines between rows (no layout shift, like BlockList), row middle = nest inside (bottom shade); ↑↓⇤⇥ buttons; ops in `lib/menus/tree.ts`), published-page picker with `PageFilters` (click + or drag); explicit Save; switching menus / leaving with changes → `UnsavedChangesDialog`) | staff |
-| `/admin/newsletter` | `admin/Newsletter.vue` (only with `newsletter` in the instance config; loaded once, actions change their part): emails of the series (`components/newsletter/EmailForm.vue` = text editor inside `NewsletterEmail.vue`), settings, `SubscriberList.vue` (search, pages) | staff |
+| `/admin/newsletter` | `admin/Newsletter.vue` (only with `newsletter` in the instance config; loaded once, actions change their part): emails of the series (`components/newsletter/EmailForm.vue` = text editor inside `NewsletterEmail.vue`), settings, `SubscriberList.vue` (search, pages; leaving with an unsaved email or settings → `UnsavedDialog`) | staff |
 | `/admin/configuration` | `admin/Configuration.vue` (logo, icon, share image (og:image fallback); site config shaped by `useInstanceStore().config.siteConfig`: fixed fields form, one section per group with `components/config/ConfigEntryRow.vue` rows (preset = fixed name/type, custom = name + type select, address = 4 inputs; reorder, remove unless required), "+ <preset>" / "+ Custom entry" buttons; duplicate names block saving; logo + icon via `ConfigImageField`; leave-guard when dirty) | staff |
 | `/:slug` | `public-page`: hand-off like `home` (links in SiteHeader/Footer, Pages list) | public |
 | `/:pathMatch(.*)*` | `NotFound.vue` | public |
@@ -250,10 +250,11 @@ no API call, so SSR/hydration are identical for everyone (an expired session lan
 
 Guard (`router.beforeEach`): `meta.requiresAuth` → `ensureSession()` else `/admin/login` (remembers
 `redirectAfterLogin`); `meta.requiresStaff` (every `/admin*` route) → `authType === 'staff'` else a full page load to
-`/` (customer session; a guard redirect to `home` would 404 on the first navigation); `meta.guest` → signed-in staff go
-to `dashboard`; a temporary password (`user.mustChangePassword`) → `change-password` from every staff route.
-**New top-level route?** Also add its first path segment to `ReservedSlugs` in
-`api-backend/Services/Pages/PageService.cs` so no page can claim it.
+`/` (customer session; a guard redirect to `home` would 404 on the first navigation); `meta.guest` → staff with a
+valid access token (`hasValidAccessToken`, not `isAuthenticated`: an expired one would loop) go to `dashboard`; a
+temporary password (`user.mustChangePassword`) → `change-password` from every staff route.
+**New top-level route?** Also add its first path segment to `PageSlugs.Reserved` in
+`api-backend/Services/Pages/PageSlugs.cs` so no page can claim it.
 
 `PageContent.vue` renders `title` as invisible h1 (`PageView` passes `mainHeading`: the document title without the firm name; '' = none) + `ViewBlockList` and seeds the media store from `page.media`; shared by
 the public site (`src/public/PublicApp.vue`) and `PagePreview.vue`. Both also render `components/SiteHeader.vue` (nav partial: logo → home + the
@@ -286,7 +287,7 @@ their server-rendered `<head>` (`headTags()` in `src/public/head.ts`, falls back
   the server copy only if nothing was edited meanwhile. Vitest `stores/pages.test.ts`.
 - Editor saving (`stores/editor.ts`): every write is `PUT /api/pages/{id}`. Saves write the working copy only (never
   live, ARCHITECTURE.md → Draft vs live); `isDirty` = title/meta/blocks JSON ≠ last saved (`savedContent`), `savePage`
-  skips clean pages; `publish()` / `unpublish()` send `{status}` alone (after a save in flight; `publishing` flag);
+  skips clean pages and resolves to whether all is saved; when it runs: ARCHITECTURE.md → Editor state & saving; `publish()` / `unpublish()` send `{status}` alone (after a save in flight; `publishing` flag);
   `pageHasUnpublishedChanges` from every PUT/GET; `updateSlug` / `updateTags` send `{slug}` / `{tags}`.
 - `src/stores/siteConfig.ts` — `useSiteConfigStore`: public site `config`, `load()` once (single-flight, never throws),
   `refresh()` (refetch, keeps the current value on failure; `data-refresh` pages), `set()` after the admin form saves.
@@ -310,8 +311,9 @@ their server-rendered `<head>` (`headTags()` in `src/public/head.ts`, falls back
 
 ## Token refresh (`src/interceptors.ts`)
 `setupInterceptors(onUnauthenticated)`, installed by both apps. On 401 (except login/register/refresh/logout):
-single-flight `refreshAuth()`, replay the request; on failure clear auth and call `onUnauthenticated` (admin →
-`/admin/login`, public → `/login?redirect=<current>`). Logout / password change: the component emits, its parent
+single-flight `refreshAuth()`, replay the request. Refresh refused (401/403) → clear auth and call `onUnauthenticated`
+(admin → `/admin/login`, public → `/login?redirect=<current>`); refresh not answered (offline, 429, 503) → only the call
+fails, the session stays. Logout / password change: the component emits, its parent
 navigates (`ProfileDetails` `logged-out` + `passwordTo` prop, `ChangePasswordForm` `changed` + `backTo`).
 
 ## UI library (`@trainpaths/nb-ui`, separate public repo github.com/trainpaths/nb-ui)
@@ -329,6 +331,7 @@ Bumping nb-ui = devDependency + peerDependency here + `playground/package.json` 
 `EmptyState`, `useConfirm()` (every delete; never `window.confirm`; e2e clicks `confirm-ok`). Also available: `Textarea`,
 `Checkbox`, `RadioGroup`, `Dropdown`, `Tooltip`, `Tabs`, `Table`, `Pagination`, `Avatar`, `Skeleton`, `ProgressBar`, `Icon`.
 Colour props (`bg`, `text`, `border`) take theme colour names. `App.vue` mounts the global `ToastContainer` (bottom right, `bottom-[25vh]`) + `ConfirmDialog`.
+- A failed action on an admin screen: `components/ErrorBanner.vue` (`message`, `dismiss`; `floating` = over the page), no own markup.
 - UI icons: nb-ui `Icon`, no inline SVGs (exceptions: block-type `…Icon.vue`s, the `PageFilters` sort icon). Directional
   shapes exist once pointing left (`chevron`, `arrow`, `panel`) + `rotate` (90 up, 180 right, 270 down). Missing
   icon → add it to nb-ui's `Icon.vue`.
@@ -344,7 +347,7 @@ Live in the playground instance: `playground/e2e/` → see `playground/CLAUDE.md
 
 ## Code style (.prettierrc)
 Tabs (width 4), no semicolons, single quotes, 120-char lines, one attribute per line in templates.
-Prettier isn't a dependency; format with `pnpm dlx prettier@3 --write <paths>`.
+`pnpm format` at the repo root formats everything (`.prettierignore` = exceptions), CI checks it.
 
 ## Scripts (`pnpm --filter @trainpaths/cms <script>`, or the root scripts)
 ```

@@ -1,5 +1,5 @@
 import { getBlockType } from './blockRegistry'
-import { isRichText, textSource } from './richText'
+import { isRichText, richTextSource, textSource } from './richText'
 import type { BlockInstance, PageTextTranslation, RichTextNode } from './types'
 
 /** Whether a block type's attribute is `translatable` (unknown block or attribute: no). */
@@ -10,7 +10,7 @@ export const isTranslatable = (blockName: string, key: string) =>
 export interface TextField {
 	blockId: string | null
 	key: string
-	/** The default language's value (the source); rich text as its JSON. */
+	/** The default language's text (the source); rich text without its formatting (`textSource`). */
 	source: string
 	/** Rich text only: the document behind `source`. */
 	doc?: RichTextNode
@@ -40,15 +40,26 @@ export function sourceHash(text: string): string {
 	return (hash >>> 0).toString(16).padStart(8, '0')
 }
 
-function stateOf(translated: unknown, recorded: string | undefined, currentHash: () => string): TranslationState {
+function stateOf(
+	translated: unknown,
+	recorded: string | undefined,
+	currentHash: () => string,
+	value?: unknown,
+): TranslationState {
 	if (translated === undefined || translated === null || translated === '') return 'missing'
-	return recorded && recorded !== currentHash() ? 'outdated' : 'ok'
+	if (!recorded || recorded === currentHash()) return 'ok'
+	// up to v0.8.0 a document was hashed with its formatting
+	return isRichText(value) && recorded === sourceHash(richTextSource(value)) ? 'ok' : 'outdated'
 }
 
 /** State of a block's translatable attribute in language `code`. */
 export function blockFieldState(block: BlockInstance, key: string, code: string): TranslationState {
-	return stateOf(block.translations?.[code]?.[key], block.translationSources?.[code]?.[key], () =>
-		sourceHash(textSource(block.attributes[key])),
+	const value = block.attributes[key]
+	return stateOf(
+		block.translations?.[code]?.[key],
+		block.translationSources?.[code]?.[key],
+		() => sourceHash(textSource(value)),
+		value,
 	)
 }
 
@@ -79,7 +90,8 @@ function eachField(
 ): void {
 	for (const key of PAGE_FIELDS) {
 		const source = page[key]
-		if (source.trim()) visit({ blockId: null, key, source }, (code) => pageFieldState(page, translations, key, code))
+		if (source.trim())
+			visit({ blockId: null, key, source }, (code) => pageFieldState(page, translations, key, code))
 	}
 	const walk = (list: BlockInstance[]) => {
 		for (const block of list) {
@@ -91,7 +103,7 @@ function eachField(
 				let hash: string | undefined
 				const current = () => (hash ??= sourceHash(source))
 				visit({ blockId: block.id, key, source, ...(isRichText(value) && { doc: value }) }, (code) =>
-					stateOf(block.translations?.[code]?.[key], block.translationSources?.[code]?.[key], current),
+					stateOf(block.translations?.[code]?.[key], block.translationSources?.[code]?.[key], current, value),
 				)
 			}
 			walk(block.innerBlocks)
@@ -137,6 +149,8 @@ export function translationCounts(
 	codes: readonly string[],
 ): Record<string, TranslationCounts> {
 	const counts = Object.fromEntries(codes.map((code) => [code, { missing: 0, outdated: 0 }]))
+	// one language: no walk on every keystroke
+	if (!codes.length) return counts
 	eachField(
 		blocks,
 		page,

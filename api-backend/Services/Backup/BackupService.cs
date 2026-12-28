@@ -6,6 +6,7 @@ using api_backend.Models.Backup;
 using api_backend.Models.Dto;
 using api_backend.Services.Media;
 using api_backend.Services.Newsletter;
+using api_backend.Services.Pages;
 using api_backend.Services.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -19,6 +20,7 @@ namespace api_backend.Services.Backup;
 /// </summary>
 public sealed class BackupService(
 	AppDbContext db,
+	IServiceProvider services,
 	IBlobStorage blobs,
 	IDatabaseDumper dumper,
 	BackupLock backupLock,
@@ -30,6 +32,7 @@ public sealed class BackupService(
 	ILogger<BackupService> logger)
 {
 	private const string WorkDir = ".work";
+	private const string PartialExtension = ".partial";
 
 	/// <summary>Every archive is deleted this long after it was stored here (uploads count from the upload).</summary>
 	public const int MaxAgeYears = 2;
@@ -106,11 +109,11 @@ public sealed class BackupService(
 	{
 		using var held = backupLock.TryEnter();
 		if (held is null)
-			return ServiceResult<bool>.Fail(ServiceError.Conflict, BusyMessage);
+			return ServiceResult.Conflict(BusyMessage);
 		if (PathOf(name) is not { } path)
-			return ServiceResult<bool>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 		File.Delete(path);
-		return ServiceResult<bool>.Ok(true);
+		return ServiceResult.Ok(true);
 	}
 
 	private static async Task<BackupInfo> InfoAsync(string path, CancellationToken ct)
@@ -135,8 +138,8 @@ public sealed class BackupService(
 	{
 		using var held = backupLock.TryEnter();
 		if (held is null)
-			return ServiceResult<BackupInfo>.Fail(ServiceError.Conflict, BusyMessage);
-		return ServiceResult<BackupInfo>.Ok(await CreateLockedAsync(kind, ct));
+			return ServiceResult.Conflict(BusyMessage);
+		return ServiceResult.Ok(await CreateLockedAsync(kind, ct));
 	}
 
 	/// <summary>
@@ -148,7 +151,7 @@ public sealed class BackupService(
 		var work = CreateWorkDir();
 		var name = NewName(kind);
 		var final = Path.Combine(Dir, name);
-		var partial = final + ".partial";
+		var partial = final + PartialExtension;
 		try
 		{
 			var dumpFile = Path.Combine(work, BackupArchive.DumpEntry);
@@ -213,7 +216,7 @@ public sealed class BackupService(
 	{
 		using var held = backupLock.TryEnter();
 		if (held is null)
-			return ServiceResult<BackupInfo>.Fail(ServiceError.Conflict, BusyMessage);
+			return ServiceResult.Conflict(BusyMessage);
 		var work = CreateWorkDir();
 		try
 		{
@@ -226,11 +229,11 @@ public sealed class BackupService(
 			}
 			catch (BackupFailedException e)
 			{
-				return ServiceResult<BackupInfo>.Fail(ServiceError.Invalid, e.Message);
+				return ServiceResult.Invalid(e.Message);
 			}
 			var final = Path.Combine(Dir, NewName(BackupKind.Upload));
 			File.Move(temp, final);
-			return ServiceResult<BackupInfo>.Ok(await InfoAsync(final, ct));
+			return ServiceResult.Ok(await InfoAsync(final, ct));
 		}
 		finally
 		{
@@ -243,16 +246,17 @@ public sealed class BackupService(
 	/// <summary>
 	/// Replaces the database and media with the archive's. Order matters: check everything first, take a
 	/// <c>pre-restore</c> backup, then (API in maintenance) upload the blobs (keys are unique: additive), swap the database
-	/// in one transaction, migrate, carry the backup schedule over and drop blobs nothing references any more. Archives hold
-	/// no resized variants: every image is marked as to do and the background job makes them again.
+	/// in one transaction, set it up like at a start (<see cref="DatabaseSetup"/>), carry the backup schedule over and drop blobs nothing references any more. Archives hold
+	/// no resized variants: every image is marked as to do and the background job makes them again. <paramref name="ct"/>
+	/// (the request) counts only until the database swap.
 	/// </summary>
 	public async Task<ServiceResult<string>> RestoreAsync(string name, CancellationToken ct)
 	{
 		using var held = backupLock.TryEnter();
 		if (held is null)
-			return ServiceResult<string>.Fail(ServiceError.Conflict, BusyMessage);
+			return ServiceResult.Conflict(BusyMessage);
 		if (PathOf(name) is not { } path)
-			return ServiceResult<string>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 
 		var work = CreateWorkDir();
 		try
@@ -265,10 +269,10 @@ public sealed class BackupService(
 			}
 			catch (BackupFailedException e)
 			{
-				return ServiceResult<string>.Fail(ServiceError.Invalid, e.Message);
+				return ServiceResult.Invalid(e.Message);
 			}
 			if (manifest.LastMigration is { } migration && !db.Database.GetMigrations().Contains(migration))
-				return ServiceResult<string>.Fail(ServiceError.Invalid,
+				return ServiceResult.Invalid(
 					$"The backup was made by a newer CMS version (database migration {migration} is unknown here). Upgrade first.");
 
 			var schedule = await LoadSettingsAsync(ct);
@@ -285,6 +289,8 @@ public sealed class BackupService(
 					await blobs.PutAsync(key, buffer, MediaService.ContentTypeOf(key), ct);
 				}, ct);
 
+				// from here to the end, even when the browser is gone: half a restore is an old schema without its migrations
+				ct = CancellationToken.None;
 				try
 				{
 					await dumper.ReplaceAsync(ConnectionString, dumpFile, ct);
@@ -296,7 +302,7 @@ public sealed class BackupService(
 				}
 				// pooled connections still point at the dropped schema's objects
 				NpgsqlConnection.ClearAllPools();
-				await db.Database.MigrateAsync(ct);
+				await DatabaseSetup.RunAsync(services, ct);
 
 				db.ChangeTracker.Clear();
 				await db.BackupSettings.ExecuteDeleteAsync(ct);
@@ -313,7 +319,7 @@ public sealed class BackupService(
 			// emails, settings and subscribers are the backup's now
 			newsletter.Changed();
 			logger.LogWarning("Backup {Name} restored.", name);
-			return ServiceResult<string>.Ok(safety.Name);
+			return ServiceResult.Ok(safety.Name);
 		}
 		finally
 		{
@@ -359,7 +365,7 @@ public sealed class BackupService(
 			Prune(settings.Retention);
 			settings.LastError = null;
 		}
-		catch (Exception e) when (e is not OperationCanceledException)
+		catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
 		{
 			logger.LogError(e, "Automatic backup failed.");
 			settings.LastError = e is BackupFailedException or IOException or UnauthorizedAccessException
@@ -389,6 +395,33 @@ public sealed class BackupService(
 			logger.LogInformation("Deleted backup {Name}: older than {Years} years.", name, MaxAgeYears);
 		}
 		return deleted;
+	}
+
+	/// <summary>
+	/// Deletes what a crash or a killed container left behind: unfinished archives and work folders (a copy of the
+	/// database each). Skipped while busy: those files are in use.
+	/// </summary>
+	public int DeleteLeftovers()
+	{
+		if (!Directory.Exists(Dir))
+			return 0;
+		using var held = backupLock.TryEnter();
+		if (held is null)
+			return 0;
+		var work = Path.Combine(Dir, WorkDir);
+		string[] folders = Directory.Exists(work) ? Directory.GetDirectories(work) : [];
+		// only our own names: the folder is the host's, other files in it aren't ours
+		var partials = Directory.GetFiles(Dir, "*" + PartialExtension)
+			.Where(path => BackupArchive.NamePattern().IsMatch(Path.GetFileNameWithoutExtension(path)))
+			.ToList();
+		foreach (var folder in folders)
+			TryDeleteDir(folder);
+		foreach (var partial in partials)
+			TryDelete(partial);
+		var count = folders.Length + partials.Count;
+		if (count > 0)
+			logger.LogInformation("Deleted the leftovers of {Count} interrupted backup operations.", count);
+		return count;
 	}
 
 	private void Prune(int keep)

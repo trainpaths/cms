@@ -102,7 +102,7 @@ services:
       Storage__S3__AccessKey: ${S3_ACCESS_KEY}
       Storage__S3__SecretKey: ${S3_SECRET_KEY}
       Storage__S3__Bucket: ${S3_BUCKET:-media}
-      # public pages are pre-rendered by the renderer service (frontend/server/render-server.ts)
+      # public pages are pre-rendered by the renderer service (frontend/server/render-server.js)
       Renderer__BaseUrl: http://renderer:8080
       Renderer__PublicBaseUrl: ${APP_BASE_URL:-http://localhost:5173}
       # editor "Translate missing fields" (empty = off)
@@ -151,7 +151,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-  # API is compiled in build stage, swagger.json is emitted there, frontend build consumes it.
+  # nginx: admin SPA + public site of the playground, proxies /api
   frontend:
     logging: *logging
     build:

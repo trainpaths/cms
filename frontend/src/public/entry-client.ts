@@ -31,7 +31,9 @@ async function fetchState(pathname: string): Promise<PublicState> {
 	const pageless = slug.includes('/') || SCREENS.some((screen) => screen.slug === slug)
 	const query = { lang }
 	// failed request → like a missing page (page null → not-found)
-	const fetched = await (pageless ? getApiPublicState({ query }) : getApiPublicStateBySlug({ path: { slug }, query })).then(
+	const fetched = await (
+		pageless ? getApiPublicState({ query }) : getApiPublicStateBySlug({ path: { slug }, query })
+	).then(
 		(r) => r.data,
 		() => null,
 	)

@@ -24,14 +24,21 @@ export function firstParagraph(doc: RichTextNode | null | undefined): string {
 	return ''
 }
 
+/** Longest link target the API stores (`RichText.MaxHrefLength`). */
+const MAX_HREF_LENGTH = 2000
+
+// hosts .NET's Uri accepts; browsers take more (`example.com,`). No stricter either: a stored link would get lost
+const HTTP_URL =
+	/^https?:\/\/([^\s@/?#\\]*@)?(\[[\da-f:.]+\]|[\w\-\u0080-\uffff]+(\.[\w\-\u0080-\uffff]+)*\.?)(:\d*)?([/?#]|$)/i
+
 /**
  * Link targets the API accepts (`RichText.IsLink`): http(s), mailto, tel, a site path or an #anchor. Never
- * `javascript:` or `//host`.
+ * `javascript:` or `//host`. One the API refuses would block saving the whole page: `richTextLinks.json` tests both.
  */
 export function isRichTextLink(href: string): boolean {
-	if (/\s/.test(href)) return false
+	if (href.length > MAX_HREF_LENGTH || /\s/.test(href)) return false
 	if (href.startsWith('/')) return !/^\/[/\\]/.test(href)
-	return /^(https?:\/\/[^/?#]+|mailto:.|tel:.|#.)/i.test(href) && (!/^http/i.test(href) || URL.canParse(href))
+	return /^(mailto:.|tel:.|#.)/i.test(href) || (HTTP_URL.test(href) && URL.canParse(href))
 }
 
 /** What the owner typed as a link target, completed: `example.com` → https, `a@example.com` → mailto. '' = unusable. */
@@ -81,7 +88,9 @@ export function cleanRichText(doc: RichTextNode | null | undefined): RichTextNod
 			},
 		]
 	})
-	return content.some((node) => node.type === 'horizontalRule' || plainText(node).trim()) ? { type: 'doc', content } : null
+	return content.some((node) => node.type === 'horizontalRule' || plainText(node).trim())
+		? { type: 'doc', content }
+		: null
 }
 
 /** Whether an attribute value is a document (the only object the API accepts there). */
@@ -97,13 +106,19 @@ export function toRichText(value: unknown, align?: unknown): RichTextNode | null
 	if (isRichText(value)) return cleanRichText(value)
 	if (typeof value !== 'string') return null
 	const attrs = align === 'center' || align === 'right' ? { attrs: { textAlign: align } as const } : {}
-	const paragraphs = value.replace(/\r\n?/g, '\n').trim().split(/\n\s*\n/)
+	const paragraphs = value
+		.replace(/\r\n?/g, '\n')
+		.trim()
+		.split(/\n\s*\n/)
 	const content = paragraphs.map((paragraph): RichTextNode => ({
 		type: 'paragraph',
 		...attrs,
 		content: paragraph
 			.split('\n')
-			.flatMap((text, i): RichTextNode[] => [...(i ? [{ type: 'hardBreak' as const }] : []), { type: 'text', text }]),
+			.flatMap((text, i): RichTextNode[] => [
+				...(i ? [{ type: 'hardBreak' as const }] : []),
+				{ type: 'text', text },
+			]),
 	}))
 	return cleanRichText({ type: 'doc', content })
 }
@@ -112,13 +127,34 @@ export function toRichText(value: unknown, align?: unknown): RichTextNode | null
 export const textOf = (value: unknown): string =>
 	(toRichText(value)?.content ?? []).map(plainText).join(' ').replace(/\s+/g, ' ').trim()
 
-/** An attribute value as the string translations are checked against (`sourceHash`): strings as they are. */
-export const textSource = (value: unknown): string => (isRichText(value) ? richTextSource(value) : String(value ?? ''))
+/**
+ * An attribute value as the string translations are checked against (`sourceHash`): strings as they are, a document as
+ * its words, line breaks and link targets. Its formatting doesn't count: every translation has its own.
+ */
+export function textSource(value: unknown): string {
+	if (!isRichText(value)) return String(value ?? '')
+	const paragraphs = (cleanRichText(value)?.content ?? []).map((node) => {
+		let text = ''
+		let link = ''
+		// a link's target after its last run: bold inside a link splits it in several
+		for (const child of [...(node.content ?? []), null]) {
+			const href = child?.marks?.find((mark) => mark.type === 'link')?.attrs?.href ?? ''
+			if (link && href !== link) text += `<${link}>`
+			link = href
+			text += child?.type === 'hardBreak' ? '\n' : (child?.text ?? '')
+		}
+		return text
+	})
+	// as the plain string a text was before the documents (`toRichText`): their hashes stay valid
+	return paragraphs.filter((text) => text.trim()).join('\n\n')
+}
 
 /** `blocks` with every document in the editor's form: `jsonb` reorders keys, an undone edit would look unsaved. */
 export function cleanBlocks(blocks: BlockInstance[]): BlockInstance[] {
 	const clean = (values: Record<string, unknown>) =>
-		Object.fromEntries(Object.entries(values).map(([key, v]) => [key, isRichText(v) ? (cleanRichText(v) ?? '') : v]))
+		Object.fromEntries(
+			Object.entries(values).map(([key, v]) => [key, isRichText(v) ? (cleanRichText(v) ?? '') : v]),
+		)
 	return blocks.map((block) => ({
 		...block,
 		attributes: clean(block.attributes),
@@ -129,7 +165,7 @@ export function cleanBlocks(blocks: BlockInstance[]): BlockInstance[] {
 	}))
 }
 
-/** The document as one string ('' = none): what the outdated check hashes and compares. */
+/** The document with its formatting as one string ('' = none), to compare documents. */
 export function richTextSource(doc: RichTextNode | null | undefined): string {
 	const clean = cleanRichText(doc)
 	return clean ? JSON.stringify(clean) : ''

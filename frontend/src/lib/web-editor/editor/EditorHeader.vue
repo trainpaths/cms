@@ -29,14 +29,18 @@ const viewHref = computed(() => {
 	return translating ? `${props.previewPath}?lang=${store.editLang}` : props.previewPath
 })
 
-const { value: title, original: originalTitle, outdated: titleOutdated } = usePageText('title')
-
-// the default title is required; a translation may be empty (= untranslated)
-function handleTitleBlur() {
-	if (store.pageTitle.trim()) {
-		store.savePage()
-	}
+// the preview shows the saved copy: save first. The public page shows the published one, nothing to save for
+async function saveThenPreview(e: MouseEvent) {
+	if (isPublished.value || !store.isDirty) return
+	e.preventDefault()
+	const { href } = e.currentTarget as HTMLAnchorElement
+	// opened before the save: after it the browser may block it as a popup
+	const tab = window.open('', '_blank')
+	if (await store.savePage()) tab?.location.replace(href)
+	else tab?.close()
 }
+
+const { value: title, original: originalTitle, outdated: titleOutdated } = usePageText('title')
 </script>
 
 <template>
@@ -51,7 +55,10 @@ function handleTitleBlur() {
 				:aria-label="$t('common.back')"
 				@click="emit('back')"
 			>
-				<Icon name="arrow" :size="18" />
+				<Icon
+					name="arrow"
+					:size="18"
+				/>
 			</button>
 			<button
 				class="header-icon-btn"
@@ -62,7 +69,10 @@ function handleTitleBlur() {
 				data-testid="toggle-left-sidebar"
 				@click="store.toggleInserterSidebar()"
 			>
-				<Icon name="panel" :size="18" />
+				<Icon
+					name="panel"
+					:size="18"
+				/>
 			</button>
 			<!-- < sm: hidden, no room (title + publish live in the Page tab there); content width: language select sits right after it -->
 			<input
@@ -73,7 +83,6 @@ function handleTitleBlur() {
 				:aria-label="$t('editor.page.title')"
 				data-testid="page-title"
 				class="m-0 field-sizing-content min-w-0 truncate border-none bg-transparent text-xl font-semibold text-gray-900 outline-hidden focus:ring-1 focus:ring-primary max-sm:hidden"
-				@blur="handleTitleBlur"
 			/>
 			<EditLanguageSelect />
 		</div>
@@ -121,8 +130,13 @@ function handleTitleBlur() {
 				:title="isPublished ? $t('admin.pages.view') : $t('admin.pages.previewDraft')"
 				:aria-label="isPublished ? $t('admin.pages.view') : $t('admin.pages.previewDraft')"
 				target="_blank"
+				data-testid="page-view"
+				@click="saveThenPreview"
 			>
-				<Icon name="eye" :size="18" />
+				<Icon
+					name="eye"
+					:size="18"
+				/>
 			</RouterLink>
 			<Button
 				bg="primary"
@@ -141,7 +155,10 @@ function handleTitleBlur() {
 				:disabled="!store.isDirty"
 				@click="store.savePage()"
 			>
-				<Icon name="save" :size="18" />
+				<Icon
+					name="save"
+					:size="18"
+				/>
 			</Button>
 			<!-- md+: text button; < md: globe icon (same rules) -->
 			<Button
@@ -199,7 +216,11 @@ function handleTitleBlur() {
 				data-testid="toggle-right-sidebar"
 				@click="store.toggleSettingsPanel()"
 			>
-				<Icon name="panel" :size="18" :rotate="180" />
+				<Icon
+					name="panel"
+					:size="18"
+					:rotate="180"
+				/>
 			</button>
 		</div>
 	</header>

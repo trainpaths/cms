@@ -53,7 +53,8 @@ createServer(async (req, res) => {
 		if (req.method === 'GET' && req.url === '/version') return res.end(version)
 		if (req.method === 'GET' && req.url === '/health') return res.end('ok')
 		if (req.method === 'POST' && req.url === '/email') {
-			if (!renderEmail) throw new Error("src/entry-server.ts doesn't export renderEmail (INSTANCE_GUIDE → Newsletter)")
+			if (!renderEmail)
+				throw new Error("src/entry-server.ts doesn't export renderEmail (INSTANCE_GUIDE → Newsletter)")
 			res.setHeader('Content-Type', 'application/json; charset=utf-8')
 			return res.end(JSON.stringify(await renderEmail(JSON.parse(await readBody(req)))))
 		}

@@ -103,7 +103,12 @@ const outlookEnd = () => h(Comment, '[if mso]></td></tr></table><![endif]')
 										v-for="link in emailLinks(email, $t('newsletter.email.website'))"
 										:key="link.url"
 										:href="link.url"
-										style="display: inline-block; margin: 0 8px; color: #0066cc; text-decoration: none"
+										style="
+											display: inline-block;
+											margin: 0 8px;
+											color: #0066cc;
+											text-decoration: none;
+										"
 										>{{ link.label }}</a
 									>
 									<p style="margin: 12px 0 0">{{ emailCopyright(email.config) }}</p>

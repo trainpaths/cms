@@ -72,12 +72,16 @@ export function devSsr(apiTarget) {
 					)
 				try {
 					// page + main menu + site config + posts in one call (screens: no page)
-					const state = /** @type {{ page?: unknown, menu?: unknown, config?: unknown, posts?: unknown[] } | null} */ (
-						await get(`/api/public/state${screen ? '' : `/${slug}`}?lang=${lang}`)
-					)
+					const state =
+						/** @type {{ page?: unknown, menu?: unknown, config?: unknown, posts?: unknown[] } | null} */ (
+							await get(`/api/public/state${screen ? '' : `/${slug}`}?lang=${lang}`)
+						)
 					const screenOn =
 						screen &&
-						screenIsOn(slug, /** @type {Parameters<typeof screenIsOn>[1]} */ (await get('/api/public/instance')))
+						screenIsOn(
+							slug,
+							/** @type {Parameters<typeof screenIsOn>[1]} */ (await get('/api/public/instance')),
+						)
 					if (!state?.page && !screenOn) return next()
 					// only pages + screens (admin routes fell through above)
 					const cookie = /(?:^|;\s*)cms_lang=([^;]*)/.exec(req.headers.cookie ?? '')?.[1]
@@ -87,12 +91,23 @@ export function devSsr(apiTarget) {
 					const html = await readFile(resolve(server.config.root, 'public.html'), 'utf8')
 					const style = await inlineStylesheet(server)
 					// function replacer: CSS may contain `$&`
-					const template = (await server.transformIndexHtml(req.url ?? '/', html)).replace('</head>', () => `${style}</head>`)
+					const template = (await server.transformIndexHtml(req.url ?? '/', html)).replace(
+						'</head>',
+						() => `${style}</head>`,
+					)
 					const { render } =
 						/** @type {{ render: (state: unknown) => Promise<import('./template.js').Rendered> }} */ (
 							await server.ssrLoadModule('/src/entry-server.ts')
 						)
-					const rendered = await render({ slug, page, menu, config, posts, baseUrl: `http://${req.headers.host}`, lang })
+					const rendered = await render({
+						slug,
+						page,
+						menu,
+						config,
+						posts,
+						baseUrl: `http://${req.headers.host}`,
+						lang,
+					})
 					res.setHeader('Content-Type', 'text/html; charset=utf-8')
 					res.end(splice(template, rendered))
 				} catch (err) {

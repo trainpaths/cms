@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
+using api_backend.Controllers;
 using api_backend.Services.Translation;
 using AwesomeAssertions;
 using Microsoft.Extensions.Options;
@@ -16,15 +17,16 @@ public class DeepLTranslatorTests
 	{
 		public HttpStatusCode Status = HttpStatusCode.OK;
 		public string Answer = "";
-		public List<(Uri Uri, string? Auth, JsonObject Body)> Requests { get; } = [];
+		public List<(Uri Uri, string? Auth, JsonObject Body, int Bytes)> Requests { get; } = [];
 
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
 		{
-			var body = JsonNode.Parse(await request.Content!.ReadAsStringAsync(ct))!.AsObject();
+			var bytes = await request.Content!.ReadAsByteArrayAsync(ct);
+			var body = JsonNode.Parse(bytes)!.AsObject();
 			// batches run in parallel
 			lock (Requests)
 				Requests.Add((request.RequestUri!, request.Headers.Authorization?.ToString()
-					?? request.Headers.GetValues("Authorization").Single(), body));
+					?? request.Headers.GetValues("Authorization").Single(), body, bytes.Length));
 			if (Status != HttpStatusCode.OK)
 				return new HttpResponseMessage(Status);
 			var texts = body["text"]!.AsArray().Select(t => (JsonNode)new JsonObject
@@ -81,6 +83,19 @@ public class DeepLTranslatorTests
 		// 30 KB each: three fit under BatchBytes, the fourth starts a new batch
 		var texts = Enumerable.Range(0, 7).Select(_ => new string('x', 30 * 1024)).ToList();
 		DeepLTranslator.Batches(texts).Select(b => b.Count).Should().Equal(3, 3, 1);
+	}
+
+	[Theory]
+	[InlineData('ü')]
+	[InlineData('<')]
+	[InlineData('字')]
+	public async Task LongestTexts_StayUnderTheBodyLimit_Escaped(char c)
+	{
+		var (translator, deepl) = Create();
+		var texts = Enumerable.Repeat(new string(c, TranslateController.MaxTextLength), 3).ToList();
+		await translator.TranslateAsync(texts, "en", "it", true, Ct);
+		deepl.Requests.Should().HaveCount(3);
+		deepl.Requests.Should().OnlyContain(r => r.Bytes < 128 * 1024);
 	}
 
 	[Fact]

@@ -60,7 +60,7 @@ public sealed class RenderWorker(
 			{
 				await RenderAsync(all, ids, ct);
 			}
-			catch (Exception ex) when (ex is not OperationCanceledException)
+			catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
 			{
 				logger.LogError(ex, "Rendering public pages failed; retrying in {Delay}.", RetryDelay);
 				_ = RetryLaterAsync(all, ids, ct);
@@ -95,7 +95,7 @@ public sealed class RenderWorker(
 				if (failing) logger.LogInformation("Renderer reachable again.");
 				failing = false;
 			}
-			catch (Exception ex) when (ex is not OperationCanceledException)
+			catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
 			{
 				// renderer not up yet (compose start order), down, or not run at all (`pnpm dev`): retry each tick, warn once
 				if (!failing) logger.LogWarning("Renderer version check failed, retrying: {Message}", ex.Message);

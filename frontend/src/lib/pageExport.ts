@@ -80,7 +80,8 @@ export function parsePageExport(text: string): ImportPageRequest {
 	} catch {
 		throw new PageExportError('The file is not valid JSON.', 'admin.pageExport.invalidJson')
 	}
-	if (!isObject(data) || data.format !== PAGE_EXPORT_FORMAT) throw new PageExportError('The file is not a page export.', 'admin.pageExport.notExport')
+	if (!isObject(data) || data.format !== PAGE_EXPORT_FORMAT)
+		throw new PageExportError('The file is not a page export.', 'admin.pageExport.notExport')
 	if (typeof data.version !== 'number' || data.version > PAGE_EXPORT_VERSION)
 		throw new PageExportError('The file was exported by a newer CMS version.', 'admin.pageExport.newer')
 

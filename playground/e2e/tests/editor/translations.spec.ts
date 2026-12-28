@@ -11,7 +11,6 @@ test('a German translation is published at /de/<slug>, untranslated languages sh
 	await page.getByTestId('page-slug').press('Enter')
 	await insertBlock(page, 'Text')
 	await texts(page).first().fill('Hello world')
-	await page.getByTestId('page-save').click()
 	await publish(page)
 
 	await editLanguage(page, 'Deutsch')
@@ -28,19 +27,20 @@ test('a German translation is published at /de/<slug>, untranslated languages sh
 	await page.keyboard.press('Control+z')
 	await expect(german).toHaveText('')
 	await german.fill('Hallo Welt')
-	await german.blur()
-
-	await page.getByTestId('page-save').click()
+	// saved by the autosave
 	await page.getByTestId('sidebar-tab-page').click()
 	await expect(page.getByTestId('page-status')).toHaveText('Published · unpublished changes')
 	await publish(page)
 
 	const visitor = await (await browser.newContext()).newPage()
 	await expect
-		.poll(async () => {
-			await visitor.goto(`/de/${slug}`)
-			return visitor.getByText('Hallo Welt').count()
-		}, { timeout: 15_000 })
+		.poll(
+			async () => {
+				await visitor.goto(`/de/${slug}`)
+				return visitor.getByText('Hallo Welt').count()
+			},
+			{ timeout: 15_000 },
+		)
 		.toBe(1)
 	await expect(visitor.getByRole('heading', { name: 'Übersetzte Seite' })).toBeVisible()
 

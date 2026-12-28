@@ -130,10 +130,12 @@ public static partial class RichText
 			return mark.Attrs is null ? null : "Only rich text links have attributes.";
 		return mark.Attrs?.Href is { Length: <= MaxHrefLength } href && IsLink(href)
 			? null
-			: "Rich text links need an http(s) URL, a path like /about, an #anchor, or a mailto: or tel: address.";
+			: $"The link \"{Shorten(mark.Attrs?.Href ?? "")}\" needs to be an http(s) URL, a path like /about, an #anchor, or a mailto: or tel: address of at most {MaxHrefLength} characters.";
 	}
 
-	/// <summary>Never <c>javascript:</c> or <c>//host</c>; mirrored by the editor (<c>core/richText.ts</c>).</summary>
+	private static string Shorten(string href) => href.Length > 100 ? href[..100] + "…" : href;
+
+	/// <summary>Never <c>javascript:</c> or <c>//host</c>; mirrored by the editor (<c>core/richText.ts</c>), tested with the same URLs.</summary>
 	public static bool IsLink(string href) =>
 		MenuService.IsMenuUrl(href)
 		|| (LinkPrefixes.Any(p => href.Length > p.Length && href.StartsWith(p, StringComparison.OrdinalIgnoreCase))

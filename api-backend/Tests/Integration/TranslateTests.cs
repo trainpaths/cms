@@ -139,7 +139,7 @@ public class TranslateTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		var token = await TokenAsync(app, "staff");
 		(await PostAsync(client, token, new { target = "de", texts = Enumerable.Repeat("x", 501) }))
 			.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-		(await PostAsync(client, token, new { target = "de", texts = new[] { new string('x', 10_001) } }))
+		(await PostAsync(client, token, new { target = "de", texts = new[] { new string('x', 20_001) } }))
 			.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 	}
 

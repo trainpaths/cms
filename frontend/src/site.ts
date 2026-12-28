@@ -7,7 +7,14 @@ export { default as RichTextView } from './lib/web-editor/view/RichTextView.vue'
 export { usePublicPostsStore } from './stores/posts'
 export { filterPosts, parseTags, postDate } from './lib/posts'
 export { default as MediaImage } from './components/MediaImage.vue'
-export { imageAttrs, fittedImageAttrs, providePageImages, usePageImages, columnSizes, type ImageAttrs } from './lib/images'
+export {
+	imageAttrs,
+	fittedImageAttrs,
+	providePageImages,
+	usePageImages,
+	columnSizes,
+	type ImageAttrs,
+} from './lib/images'
 export { useMediaStore } from './stores/media'
 export { useMediaImage } from './lib/web-editor/media/useMediaImage'
 export { useSiteConfigStore } from './stores/siteConfig'

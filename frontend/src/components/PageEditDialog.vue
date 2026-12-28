@@ -24,7 +24,7 @@ const tags = ref([...props.page.tags])
 const saving = ref(false)
 const error = ref<string | null>(null)
 
-// same rule as the API's PageService.ValidateSlug (reserved slugs are left to the API)
+// same rule as the API's PageSlugs.Validate (reserved slugs are left to the API)
 const normalizedSlug = computed(() => slug.value.trim().toLowerCase())
 const slugError = computed(() =>
 	/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug.value) && normalizedSlug.value.length <= 100
@@ -95,7 +95,9 @@ async function save() {
 			<Switch
 				v-model="published"
 				:label="$t('admin.status.published')"
-				:description="published ? $t('admin.pages.liveAt', { slug: normalizedSlug }) : $t('admin.pages.draftHint')"
+				:description="
+					published ? $t('admin.pages.liveAt', { slug: normalizedSlug }) : $t('admin.pages.draftHint')
+				"
 				data-testid="page-edit-published"
 			/>
 			<!-- not FormField: TagInput doesn't take its label id -->

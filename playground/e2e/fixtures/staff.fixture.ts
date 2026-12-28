@@ -79,7 +79,11 @@ const TEST_PNG = Buffer.from(
  * Uploads a PNG through the first media upload input inside `scope` (hidden file input next to an
  * "Upload" button). Returns the unique file name, which the media library shows.
  */
-export async function uploadImage(scope: Locator, name = `e2e-${crypto.randomUUID().slice(0, 8)}.png`, buffer = TEST_PNG) {
+export async function uploadImage(
+	scope: Locator,
+	name = `e2e-${crypto.randomUUID().slice(0, 8)}.png`,
+	buffer = TEST_PNG,
+) {
 	await scope.getByTestId('media-upload-input').first().setInputFiles({
 		name,
 		mimeType: 'image/png',
@@ -90,8 +94,8 @@ export async function uploadImage(scope: Locator, name = `e2e-${crypto.randomUUI
 
 /** Saves pending edits, then publishes the saved copy (editor header; Publish needs a saved page). */
 export async function publish(page: Page) {
-	const save = page.getByTestId('page-save')
-	if (await save.isEnabled()) await save.click()
+	// not the Save button: the autosave may disable it just before the click
+	await page.keyboard.press('ControlOrMeta+s')
 	// waits for the save to finish: Publish stays disabled while saving
 	await page.getByTestId('page-publish').click()
 	await page.getByTestId('confirm-ok').click()

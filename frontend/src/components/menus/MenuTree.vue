@@ -20,7 +20,8 @@ function accepts(target: MenuDropTarget): boolean {
 	const d = dragged.value
 	if (!d) return false
 	const parentId = target.kind === 'slot' ? target.parentId : target.id
-	if (d.kind === 'page') return countItems(items.value) < MENU_MAX_ITEMS && canInsert(items.value, parentId, 1, MENU_MAX_DEPTH)
+	if (d.kind === 'page')
+		return countItems(items.value) < MENU_MAX_ITEMS && canInsert(items.value, parentId, 1, MENU_MAX_DEPTH)
 	const moving = locate(items.value, d.id)
 	return !!moving && canInsert(items.value, parentId, height(moving.item), MENU_MAX_DEPTH, d.id)
 }

@@ -1,13 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { localizeBlocks, localizeText } from './localize'
-import {
-	blockFieldState,
-	pruneTranslations,
-	sourceHash,
-	textFields,
-	translationCounts,
-} from './translatable'
+import { blockFieldState, pruneTranslations, sourceHash, textFields, translationCounts } from './translatable'
 import { registerAllBlocks } from './blockTypes'
 import type { BlockInstance, RichTextNode } from './types'
 import { richTextSource, toRichText } from './richText'
@@ -36,7 +30,7 @@ const tree = (): BlockInstance[] => [
 	},
 ]
 
-describe('localizeBlocks / localizeText (mirror of PageService.Localize)', () => {
+describe('localizeBlocks / localizeText (mirror of PublicPageService.Localize)', () => {
 	it('overlays non-empty translations, falls back, strips translations', () => {
 		const de = localizeBlocks(tree(), 'de', 'en')
 		expect(de[0]!.attributes).toEqual({ text: 'Hallo', level: 3 })
@@ -103,7 +97,12 @@ describe('translationCounts / pruneTranslations', () => {
 		expect(blockFieldState(blocks[0]!, 'text', 'fr')).toBe('missing') // empty translation
 		const page = { title: 'About', metaTitle: '', metaDescription: '' }
 		const translations = {
-			de: { title: 'Über', metaTitle: '', metaDescription: '', sources: { title: sourceHash('Old'), metaTitle: '', metaDescription: '' } },
+			de: {
+				title: 'Über',
+				metaTitle: '',
+				metaDescription: '',
+				sources: { title: sourceHash('Old'), metaTitle: '', metaDescription: '' },
+			},
 		}
 		expect(translationCounts(blocks, page, translations, ['de']).de).toEqual({ missing: 2, outdated: 2 })
 		// DeepL "translate missing" takes the outdated ones too
@@ -122,7 +121,13 @@ describe('translationCounts / pruneTranslations', () => {
 		const blocks: BlockInstance[] = [
 			...tree(),
 			{ id: 'x', name: 'gone', attributes: {}, translations: { de: { any: 'thing' } }, innerBlocks: [] },
-			{ id: 'i', name: 'image', attributes: { mediaId: 'm' }, translations: { de: { mediaId: 'n' } }, innerBlocks: [] },
+			{
+				id: 'i',
+				name: 'image',
+				attributes: { mediaId: 'm' },
+				translations: { de: { mediaId: 'n' } },
+				innerBlocks: [],
+			},
 		]
 		const pruned = pruneTranslations(blocks)
 		expect(pruned[0]!.translations).toEqual({ de: { text: 'Hallo' }, fr: { text: '' } })
@@ -140,8 +145,17 @@ describe('translationCounts / pruneTranslations', () => {
 })
 
 describe('rich text in blocks', () => {
-	const doc = (text: string): RichTextNode => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
-	const text = (patch: Partial<BlockInstance>): BlockInstance => ({ id: 't', name: 'paragraph', attributes: {}, innerBlocks: [], ...patch })
+	const doc = (text: string): RichTextNode => ({
+		type: 'doc',
+		content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+	})
+	const text = (patch: Partial<BlockInstance>): BlockInstance => ({
+		id: 't',
+		name: 'paragraph',
+		attributes: {},
+		innerBlocks: [],
+		...patch,
+	})
 	const page = { title: '', metaTitle: '', metaDescription: '' }
 
 	it('localizeBlocks mixes strings and documents, other objects are ignored', () => {
@@ -157,15 +171,18 @@ describe('rich text in blocks', () => {
 		expect(localizeBlocks([old], 'de', 'en')[0]!.attributes.text).toEqual(doc('Hallo'))
 	})
 
-	it('a document counts as one text; its hash follows the document, key order aside', () => {
+	it('a document counts as one text; its hash follows the words, not the formatting', () => {
 		const block = text({ attributes: { text: doc('Hello') }, translations: { de: { text: 'Hallo' } } })
 		expect(textFields([block], page, {}, 'fr')).toEqual([
-			{ blockId: 't', key: 'text', source: richTextSource(doc('Hello')), doc: doc('Hello') },
+			{ blockId: 't', key: 'text', source: 'Hello', doc: doc('Hello') },
 		])
+		const counted = () => translationCounts([block], page, {}, ['de']).de!.outdated
+		// recorded up to v0.8.0: with the formatting
 		block.translationSources = { de: { text: sourceHash(richTextSource(doc('Hello'))) } }
-		expect(blockFieldState(block, 'text', 'de')).toBe('ok')
-		block.attributes.text = { content: doc('Hello').content, type: 'doc' }
-		expect(blockFieldState(block, 'text', 'de')).toBe('ok')
+		expect([blockFieldState(block, 'text', 'de'), counted()]).toEqual(['ok', 0])
+		block.translationSources = { de: { text: sourceHash('Hello') } }
+		block.attributes.text = toRichText('Hello', 'center')!
+		expect([blockFieldState(block, 'text', 'de'), counted()]).toEqual(['ok', 0])
 		block.attributes.text = doc('Bye')
 		expect(blockFieldState(block, 'text', 'de')).toBe('outdated')
 	})
@@ -174,7 +191,9 @@ describe('rich text in blocks', () => {
 		setActivePinia(createPinia())
 		const store = useEditorStore()
 		store.pageId = 'p1'
-		store.setBlocks([text({ attributes: { text: 'Hello', alignment: 'center' }, translations: { de: { text: 'Hallo' } } })])
+		store.setBlocks([
+			text({ attributes: { text: 'Hello', alignment: 'center' }, translations: { de: { text: 'Hallo' } } }),
+		])
 		store.updateBlockAttributes('t', { blockWidth: 'wide' }) // history baseline
 		const block = () => store.findBlockById('t')!
 		const { value, original, write } = useBlockRichText(block, 'text', () => block().attributes.alignment)
@@ -212,7 +231,7 @@ describe('rich text in blocks', () => {
 		store.updateBlockAttributes('t', { text: doc('later') }, 't:2')
 		store.updateBlockTranslation('t', 'de', { text: doc('H') }, 't:de')
 		store.updateBlockTranslation('t', 'de', { text: doc('Ha') }, 't:de')
-		expect(store.findBlockById('t')!.translationSources!.de!.text).toBe(sourceHash(richTextSource(doc('later'))))
+		expect(store.findBlockById('t')!.translationSources!.de!.text).toBe(sourceHash('later'))
 
 		store.undo()
 		expect(store.findBlockById('t')!.translations).toBeUndefined()
@@ -296,7 +315,11 @@ describe('editing a language', () => {
 		store.updateBlockTranslation('c', 'de', { title: 'Karte' })
 		expect(store.findBlockById('c')!.translationSources).toEqual({ de: { title: sourceHash('Card') } })
 		store.setPageText('de', { title: 'Über uns' })
-		expect(store.pageTranslations.de!.sources).toEqual({ title: sourceHash('About'), metaTitle: '', metaDescription: '' })
+		expect(store.pageTranslations.de!.sources).toEqual({
+			title: sourceHash('About'),
+			metaTitle: '',
+			metaDescription: '',
+		})
 		expect(store.translationStatus.de!.outdated).toBe(0)
 
 		store.updateBlockAttributes('c', { title: 'New card' })

@@ -47,7 +47,12 @@ async function select() {
 				:aria-label="expanded ? $t('editor.collapse') : $t('editor.expand')"
 				@click="outline.toggle(block.id)"
 			>
-				<Icon name="chevron" :size="12" :rotate="expanded ? 270 : 180" class="transition-transform" />
+				<Icon
+					name="chevron"
+					:size="12"
+					:rotate="expanded ? 270 : 180"
+					class="transition-transform"
+				/>
 			</button>
 			<span
 				v-else

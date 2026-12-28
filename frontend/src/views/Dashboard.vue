@@ -23,7 +23,9 @@ async function logout() {
 		<h1 class="text-2xl font-bold mb-24">{{ $t('admin.nav.dashboard') }}</h1>
 
 		<div class="mb-24 flex flex-wrap items-center justify-between gap-16">
-			<p class="m-0 text-black opacity-70">{{ $t('admin.dashboard.welcome', { name: user?.displayName || user?.email || $t('admin.nav.user') }) }}</p>
+			<p class="m-0 text-black opacity-70">
+				{{ $t('admin.dashboard.welcome', { name: user?.displayName || user?.email || $t('admin.nav.user') }) }}
+			</p>
 			<Button
 				variant="outline"
 				data-testid="dashboard-logout"

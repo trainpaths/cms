@@ -128,7 +128,8 @@ single pages as JSON (`lib/pageExport.ts`, `POST /api/pages/import`, always a ne
   same against a managed Postgres and any S3 store; blobs go through `IBlobStorage`, never SeaweedFS internals.
 - **Consistent backup**: a REPEATABLE READ transaction exports its snapshot (`pg_export_snapshot()`), reads the media
   keys and runs `pg_dump --snapshot=…` while open, so dump and key list are the same instant. A blob deleted before it's
-  copied is listed in `missing-media.json` (no lock on media deletes). Written to `.partial`, renamed when complete.
+  copied is listed in `missing-media.json` (no lock on media deletes). Written to `.partial`, renamed when complete; what a
+  crash leaves (`.partial`, `.work/*`: a database dump each) is deleted at the next start.
 - **Originals only**: resized variants aren't in the archive, a restore marks all media as to do and the background job
   makes them again (so archives from before variants existed restore the same way).
 - **Left out** (`BackupTables.DataExcluded`): rows of `backup_settings` (the schedule survives a restore),
@@ -138,9 +139,11 @@ single pages as JSON (`lib/pageExport.ts`, `POST /api/pages/import`, always a ne
   backup (the undo) → maintenance gate (every other `/api` request 503) → upload the archive's blobs (GUID keys:
   additive, harmless if the next step fails) → `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` + `pg_restore -f -`
   piped into **one** `psql --single-transaction` (all or nothing; psql's input closes only after pg_restore succeeded,
-  since end of input commits) → clear Npgsql pools → migrate (older backups catch up) → write the schedule back →
+  since end of input commits) → clear Npgsql pools → set the database up like at a start (`DatabaseSetup`: migrate, super admin,
+  locked config pages, main menu; older backups catch up) → write the schedule back →
   mark all media as without variants → delete blobs no restored media row references (variants: by the id in their name) →
-  re-render everything (and once more when the variants are ready).
+  re-render everything (and once more when the variants are ready). From the schema swap on it runs to the end even when
+  the browser disconnects: stopping there would leave an old schema without its migrations.
   Not `pg_restore --clean`: it drops only what the dump has, so tables of newer migrations would survive and break the
   migrate. The DB user must own the `public` schema (the compose superuser does; managed DBs: the database owner).
 - **Schedule** (`BackupSchedule`, UTC): daily (time), weekly (weekday), biweekly (every 14 days from the first
@@ -210,7 +213,8 @@ nginx, the HTML endpoint, the renderer keys and the language prefixes, for a cos
   translations and their source hashes; `parsePageExport` does the same for old export files).
 - **Categories = tags** (live, no snapshot): post lists filter by them.
 - **Post lists render from the state**: every published post as a summary (`PublicPostSummary`: title, slug, hero,
-  description = meta description else the first paragraph, tags, publishedAt; newest first) rides in `RenderState` /
+  description = meta description else the first paragraph, cut to the same 200 characters (`PublishedExcerpts`, written on
+  publish, so no blocks are loaded), tags, publishedAt; newest first) rides in `RenderState` /
   `PublicStateResponse` (`posts`) and `PublicCache` (per language), so a list is server-rendered like the menu, not
   fetched. A change a card shows (post published/unpublished, live content or slug, a published post's tags) →
   `Refresh()` (quiet re-render of everything + `data-refresh`, `PageUpdate.PostsChanged`). The HTML embeds them only when
@@ -257,7 +261,7 @@ Text with bold, links and headings lives in the **Text block** (named `paragraph
 - `translationSources` (optional, same shape, string values ≤ 16 chars): per translation, the editor's hash of the
   default text it was made from (outdated check); opaque to the API, never public. Page translations carry the same in
   `sources` (`{ title, metaTitle, metaDescription }`, "" = none).
-- The backend does **not** know block types. It validates structure only (`PageService.ValidateBlocks`):
+- The backend does **not** know block types. It validates structure only (`PageBlocks.Validate`):
   non-empty `id` (≤64), `name` matches `^[a-z0-9-]+$`, attribute (and translation) values are string/number/boolean
   or a **rich text document**, depth ≤ 10, ≤ 2000 blocks. Explicit JSON nulls for `attributes`/`innerBlocks` are normalized to empty.
 - A document (`RichTextNode`, see Rich text) is the one object allowed as a value: checked and normalized by
@@ -312,17 +316,17 @@ snapshot** (`PublishedTitle`, `PublishedMetaTitle`, `PublishedMetaDescription`, 
 
 ## Slugs and the public route
 - Public URL is `/{slug}` (clean, single segment). vue-router ranks static routes above `/:slug`, so app
-  routes always win; the API additionally rejects `PageService.ReservedSlugs`
+  routes always win; the API additionally rejects `PageSlugs.Reserved`
   (customer screens `login`, `register`, `forgot-password`, `reset-password`, `verify-email`, `user` (account pages
   `/user/*`), then `dashboard`, `admin`, `api`, `health`, `assets`, `_diagnostics`). **Adding a top-level frontend
-  route? Add its first segment to `ReservedSlugs`.**
+  route? Add its first segment to `PageSlugs.Reserved`.**
 - Slug rules: kebab-case, 1–100 chars. Omitted on create → generated from the title, de-duplicated with
   `-2`, `-3`…; a reserved generated slug gets `-page`. An explicitly taken slug → 409.
 - Slug changes are saved separately from content (`PUT` with only `slug`) so a bad slug never blocks autosave.
-- `ReservedSlugs` also routes requests: nginx sends every single-segment path to the API's HTML endpoint, which
+- `PageSlugs.Reserved` also routes requests: nginx sends every single-segment path to the API's HTML endpoint, which
   answers customer screens itself and the other reserved ones with the admin SPA (see Public pages). A frontend route
   missing from the list gets a 404.
-- On a localized site the language codes are reserved too (`PageService.SlugError`: `/de` is the German home); a
+- On a localized site the language codes are reserved too (`PageSlugs.Validate`: `/de` is the German home); a
   title that slugifies to one gets `-page`. A page that already had a newly configured code as slug is unreachable:
   logged as a warning on startup, never renamed automatically.
 
@@ -419,7 +423,7 @@ staff save ─► API IRenderQueue ─► RenderWorker ─POST /render─► ren
 - **Site meta** (`src/public/head.ts`): document title "{page meta title, else page title} | {firm name}", on home
   without a meta title the firm name alone (rules + h1/og:title: `src/lib/titles.ts`; separator: `site.titleSeparator`,
   a build-time define); description = page meta description, else the first
-  paragraph; og:site_name = firm name; og:image = first image, else the site's share image (resized, with its size); `<html lang>` = the
+  paragraph; og:site_name = firm name; og:image = a post's hero, else the first image, else the site's share image (resized, with its size); `<html lang>` = the
   render's language tag (the template carries the default's from `cms()`; `splice` replaces it per render); on a
   localized site canonical = the language's URL, `hreflang` alternates for every language + `x-default` (unprefixed),
   `og:locale` + `og:locale:alternate`.
@@ -496,14 +500,16 @@ remaining phases (one PR each): `claude-context/localization/` (README first).
   it was made from (`sourceHash`, FNV-1a, in `translationSources` / page `sources`). A translation whose recorded hash
   differs from the current default text is *outdated*: counted next to the untranslated ones, the block gets an amber
   ring (page fields an amber border), "Translate missing fields" includes them. Editing the translation records the
-  current hash again. Translations without a hash (written before this existed) count as up to date. The hash, not a
+  current hash again. Rich text is hashed without its formatting (`textSource`: words, line breaks, link targets), since
+  every translation has its own; a hash v0.8.0 recorded with the formatting still counts.
+  Translations without a hash (written before this existed) count as up to date. The hash, not a
   copy of the old text: it only has to tell "changed", and stays tiny in the jsonb.
 - **Machine translation** (Phase 4, optional): with `DEEPL_API_KEY` set, the editor offers "Translate missing fields"
   (and "Re-translate all", behind a confirm) for the edited language: `core/translatable.ts` `textFields` collects the
   default-language text of every untranslated or outdated translatable field (+ title/meta), one `POST /api/translate` (staff,
-  ≤500 texts, ≤10 000 chars each, source = default language), results land in the working copy as one change and one
+  ≤500 texts, ≤20 000 chars each (ours, so one always fits a DeepL request; the editor skips a longer paragraph's text and says so, and keeps what came back when a request fails), source = default language), results land in the working copy as one change and one
   undo step (`applyTranslations`). Nothing is saved or published by itself: the owner reviews, saves, publishes.
-  `ITranslator` seam → `DeepLTranslator` (free keys `:fx` → api-free.deepl.com; batches of ≤ 50 texts and ≤ 100 KB, 3 in parallel; `EN-US`/`EN-GB`,
+  `ITranslator` seam → `DeepLTranslator` (free keys `:fx` → api-free.deepl.com; batches of ≤ 50 texts and ≤ 120 KB as escaped JSON, 3 in parallel; `EN-US`/`EN-GB`,
   `PT-PT`/`PT-BR` targets; no Swiss German at DeepL → `ß` replaced by `ss` for `de-CH`; empty texts never sent).
   **Privacy**: page text leaves the server to DeepL. The Pro API doesn't keep texts; the free API may use them to
   improve its models. Site owners must know before a key is set. Cost = characters translated (only missing fields by
@@ -516,14 +522,19 @@ remaining phases (one PR each): `claude-context/localization/` (README first).
 - Global request body cap is 64 KB (Kestrel). Page writes raise it to **2 MB** via
   `[RequestSizeLimit]`; nginx has a matching `location /api/pages { client_max_body_size 2m; }`.
 - Media uploads: 10 MB (`MediaController` `[RequestSizeLimit]` + form limit); nginx `location = /api/media` allows 11m.
-- Rate limiting: page and media endpoints use policy `pages` (600/min per IP) — the editor autosaves every
-  4 changes, which the `auth` policy (120/min) would throttle.
+- Rate limiting: page and media endpoints use policy `pages` (600/min per IP) — the editor and its
+  media picker send more than the `auth` policy (120/min) allows.
 
 ## Editor state & saving
 - Pinia store `useEditorStore` (`frontend/src/stores/editor.ts`) holds the page's `blocks` tree.
 - Undo/redo: snapshot history (max 50); every mutation pushes a snapshot.
-- Autosave after 4 changes; saves are **serialized** (a save requested mid-flight re-runs after) so an
-  older snapshot can't overwrite a newer one. Leaving the editor flushes pending changes. Saves only write the working
+- Autosave 2 s after the last change (`AUTOSAVE_DELAY`), only when something differs from the saved copy; leaving a field
+  saves nothing, undo/redo neither (they only restart a wait that runs). A failed one shows its error (gone with the next save
+  that works) and isn't repeated by itself. Any save ends the wait, so
+  a state is sent once. Closing the tab with unsaved changes asks first (`beforeunload`). Saves are **serialized** (a save requested mid-flight re-runs after) so an
+  older snapshot can't overwrite a newer one. **Leaving the editor saves first** (route guard in `Editor.vue`: Back, links,
+  browser history); when that fails (no title, server unreachable) it asks (`UnsavedDialog`) and never drops edits by itself. The draft
+  preview shows the saved copy, so its button saves first too. Saves only write the working
   copy (Draft vs live). Dirty tracking: `isDirty` = the content (title, meta, translations, blocks) differs from the last saved JSON
   (undo back to it = clean); Save is disabled when clean and `savePage` skips clean pages. `publish()`/`unpublish()`
   send `{status}` alone, after any save in flight; the rules for the buttons (header + Page tab) live in one composable
@@ -531,7 +542,8 @@ remaining phases (one PR each): `claude-context/localization/` (README first).
 - `PUT /api/pages/{id}` is the only page write besides create/import/duplicate/delete: a partial update of title, slug,
   meta, blocks, `status` and `tags` (omitted fields untouched), validated as a whole before anything changes, one
   transaction. It answers with the slim `PageSummary` (no 2 MB blocks echo); the pages store merges it plus what was
-  sent into its cached detail (`applySaved`). Tags alone don't bump `UpdatedAt` and render nothing.
+  sent into its cached detail (`applySaved`). Tags alone don't bump `UpdatedAt`; they render nothing, except on a published post
+  (post lists show them).
 - The shell (no stored HTML yet) loads page + main menu + site config in one `GET /api/public/state/{slug}`; dev SSR
   uses the same call.
 

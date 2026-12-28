@@ -23,7 +23,7 @@ public class PageServiceTests
 	[InlineData("  Über   Café!! ", "uber-cafe")]
 	[InlineData("---", "page")]
 	public void Slugify_ProducesKebabCase(string input, string expected) =>
-		PageService.Slugify(input).Should().Be(expected);
+		PageSlugs.Slugify(input).Should().Be(expected);
 
 	[Theory]
 	[InlineData("about-us", true)]
@@ -35,7 +35,7 @@ public class PageServiceTests
 	[InlineData("user", false)]
 	[InlineData("profile", true)]
 	public void ValidateSlug_EnforcesFormatAndReservedWords(string slug, bool valid) =>
-		(PageService.ValidateSlug(slug) is null).Should().Be(valid);
+		(PageSlugs.Validate(slug) is null).Should().Be(valid);
 
 	[Fact]
 	public async Task Create_WithoutSlug_GeneratesUniqueSlugFromTitle()
@@ -153,7 +153,7 @@ public class PageServiceTests
 	{
 		var block = Block("paragraph");
 		block.Translations = new() { [code] = new() { ["text"] = Json("\"x\"") } };
-		PageService.ValidateBlocks([block]).Should().Contain("language code");
+		PageBlocks.Validate([block]).Should().Contain("language code");
 	}
 
 	[Fact]
@@ -161,16 +161,16 @@ public class PageServiceTests
 	{
 		var bad = Block("paragraph");
 		bad.Translations = new() { ["de"] = new() { ["text"] = Json("[1]") } };
-		PageService.ValidateBlocks([bad]).Should().Contain("must be a string");
+		PageBlocks.Validate([bad]).Should().Contain("must be a string");
 
 		var empty = Block("paragraph");
 		empty.Translations = new() { ["de"] = new(), ["xx"] = new() { ["text"] = Json("\"kept\"") } };
-		PageService.ValidateBlocks([empty]).Should().BeNull();
+		PageBlocks.Validate([empty]).Should().BeNull();
 		empty.Translations.Should().ContainKey("xx").And.NotContainKey("de"); // unknown codes are kept
 
 		var none = Block("paragraph");
 		none.Translations = new() { ["de"] = new() };
-		PageService.ValidateBlocks([none]).Should().BeNull();
+		PageBlocks.Validate([none]).Should().BeNull();
 		none.Translations.Should().BeNull();
 	}
 
@@ -179,15 +179,15 @@ public class PageServiceTests
 	{
 		var badCode = Block("paragraph");
 		badCode.TranslationSources = new() { ["German"] = new() { ["text"] = "1a2b3c4d" } };
-		PageService.ValidateBlocks([badCode]).Should().Contain("language code");
+		PageBlocks.Validate([badCode]).Should().Contain("language code");
 
 		var tooLong = Block("paragraph");
-		tooLong.TranslationSources = new() { ["de"] = new() { ["text"] = new string('a', PageService.MaxSourceHashLength + 1) } };
-		PageService.ValidateBlocks([tooLong]).Should().Contain("translation sources");
+		tooLong.TranslationSources = new() { ["de"] = new() { ["text"] = new string('a', PageTexts.MaxSourceHashLength + 1) } };
+		PageBlocks.Validate([tooLong]).Should().Contain("translation sources");
 
 		var empty = Block("paragraph");
 		empty.TranslationSources = new() { ["de"] = new() };
-		PageService.ValidateBlocks([empty]).Should().BeNull();
+		PageBlocks.Validate([empty]).Should().BeNull();
 		empty.TranslationSources.Should().BeNull();
 	}
 
@@ -377,7 +377,7 @@ public class PageServiceTests
 
 	[Fact]
 	public void ValidateBlocks_RejectsNonPrimitiveAttributes() =>
-		PageService.ValidateBlocks([Block("card", new() { ["nested"] = Json("{\"a\":1}") })])
+		PageBlocks.Validate([Block("card", new() { ["nested"] = Json("{\"a\":1}") })])
 			.Should().Contain("nested");
 
 	[Fact]
@@ -394,7 +394,7 @@ public class PageServiceTests
 			["fr"] = new() { ["text"] = Json("\"Salut\"") }, // a plain string next to a document
 		};
 
-		PageService.ValidateBlocks([block]).Should().BeNull();
+		PageBlocks.Validate([block]).Should().BeNull();
 		block.Attributes["text"].GetRawText().Should()
 			.Be("""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hi"}]}]}""");
 		block.Attributes["empty"].GetString().Should().Be("");
@@ -412,10 +412,10 @@ public class PageServiceTests
 	[InlineData("""{ "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "x", "marks": [{ "type": "link", "attrs": { "href": "javascript:alert(1)" } }] }] }] }""")]
 	public void ValidateBlocks_RejectsAnyOtherObject(string value)
 	{
-		PageService.ValidateBlocks([Block("paragraph", new() { ["text"] = Json(value) })]).Should().Contain("rich text");
+		PageBlocks.Validate([Block("paragraph", new() { ["text"] = Json(value) })]).Should().Contain("rich text");
 		var translated = Block("paragraph");
 		translated.Translations = new() { ["de"] = new() { ["text"] = Json(value) } };
-		PageService.ValidateBlocks([translated]).Should().Contain("de.text");
+		PageBlocks.Validate([translated]).Should().Contain("de.text");
 	}
 
 	[Fact]
@@ -424,10 +424,10 @@ public class PageServiceTests
 		var half = Json($$"""{ "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "{{new string('a', RichText.MaxTextLength / 2 + 1)}}" }] }] }""");
 		Block Text() => Block("paragraph", new() { ["text"] = half });
 
-		PageService.ValidateBlocks([Text(), Block("card", null, Text())]).Should().Contain("characters");
+		PageBlocks.Validate([Text(), Block("card", null, Text())]).Should().Contain("characters");
 		var translated = Text();
 		translated.Translations = new() { ["de"] = new() { ["text"] = half } };
-		PageService.ValidateBlocks([translated]).Should().BeNull();
+		PageBlocks.Validate([translated]).Should().BeNull();
 	}
 
 	[Fact]
@@ -443,27 +443,40 @@ public class PageServiceTests
 	}
 
 	[Fact]
+	public void PostExcerpts_AreCutTo200Characters_BetweenWords()
+	{
+		static string Of(string text) => PostExcerpts.Of(new() { [""] = text }, null);
+
+		Of(new string('a', 200)).Should().Be(new string('a', 200));
+		Of(new string('a', 201)).Should().Be(new string('a', 199) + "…");
+		Of(new string('a', 190) + " bcd efghijkl").Should().Be(new string('a', 190) + " bcd…");
+		Of(new string('a', 199) + " b").Should().Be(new string('a', 199) + "…");
+		// an emoji is two chars: whole or not at all
+		Of(new string('a', 198) + "😀😀").Should().Be(new string('a', 198) + "…");
+	}
+
+	[Fact]
 	public void ValidateBlocks_RejectsInvalidName() =>
-		PageService.ValidateBlocks([Block("Bad Name")]).Should().NotBeNull();
+		PageBlocks.Validate([Block("Bad Name")]).Should().NotBeNull();
 
 	[Fact]
 	public void ValidateBlocks_RejectsTooDeepNesting()
 	{
 		var block = Block("card");
 		var root = block;
-		for (var i = 0; i < PageService.MaxDepth; i++)
+		for (var i = 0; i < PageBlocks.MaxDepth; i++)
 		{
 			var child = Block("card");
 			block.InnerBlocks.Add(child);
 			block = child;
 		}
 
-		PageService.ValidateBlocks([root]).Should().Contain("nested");
+		PageBlocks.Validate([root]).Should().Contain("nested");
 	}
 
 	[Fact]
 	public void ValidateBlocks_AcceptsNestedPrimitiveTree() =>
-		PageService.ValidateBlocks([
+		PageBlocks.Validate([
 			Block("card", new() { ["title"] = Json("\"Hi\""), ["wide"] = Json("true") },
 				Block("link", new() { ["label"] = Json("\"x\""), ["level"] = Json("2") })),
 		]).Should().BeNull();

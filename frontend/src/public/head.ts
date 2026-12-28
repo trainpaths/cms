@@ -46,12 +46,12 @@ export function description(blocks: BlockInstance[]): string {
 	return ''
 }
 
-/** The first image (image or card block) on the page, else the site's share image. */
+/** A post's hero, else the first image (image or card block) on the page, else the site's share image. */
 function previewImage(state: PublicState): MediaRef | null {
 	const page = state.page
 	if (!page) return null
-	for (const block of walk(page.blocks)) {
-		const id = block.attributes.mediaId
+	const ids = [page.heroMediaId, ...[...walk(page.blocks)].map((block) => block.attributes.mediaId)]
+	for (const id of ids) {
 		if (!id) continue
 		const media = page.media.find((m) => m.id === id)
 		if (media) return media
@@ -62,7 +62,7 @@ function previewImage(state: PublicState): MediaRef | null {
 /**
  * `<head>` tags for a server-rendered public page: title, description (meta description, else the first paragraph),
  * canonical, Open Graph / Twitter card (og:title = the title without the firm name, og:site_name = firm name, og:image =
- * first image or the site's share image, resized), favicon. Link-preview scrapers (Slack, WhatsApp, LinkedIn...) run no JS,
+ * the post's hero, the first image or the site's share image, resized), favicon. Link-preview scrapers (Slack, WhatsApp, LinkedIn...) run no JS,
  * so this is all they see.
  */
 export function headTags(state: PublicState, t: Translate): string {
@@ -113,7 +113,10 @@ export function headTags(state: PublicState, t: Translate): string {
 		const { url: src, width, height } = shareImage(image)
 		tags.push(meta('property', 'og:image', state.baseUrl + src))
 		if (width && height)
-			tags.push(meta('property', 'og:image:width', String(width)), meta('property', 'og:image:height', String(height)))
+			tags.push(
+				meta('property', 'og:image:width', String(width)),
+				meta('property', 'og:image:height', String(height)),
+			)
 	}
 	tags.push(meta('name', 'twitter:card', image ? 'summary_large_image' : 'summary'))
 	return tags.join('\n')

@@ -73,11 +73,11 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, MediaVari
 	public async Task<ServiceResult<MediaItem>> UploadAsync(IFormFile file, string? alt, Guid staffId, CancellationToken ct)
 	{
 		if (file.Length == 0)
-			return ServiceResult<MediaItem>.Fail(ServiceError.Invalid, "File is empty.");
+			return ServiceResult.Invalid("File is empty.");
 		if (file.Length > MaxUploadBytes)
-			return ServiceResult<MediaItem>.Fail(ServiceError.Invalid, $"File exceeds {MaxUploadBytes / 1024 / 1024} MB.");
+			return ServiceResult.Invalid($"File exceeds {MaxUploadBytes / 1024 / 1024} MB.");
 		if (alt is { Length: > MediaLimits.MaxAltLength })
-			return ServiceResult<MediaItem>.Fail(ServiceError.Invalid, $"Alt text exceeds {MediaLimits.MaxAltLength} characters.");
+			return ServiceResult.Invalid($"Alt text exceeds {MediaLimits.MaxAltLength} characters.");
 
 		// ≤10 MB, buffered: needed for sniffing anyway and gives S3 a seekable stream with a length
 		using var buffer = new MemoryStream((int)file.Length);
@@ -86,13 +86,12 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, MediaVari
 
 		var format = Formats.FirstOrDefault(f => f.Matches(bytes));
 		if (format.ContentType is null)
-			return ServiceResult<MediaItem>.Fail(ServiceError.Invalid,
-				"Unsupported file type. Allowed: JPEG, PNG, GIF, WebP, AVIF.");
+			return ServiceResult.Invalid("Unsupported file type. Allowed: JPEG, PNG, GIF, WebP, AVIF.");
 
 		// header only, before anything decodes it: a small file can hold a huge image
 		var data = buffer.ToArray();
 		if (ImageVariants.ReadSize(data) is { Pixels: > ImageVariants.MaxPixels } size)
-			return ServiceResult<MediaItem>.Fail(ServiceError.Invalid,
+			return ServiceResult.Invalid(
 				$"Image is too large ({size.Width} x {size.Height} pixels). Allowed: {ImageVariants.MaxPixels / 1_000_000} megapixels.");
 
 		var asset = new MediaAsset
@@ -122,7 +121,7 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, MediaVari
 
 		await variants.CreateOrQueueAsync(asset.Id, data, ct);
 		await db.Entry(asset).ReloadAsync(ct);
-		return ServiceResult<MediaItem>.Ok(ToItem(asset));
+		return ServiceResult.Ok(ToItem(asset));
 	}
 
 	/// <summary><see cref="MediaUpdate.AltChanged"/>: rendered pages show the alt text, the display name they don't.</summary>
@@ -130,20 +129,20 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, MediaVari
 	{
 		var asset = await db.MediaAssets.FirstOrDefaultAsync(m => m.Id == id, ct);
 		if (asset is null)
-			return ServiceResult<MediaUpdate>.Fail(ServiceError.NotFound);
+			return ServiceResult.NotFound;
 
 		if (req.FileName is not null)
 		{
 			var name = new string(req.FileName.Where(c => !char.IsControl(c)).ToArray()).Trim();
 			if (name.Length == 0)
-				return ServiceResult<MediaUpdate>.Fail(ServiceError.Invalid, "File name must not be empty.");
+				return ServiceResult.Invalid("File name must not be empty.");
 			asset.FileName = name;
 		}
 		var alt = req.Alt?.Trim() ?? "";
 		var altChanged = alt != asset.Alt;
 		asset.Alt = alt;
 		await db.SaveChangesAsync(ct);
-		return ServiceResult<MediaUpdate>.Ok(new MediaUpdate(ToItem(asset), altChanged));
+		return ServiceResult.Ok(new MediaUpdate(ToItem(asset), altChanged));
 	}
 
 	/// <summary>Deletes the blobs, then the row: a failed blob delete leaves the entry for a retry.</summary>

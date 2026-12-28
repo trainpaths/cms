@@ -24,7 +24,7 @@ public sealed class TokenCleanupService(
 					"Token cleanup removed {RefreshTokens} refresh and {VerificationTokens} verification tokens.",
 					refresh, verification);
 			}
-			catch (Exception ex) when (ex is not OperationCanceledException)
+			catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
 			{
 				logger.LogError(ex, "Token cleanup failed.");
 			}
