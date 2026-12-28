@@ -245,7 +245,8 @@ public sealed class BackupService(
 	/// Replaces the database and media with the archive's. Order matters: check everything first, take a
 	/// <c>pre-restore</c> backup, then (API in maintenance) upload the blobs (keys are unique: additive), swap the database
 	/// in one transaction, migrate, carry the backup schedule over and drop blobs nothing references any more. Archives hold
-	/// no resized variants: every image is marked as to do and the background job makes them again.
+	/// no resized variants: every image is marked as to do and the background job makes them again. <paramref name="ct"/>
+	/// (the request) counts only until the database swap.
 	/// </summary>
 	public async Task<ServiceResult<string>> RestoreAsync(string name, CancellationToken ct)
 	{
@@ -286,6 +287,8 @@ public sealed class BackupService(
 					await blobs.PutAsync(key, buffer, MediaService.ContentTypeOf(key), ct);
 				}, ct);
 
+				// from here to the end, even when the browser is gone: half a restore is an old schema without its migrations
+				ct = CancellationToken.None;
 				try
 				{
 					await dumper.ReplaceAsync(ConnectionString, dumpFile, ct);

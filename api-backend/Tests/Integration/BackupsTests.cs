@@ -12,8 +12,10 @@ using api_backend.Models.Dto;
 using api_backend.Services.Auth.JWT;
 using api_backend.Services.Backup;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace api_backend.Tests.Integration;
 
@@ -108,6 +110,40 @@ public class BackupsTests : IClassFixture<ApiFactory>
 		{
 			File.Exists(Path.Combine(_factory.BackupDirectory, name)).Should().BeTrue(name);
 			File.Delete(Path.Combine(_factory.BackupDirectory, name));
+		}
+	}
+
+	[Fact]
+	public async Task Restore_IsFinished_WhenTheBrowserLeavesDuringTheSwap()
+	{
+		using var request = new CancellationTokenSource();
+		await using var app = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+		{
+			s.RemoveAll<IDatabaseDumper>();
+			s.AddSingleton<IDatabaseDumper>(new LeavingDumper(request));
+		}));
+		using var scope = app.Services.CreateScope();
+		var backups = scope.ServiceProvider.GetRequiredService<BackupService>();
+		var backup = (await backups.CreateAsync(BackupKind.Manual, Ct)).Value!;
+
+		var restored = await backups.RestoreAsync(backup.Name, request.Token);
+
+		request.IsCancellationRequested.Should().BeTrue();
+		restored.Value.Should().StartWith("pre-restore-");
+		backups.Delete(backup.Name);
+		backups.Delete(restored.Value!);
+	}
+
+	/// <summary>Without the Postgres tools: nothing is swapped, but the request ends in the middle of it.</summary>
+	private sealed class LeavingDumper(CancellationTokenSource request) : IDatabaseDumper
+	{
+		public Task DumpAsync(string connectionString, string snapshot, string targetFile, CancellationToken ct) =>
+			File.WriteAllTextAsync(targetFile, "dump", ct);
+
+		public async Task ReplaceAsync(string connectionString, string dumpFile, CancellationToken ct)
+		{
+			await request.CancelAsync();
+			ct.ThrowIfCancellationRequested();
 		}
 	}
 
