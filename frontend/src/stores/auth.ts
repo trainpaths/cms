@@ -163,13 +163,17 @@ export const useAuthStore = defineStore('auth', () => {
 			})
 			setSession(type, data)
 			return true
-		} catch {
-			clearAuthData()
+		} catch (err) {
+			// offline, 429, 503 (deploy, restore): the cookie is still good, a later try gets through
+			if (err instanceof ApiError && (err.status === 401 || err.status === 403)) clearAuthData()
 			return false
 		}
 	}
 
-	/** Exchanges the refresh cookie for a new access token; concurrent callers share one request. */
+	/**
+	 * Exchanges the refresh cookie for a new access token; concurrent callers share one request. False with `authType`
+	 * still set = the server couldn't be asked, null = it refused: signed out.
+	 */
 	function refreshAuth(): Promise<boolean> {
 		if (!authType.value) return Promise.resolve(false)
 		refreshing ??= doRefresh(authType.value).finally(() => {

@@ -310,8 +310,9 @@ their server-rendered `<head>` (`headTags()` in `src/public/head.ts`, falls back
 
 ## Token refresh (`src/interceptors.ts`)
 `setupInterceptors(onUnauthenticated)`, installed by both apps. On 401 (except login/register/refresh/logout):
-single-flight `refreshAuth()`, replay the request; on failure clear auth and call `onUnauthenticated` (admin →
-`/admin/login`, public → `/login?redirect=<current>`). Logout / password change: the component emits, its parent
+single-flight `refreshAuth()`, replay the request. Refresh refused (401/403) → clear auth and call `onUnauthenticated`
+(admin → `/admin/login`, public → `/login?redirect=<current>`); refresh not answered (offline, 429, 503) → only the call
+fails, the session stays. Logout / password change: the component emits, its parent
 navigates (`ProfileDetails` `logged-out` + `passwordTo` prop, `ChangePasswordForm` `changed` + `backTo`).
 
 ## UI library (`@trainpaths/nb-ui`, separate public repo github.com/trainpaths/nb-ui)

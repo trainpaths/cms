@@ -10,8 +10,8 @@ const NO_REFRESH = /\/api\/auth\/(customer|staff)\/(login|register|refresh|logou
 const replayable = new WeakMap<Request, Request>()
 
 /**
- * Bearer token, refresh-and-replay on 401, `ApiError`s. `onUnauthenticated` runs when a 401 survives the refresh
- * (session gone, auth already cleared): the app sends the user to its login screen.
+ * Bearer token, refresh-and-replay on 401, `ApiError`s. `onUnauthenticated` runs when the server refuses the refresh
+ * too (session gone, auth already cleared): the app sends the user to its login screen.
  */
 export function setupInterceptors(onUnauthenticated: () => void) {
 	client.interceptors.request.use((request) => {
@@ -32,6 +32,9 @@ export function setupInterceptors(onUnauthenticated: () => void) {
 			retry.headers.set('Authorization', `Bearer ${authStore.accessToken}`)
 			return fetch(retry)
 		}
+
+		// refresh didn't get through: maybe still signed in, only this call fails
+		if (authStore.authType) return response
 
 		authStore.clearAuthData()
 		onUnauthenticated()
