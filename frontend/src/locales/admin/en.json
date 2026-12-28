@@ -202,7 +202,6 @@
 			"link": "Link",
 			"linkRule": "Enter the whole address, starting with https://",
 			"title": "Title",
-			"titleRequired": "A title is required.",
 			"description": "Description",
 			"image": "Image",
 			"openLink": "Open link",

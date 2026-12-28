@@ -202,7 +202,6 @@
 			"link": "Lien",
 			"linkRule": "Saisissez l'adresse complète, avec https://",
 			"title": "Titre",
-			"titleRequired": "Un titre est requis.",
 			"description": "Description",
 			"image": "Image",
 			"openLink": "Ouvrir le lien",

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { test, expect, createPage, insertBlock, publish, uploadImage } from '../../fixtures/staff.fixture'
 
 const unique = () => crypto.randomUUID().slice(0, 8)
@@ -44,6 +45,8 @@ test('an external post: created and edited in a modal, a card that leads to the 
 	await save.click()
 	const { id, slug, hasUnpublishedChanges } = await (await response).json()
 	expect(hasUnpublishedChanges).toBe(false)
+	// leaves the title's address to a page
+	expect(slug).toMatch(/^external-/)
 
 	// the editor sends a direct link back to the list
 	await page.goto(`/admin/pages/${id}`)
@@ -66,4 +69,35 @@ test('an external post: created and edited in a modal, a card that leads to the 
 	await expect(card).toHaveAttribute('href', link)
 	await expect(card).toHaveAttribute('target', '_blank')
 	expect((await visitor.request.get(`/api/public/pages/${slug}`)).status()).toBe(404)
+})
+
+test('the modal shows what is stored now, not what the list had: an edit keeps a change made elsewhere', async ({
+	staffPage: page,
+}) => {
+	const title = `Elsewhere ${unique()}`
+	const row = (tab: Page) => tab.getByTestId('page-row').filter({ hasText: title })
+	const dialog = (tab: Page) => tab.getByTestId('external-post-dialog')
+	const save = async (tab: Page) => {
+		await dialog(tab).getByTestId('page-edit-save').click()
+		await expect(dialog(tab)).toHaveCount(0)
+	}
+	await page.goto('/admin/posts')
+	await page.getByTestId('external-post-new').click()
+	await dialog(page).getByTestId('external-post-title').fill(title)
+	await dialog(page).getByTestId('external-post-url').fill('https://external.example/')
+	await save(page)
+	await expect(row(page).getByText('Published')).toBeVisible()
+
+	const other = await page.context().newPage()
+	await other.goto('/admin/posts')
+	await row(other).getByText(title).click()
+	await dialog(other).getByTestId('page-edit-published').uncheck()
+	await save(other)
+	await expect(row(other).getByText('Draft')).toBeVisible()
+
+	await row(page).getByText(title).click()
+	await expect(dialog(page).getByTestId('page-edit-published')).not.toBeChecked()
+	await dialog(page).getByTestId('external-post-description').fill('Still a draft')
+	await save(page)
+	await expect(row(page).getByText('Draft')).toBeVisible()
 })
