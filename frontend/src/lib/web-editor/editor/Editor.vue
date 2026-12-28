@@ -7,7 +7,8 @@ import EditorHeader from './EditorHeader.vue'
 import EditorLayout from './EditorLayout.vue'
 import { useEditorStore } from '../../../stores/editor'
 import { useKeyboardNav } from '../composables/useKeyboardNav'
-import { CloseButton, Loading, useUnsavedChanges } from '@trainpaths/nb-ui'
+import { Loading, useUnsavedChanges } from '@trainpaths/nb-ui'
+import ErrorBanner from '../../../components/ErrorBanner.vue'
 import UnsavedDialog from '../../../components/UnsavedDialog.vue'
 import { registerAllBlocks } from '../core/blockTypes'
 import { DEFAULT_LANGUAGE, languageLabel } from '../../../i18n/languages'
@@ -79,20 +80,11 @@ watch(
 </script>
 
 <template>
-	<div
-		v-if="store.errorMessage"
-		class="fixed left-1/2 top-16 z-50 -translate-x-1/2 transform"
-	>
-		<div
-			class="flex items-center gap-12 rounded-md border border-red-200 bg-red-50 px-16 py-8 text-sm text-red-700 shadow-lg"
-		>
-			<span>{{ store.errorMessage }}</span>
-			<CloseButton
-				:label="$t('admin.dismiss')"
-				@click="store.dismissError()"
-			/>
-		</div>
-	</div>
+	<ErrorBanner
+		:message="store.errorMessage"
+		floating
+		@dismiss="store.dismissError()"
+	/>
 
 	<Loading
 		v-if="store.loading && !store.pageId"

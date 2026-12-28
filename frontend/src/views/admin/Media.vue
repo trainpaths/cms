@@ -12,6 +12,7 @@ import {
 	useMediaStore,
 	type MediaItem,
 } from '../../lib/web-editor'
+import ErrorBanner from '../../components/ErrorBanner.vue'
 import MediaImage from '../../components/MediaImage.vue'
 
 const media = useMediaStore()
@@ -96,23 +97,11 @@ function formatSize(bytes: number) {
 </script>
 
 <template>
-	<div
-		v-if="errorMessage"
-		class="fixed left-1/2 top-16 z-50 -translate-x-1/2 transform"
-	>
-		<div
-			class="flex items-center gap-12 rounded-md border border-red-200 bg-red-50 px-16 py-8 text-sm text-red-700 shadow-lg"
-		>
-			<span>{{ errorMessage }}</span>
-			<button
-				class="cursor-pointer border-none bg-transparent text-red-400 hover:text-red-600"
-				:aria-label="$t('admin.dismiss')"
-				@click="errorMessage = null"
-			>
-				&#10005;
-			</button>
-		</div>
-	</div>
+	<ErrorBanner
+		:message="errorMessage"
+		floating
+		@dismiss="errorMessage = null"
+	/>
 
 	<div class="mx-auto max-w-5xl px-16 py-24 font-sans">
 		<div class="mb-12 flex items-center justify-between">
