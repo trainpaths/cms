@@ -174,6 +174,18 @@ public class PostsTests : IClassFixture<ApiFactory>
 		copy!.ExternalUrl.Should().Be("https://example.com/new");
 	}
 
+	[Fact]
+	public async Task ExternalPost_LinkTooLongOnceEncoded_IsRejected()
+	{
+		var token = await CreateStaffTokenAsync();
+		(await SendAsync(HttpMethod.Post, Base, token, new JsonObject
+		{
+			["title"] = "Long link",
+			["kind"] = "post",
+			["externalUrl"] = $"https://example.com/{new string('ü', 1000)}",
+		})).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+	}
+
 	[Theory]
 	[InlineData("")]
 	[InlineData("example.com")]
