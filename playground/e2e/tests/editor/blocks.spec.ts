@@ -41,7 +41,7 @@ test.describe('Block operations', () => {
 		await page.getByTitle('Heading level: Heading 2').click()
 		await page.getByRole('option', { name: 'H4' }).click()
 		await expect(page.getByTitle('Heading level: Heading 4')).toBeVisible()
-		await expect(input).toHaveClass(/text-xl/)
+		await expect(main(page).locator('h4')).toHaveClass(/text-xl/)
 	})
 
 	test('text and its alignment, each block its own', async ({ staffPage: page }) => {

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import BlockList from '../../editor/BlockList.vue'
+import TextField from '../../editor/TextField.vue'
 import MediaActions from '../../media/MediaActions.vue'
 import type { BlockInstance } from '../../core/types'
 import { useSelection } from '../../composables/useSelection'
 import { useBlockText } from '../../composables/useBlockAttribute'
-import { useAutoResize } from '../../composables/useAutoResize'
 import { useMediaImage } from '../../media/useMediaImage'
 import { assignMedia } from '../../media/assignMedia'
 import MediaImage from '../../../../components/MediaImage.vue'
@@ -26,9 +26,6 @@ function choose(mediaId: string) {
 // chosen colours come from the wrapper; defaults only when unset
 const bgClass = computed(() => (props.block.attributes.backgroundColor ? '' : 'bg-white'))
 const hasTextColor = computed(() => !!props.block.attributes.textColor)
-
-const descriptionEl = ref<HTMLTextAreaElement | null>(null)
-useAutoResize(descriptionEl, description)
 </script>
 
 <template>
@@ -72,19 +69,19 @@ useAutoResize(descriptionEl, description)
 		</div>
 
 		<div class="min-w-0 flex-1 p-16">
-			<input
+			<TextField
 				v-model="title"
-				type="text"
-				class="m-0 mb-8 w-full border-none bg-transparent p-0 text-lg font-semibold outline-hidden placeholder:font-normal placeholder:italic placeholder:text-gray-400 focus:ring-0"
+				tag="h3"
+				class="m-0 mb-8 text-lg font-semibold"
 				:class="hasTextColor ? '' : 'text-gray-900'"
 				:placeholder="originalTitle || $t('editor.card.title')"
 			/>
 
-			<textarea
-				ref="descriptionEl"
+			<TextField
 				v-model="description"
-				rows="1"
-				class="m-0 mb-12 block w-full resize-none overflow-hidden border-none bg-transparent p-0 text-sm outline-hidden placeholder:italic placeholder:text-gray-400 focus:ring-0"
+				tag="p"
+				multiline
+				class="m-0 mb-12 text-sm"
 				:class="hasTextColor ? '' : 'text-gray-600'"
 				:placeholder="originalDescription || $t('editor.card.description')"
 			/>

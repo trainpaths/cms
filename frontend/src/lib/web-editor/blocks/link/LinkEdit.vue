@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import InlineToolbar from '../../editor/InlineToolbar.vue'
+import TextField from '../../editor/TextField.vue'
 import type { BlockInstance } from '../../core/types'
 import { useSelection } from '../../composables/useSelection'
 import { useBlockAttribute, useBlockText } from '../../composables/useBlockAttribute'
@@ -30,10 +31,9 @@ const colorClass = computed(() => (props.block.attributes.textColor ? '' : 'text
 			/>
 		</InlineToolbar>
 
-		<input
+		<TextField
 			v-model="label"
-			type="text"
-			class="border-none bg-transparent p-0 outline-hidden placeholder:italic placeholder:text-gray-400 focus:ring-0"
+			class="w-fit max-w-full"
 			:class="colorClass"
 			:placeholder="originalLabel || $t('editor.link.placeholder')"
 		/>

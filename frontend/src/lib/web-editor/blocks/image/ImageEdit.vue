@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import InlineToolbar from '../../editor/InlineToolbar.vue'
+import TextField from '../../editor/TextField.vue'
 import MediaActions from '../../media/MediaActions.vue'
 import type { BlockInstance } from '../../core/types'
 import { useSelection } from '../../composables/useSelection'
@@ -80,10 +81,10 @@ function choose(mediaId: string) {
 				</span>
 				<MediaActions @select="choose($event.id)" />
 			</div>
-			<input
+			<TextField
 				v-model="caption"
-				type="text"
-				class="mt-8 w-full border-none bg-transparent p-0 text-center text-sm text-gray-500 outline-hidden placeholder:italic placeholder:text-gray-400 focus:ring-0"
+				tag="figcaption"
+				class="mt-8 text-center text-sm text-gray-500"
 				:placeholder="originalCaption || $t('editor.image.caption')"
 			/>
 		</figure>
