@@ -57,7 +57,8 @@ editor/EditorHeader.vue   back (stays on phones: the only visible way out), left
                     language, usePageText; hidden < sm → PageSettings shows it; `field-sizing-content`), EditLanguageSelect right after it
                     (localized sites, md+: `components/LanguagePicker.vue` like the site switch, store.editLang +
                     untranslated/outdated count badges), right group: undo/redo, mobile view toggle (phone icon, md+ only:
-                    `max-md:hidden!`, the unlayered `.header-icon-btn` would beat the plain utility), View/Preview link (`eye` icon, like the pages list), Save
+                    `max-md:hidden!`, the unlayered `.header-icon-btn` would beat the plain utility), View/Preview link (`eye` icon, like the pages list; Preview
+                    saves unsaved changes first, not opened when that fails), Save
                     (disabled when clean / saving), Publish ("Publish" / "Publish changes" text button md+, `globe` square
                     button < md, both primary outline; rules, tooltip + confirm from usePublishState), Unpublish (bordered `globe-slash`, only
                     when published; text lg+, icon only sm–lg, hidden < sm: Page tab has it),

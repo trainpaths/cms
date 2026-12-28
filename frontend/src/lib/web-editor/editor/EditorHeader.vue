@@ -29,6 +29,17 @@ const viewHref = computed(() => {
 	return translating ? `${props.previewPath}?lang=${store.editLang}` : props.previewPath
 })
 
+// the preview shows the saved copy: save first. The public page shows the published one, nothing to save for
+async function saveThenPreview(e: MouseEvent) {
+	if (isPublished.value || !store.isDirty) return
+	e.preventDefault()
+	const { href } = e.currentTarget as HTMLAnchorElement
+	// opened before the save: after it the browser may block it as a popup
+	const tab = window.open('', '_blank')
+	if (await store.savePage()) tab?.location.replace(href)
+	else tab?.close()
+}
+
 const { value: title, original: originalTitle, outdated: titleOutdated } = usePageText('title')
 </script>
 
@@ -119,6 +130,8 @@ const { value: title, original: originalTitle, outdated: titleOutdated } = usePa
 				:title="isPublished ? $t('admin.pages.view') : $t('admin.pages.previewDraft')"
 				:aria-label="isPublished ? $t('admin.pages.view') : $t('admin.pages.previewDraft')"
 				target="_blank"
+				data-testid="page-view"
+				@click="saveThenPreview"
 			>
 				<Icon
 					name="eye"
