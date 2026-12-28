@@ -202,6 +202,26 @@ public class PostsTests : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
+	public async Task ExternalPost_KeepsItsDateWhenEdited_ANormalPostGetsTheNewOne()
+	{
+		var token = await CreateStaffTokenAsync();
+		var publish = new JsonObject { ["status"] = "published" };
+		var external = (await CreateExternalAsync(token, "https://example.com/dated")).Id;
+		var normal = await CreatePostAsync(token, "Dated post");
+		var (externalDate, normalDate) = ((await PutAsync(token, external, publish)).PublishedAt, (await PutAsync(token, normal, publish)).PublishedAt);
+
+		var edit = new JsonObject { ["title"] = "Typo fixed", ["status"] = "published" };
+		var edited = await PutAsync(token, external, edit);
+		edited.PublishedAt.Should().BeCloseTo(externalDate!.Value, TimeSpan.FromMicroseconds(1)); // Postgres precision
+		edited.HasUnpublishedChanges.Should().BeFalse();
+		(await PutAsync(token, normal, edit)).PublishedAt.Should().BeAfter(normalDate!.Value);
+
+		// taken back and published again: new
+		await PutAsync(token, external, new JsonObject { ["status"] = "draft" });
+		(await PutAsync(token, external, publish)).PublishedAt.Should().BeAfter(externalDate.Value);
+	}
+
+	[Fact]
 	public async Task ExternalPost_LinkTooLongOnceEncoded_IsRejected()
 	{
 		var token = await CreateStaffTokenAsync();
