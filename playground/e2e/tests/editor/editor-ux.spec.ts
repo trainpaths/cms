@@ -27,7 +27,13 @@ test.describe('Editor UX', () => {
 		const save = page.getByTestId('page-save')
 		await texts(page).first().fill('Saved by shortcut')
 		await expect(save).toBeEnabled()
+		// sooner than the autosave (2 s): it must be the shortcut's
+		const sent = page.waitForRequest((r) => r.method() === 'PUT' && r.url().includes('/api/pages/'), {
+			timeout: 1500,
+		})
 		await page.keyboard.press('ControlOrMeta+s')
+		// Save is disabled while saving too: a reload then would cut the request off
+		expect((await (await sent).response())?.ok()).toBe(true)
 		await expect(save).toBeDisabled()
 		await page.reload()
 		await expect(texts(page).first()).toHaveText('Saved by shortcut')
