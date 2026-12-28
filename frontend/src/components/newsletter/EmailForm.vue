@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, shallowRef, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted } from 'vue'
 import { Button, Input, Loading } from '@trainpaths/nb-ui'
 import type { RichTextNode } from '../../lib/web-editor/core/types'
 import { emailTextStyles, type NewsletterEmailContent } from '../../newsletter/email'
@@ -7,9 +7,13 @@ import { DEFAULT_LANGUAGE } from '../../i18n/languages'
 import { useSiteConfigStore } from '../../stores/siteConfig'
 import NewsletterEmail from '../NewsletterEmail.vue'
 
-/** Subject + text of one series email. The text is written inside the email as it will look (`NewsletterEmail.vue`). */
-const props = defineProps<{ subject: string; body: RichTextNode | null; busy: boolean }>()
-defineEmits<{ save: [value: { subject: string; body: RichTextNode }]; cancel: [] }>()
+/**
+ * Subject + text of one series email. The text is written inside the email as it will look (`NewsletterEmail.vue`). The
+ * draft is the parent's: it asks before leaving with unsaved changes.
+ */
+defineProps<{ busy: boolean; canSave: boolean }>()
+defineEmits<{ save: []; cancel: [] }>()
+const draft = defineModel<{ subject: string; body: RichTextNode | null }>({ required: true })
 
 // the posts' editor: Tiptap is a chunk of its own
 const RichTextEditor = defineAsyncComponent({
@@ -20,12 +24,10 @@ const RichTextEditor = defineAsyncComponent({
 const siteConfig = useSiteConfigStore()
 onMounted(() => void siteConfig.load())
 
-const subject = ref(props.subject)
-const body = shallowRef(props.body)
 const email = computed((): NewsletterEmailContent => ({
 	kind: 'series',
 	lang: DEFAULT_LANGUAGE.code,
-	subject: subject.value,
+	subject: draft.value.subject,
 	body: null,
 	action: null,
 	post: null,
@@ -49,9 +51,10 @@ const css = Object.entries(emailTextStyles)
 		<label class="flex flex-col gap-4 text-sm font-medium text-gray-700">
 			{{ $t('admin.newsletter.subject') }}
 			<Input
-				v-model="subject"
+				:model-value="draft.subject"
 				maxlength="200"
 				data-testid="newsletter-subject"
+				@update:model-value="draft = { ...draft, subject: String($event) }"
 			/>
 		</label>
 		<div class="flex flex-col gap-4">
@@ -62,10 +65,10 @@ const css = Object.entries(emailTextStyles)
 				<NewsletterEmail :email="email">
 					<div class="email-text">
 						<RichTextEditor
-							:doc="props.body"
+							:doc="draft.body"
 							:placeholder="$t('admin.newsletter.textPlaceholder')"
 							:lang="DEFAULT_LANGUAGE.tag"
-							@update="body = $event"
+							@update="draft = { ...draft, body: $event }"
 						/>
 					</div>
 				</NewsletterEmail>
@@ -75,9 +78,9 @@ const css = Object.entries(emailTextStyles)
 		<div class="flex gap-8">
 			<Button
 				:loading="busy"
-				:disabled="busy || !subject.trim() || !body"
+				:disabled="busy || !canSave"
 				data-testid="newsletter-email-save"
-				@click="body && $emit('save', { subject: subject.trim(), body })"
+				@click="$emit('save')"
 			>
 				{{ $t('common.save') }}
 			</Button>
