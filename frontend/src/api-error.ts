@@ -22,7 +22,7 @@ export function errorMessage(err: unknown, fallback: string): string {
 export function toApiError(error: unknown, response: Response | undefined): ApiError {
 	if (error instanceof ApiError) return error
 	const status = response?.status ?? 0
-	if (status === 413) return new ApiError('File exceeds 10 MB.', 413)
+	if (status === 413) return new ApiError('The request is too large.', 413)
 	const problem = typeof error === 'object' && error ? (error as { detail?: string; title?: string }) : {}
 	const message = problem.detail ?? problem.title ?? (status ? `Request failed (${status})` : 'Network error')
 	return new ApiError(message, status)
