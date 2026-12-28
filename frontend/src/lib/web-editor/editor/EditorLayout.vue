@@ -56,7 +56,7 @@ function handleMainClick(e: MouseEvent) {
 
 <template>
 	<!-- md+: flex row, canvas takes what the open sidebars leave but never < 320px; then the sidebar slots shrink and
-		their panels (absolute) overlap the canvas. Widths: md both 240, lg left 240 / right 280, xl both 280.
+		their panels (absolute) overlap the canvas. Widths: left 240, right 240 (lg 280).
 		Below md the sidebars are full-screen modals. Open/close: slot width animates from 0 (md+), panel slides in from
 		its edge; overflow-x-clip hides it while outside -->
 	<div class="relative flex h-[calc(100vh-56px)] overflow-x-clip">
@@ -68,10 +68,10 @@ function handleMainClick(e: MouseEvent) {
 		>
 			<aside
 				v-if="store.showInserterSidebar"
-				class="fixed inset-x-0 top-56 bottom-0 z-30 md:relative md:inset-auto md:w-240 md:min-w-0 xl:w-280"
+				class="fixed inset-x-0 top-56 bottom-0 z-30 md:relative md:inset-auto md:w-240 md:min-w-0"
 			>
 				<div
-					class="h-full overflow-hidden bg-gray-50 md:absolute md:inset-y-0 md:left-0 md:w-240 md:border-r md:border-gray-200 xl:w-280"
+					class="h-full overflow-hidden bg-gray-50 md:absolute md:inset-y-0 md:left-0 md:w-240 md:border-r md:border-gray-200"
 				>
 					<LeftSidebar />
 				</div>

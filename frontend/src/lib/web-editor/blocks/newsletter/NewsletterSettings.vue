@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FormField, Input } from '@trainpaths/nb-ui'
 import SettingsSection from '../../editor/SettingsSection.vue'
 import type { BlockInstance } from '../../core/types'
 import { useBlockText } from '../../composables/useBlockAttribute'
@@ -14,22 +15,22 @@ const fields = [
 </script>
 
 <template>
-	<SettingsSection :title="$t('blocks.newsletter.title')">
+	<SettingsSection
+		:title="$t('blocks.newsletter.title')"
+		:info="$t('editor.newsletter.defaults')"
+	>
 		<div class="flex flex-col gap-12">
-			<label
+			<FormField
 				v-for="{ key, standard, text } in fields"
 				:key="key"
-				class="field-label"
+				:label="$t(`editor.newsletter.${key}`)"
 			>
-				{{ $t(`editor.newsletter.${key}`) }}
-				<input
+				<Input
 					v-model="text.value.value"
-					class="input-field mt-4"
 					:placeholder="text.original.value || $t(standard)"
 					:data-testid="`newsletter-${key}`"
 				/>
-			</label>
-			<p class="m-0 text-xs text-gray-500">{{ $t('editor.newsletter.defaults') }}</p>
+			</FormField>
 		</div>
 	</SettingsSection>
 </template>

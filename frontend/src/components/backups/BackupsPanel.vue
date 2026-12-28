@@ -3,21 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { DEFAULT_LANGUAGE, useFormat, useLanguageSwitch } from '../../i18n'
-import {
-	Alert,
-	Badge,
-	Button,
-	Card,
-	EmptyState,
-	FormField,
-	Icon,
-	Input,
-	Loading,
-	ProgressBar,
-	Select,
-	useConfirm,
-	useToast,
-} from '@trainpaths/nb-ui'
+import { Alert, Badge, Button, Card, EmptyState, FormField, Icon, InfoTip, Input, Loading, ProgressBar, Select, useConfirm, useToast } from '@trainpaths/nb-ui'
 import {
 	deleteApiBackupsByName,
 	getApiBackups,
@@ -273,7 +259,7 @@ function formatDate(iso: string | null | undefined): string {
 					<FormField
 						v-if="form.interval === 'weekly' || form.interval === 'biweekly'"
 						:label="$t('admin.backups.weekday')"
-						:hint="form.interval === 'biweekly' ? $t('admin.backups.biweeklyHint') : undefined"
+						:info="form.interval === 'biweekly' ? $t('admin.backups.biweeklyHint') : undefined"
 					>
 						<Select
 							v-model="form.weekday"
@@ -307,7 +293,7 @@ function formatDate(iso: string | null | undefined): string {
 					<FormField
 						v-if="form.interval !== 'off'"
 						:label="$t('admin.backups.retention')"
-						:hint="$t('admin.backups.retentionHint')"
+						:info="$t('admin.backups.retentionHint')"
 					>
 						<Input
 							v-model.number="form.retention"
@@ -349,7 +335,13 @@ function formatDate(iso: string | null | undefined): string {
 				</Alert>
 			</Card>
 
-			<Card :title="$t('admin.backups.storage')">
+			<Card>
+				<template #header>
+					<div class="flex items-center gap-6">
+						<h3 class="m-0 text-base font-semibold text-black">{{ $t('admin.backups.storage') }}</h3>
+						<InfoTip :text="$t('admin.backups.storageHint', { years: settings.maxAgeYears })" />
+					</div>
+				</template>
 				<dl class="m-0 grid grid-cols-[auto_1fr] gap-x-16 gap-y-4 text-sm">
 					<dt class="text-black/60">{{ $t('admin.backups.folder') }}</dt>
 					<dd
@@ -368,9 +360,6 @@ function formatDate(iso: string | null | undefined): string {
 						<dd class="m-0">{{ formatBytes(settings.freeBytes, tag) }}</dd>
 					</template>
 				</dl>
-				<p class="mt-12 mb-0 text-xs text-black/60">
-					{{ $t('admin.backups.storageHint', { years: settings.maxAgeYears }) }}
-				</p>
 			</Card>
 
 			<Card :title="$t('admin.backups.tab')">

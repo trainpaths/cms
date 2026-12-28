@@ -60,7 +60,11 @@ test('template page: rendered by the instance template, locked in the admin', as
 
 	await (await rowAction(row, 'page-edit')).click()
 	await expect(page.getByTestId('page-edit-slug')).toBeDisabled()
-	await expect(page.getByText('Fixed by the site configuration')).toBeVisible()
+	const dialog = page.getByRole('dialog')
+	const why = dialog.getByText('Fixed by the site configuration')
+	await expect(why).toBeHidden()
+	await dialog.getByTestId('info-tip').first().hover()
+	await expect(why).toBeVisible()
 })
 
 test('template page in the editor: blocks stay editable, slug is fixed', async ({ staffPage: page }) => {

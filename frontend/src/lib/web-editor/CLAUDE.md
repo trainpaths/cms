@@ -64,7 +64,7 @@ editor/EditorHeader.vue   back (stays on phones: the only visible way out), left
                     when published; text lg+, icon only sm–lg, hidden < sm: Page tab has it),
                     right-sidebar toggle; toggles show open state by colour (`.header-icon-btn--active`, `aria-pressed`)
 editor/EditorLayout.vue   md+: flex row, left LeftSidebar | scrolling <main> (flex-1, min-w-320, `@container/canvas`) | right
-                          settings; widths md 240/240, lg 240/280, xl 280/280 (slot + inner panel carry the same classes);
+                          settings; widths left 240, right 240 (lg 280) (slot + inner panel carry the same classes);
                           canvas takes what the open sidebars leave. Below 320px of canvas the aside slots
                           shrink (min-w-0) and their absolute panels overlap the canvas (z-30). < md: sidebars are fixed
                           full-screen modals under the header, `#editor-mobile-toolbar` sticky bar at the top of
@@ -111,7 +111,7 @@ editor/BlockOutline.vue   read-only tree of the page (BlockOutlineItem recursive
                           scrolls the canvas; canvas selection expands collapsed ancestors (shared Set via outline.ts inject)
                           and scrolls the row into view
 editor/scrollBlockIntoView.ts  nextTick + scroll canvas `[data-block-id]` to center (inserter + outline)
-editor/BlockInserterSidebar.vue  search + categories; entries click-insert (after selection, climbing out of
+editor/BlockInserterSidebar.vue  search + categories; descriptions behind an info icon (nb-ui `InfoTip`); entries click-insert (after selection, climbing out of
                           parents whose allowedBlocks reject the type, then scroll into view) or drag in
 editor/BlockSettingsPanel.vue    right sidebar: "Block" | "Page" tabs (store.rightSidebarTab; selecting a block → Block,
                           clearing → Page). Block = BlockType.settings + width/background/text colour per `supports`
@@ -131,7 +131,9 @@ editor/ToolbarDropdown.vue  compact inline-toolbar choice (current value + menu)
                           menu opens where all of it shows on the canvas (useMenuPosition)
 editor/ColorPicker.vue    palette swatches (`colors` prop, default the whole theme) + none (no custom colours),
                           model = palette key
-editor/SettingsSection.vue  settings section
+editor/SettingsSection.vue  settings section; `info` = explanation behind an info icon next to the title
+editor/TextField.vue      plain text on the canvas in the view's element (`tag` + the view's classes): site typography and wrapping
+                          as on the page, no measuring (hidden copy sizes the grid cell). Every built-in block's texts; exported
 view/ViewBlockList.vue → ViewBlockRenderer.vue (looks up `getBlockView(name)`, core/blockViews.ts) → ViewBlockWrapper.vue
 view/RichTextView.vue  renders a rich text document as elements (no v-html, unknown nodes skipped); look = rich-text.css
                     (class `rich-text`, shared with the editor field; `rich-text-inherit` on it or around it = the block's
@@ -149,7 +151,7 @@ composables/        usePublishState (publish rules shared by header + Page tab: 
                     translating, for placeholders) + useBlockRichText (value/original as documents, write(doc, step)), usePageText (title/meta in store.editLang + original), useMachineTranslation
                     (DeepL: available = instance machineTranslation + non-default editLang; translateMissing /
                     retranslateAll (confirm) → POST /api/translate (texts; every rich text paragraph by paragraph as `format: html`; split
-                    into requests the API accepts: `translateRequests`) → store.applyTranslations; toast; errors → banner), useAutoResize (textarea grow),
+                    into requests the API accepts: `translateRequests`) → store.applyTranslations; toast; errors → banner), useAutoResize (textarea grow; for instances, built-ins use TextField),
                     useBlockDrag (shared dragged-block + dropTarget state, one indicator app-wide; canDropInto:
                     allowedBlocks/parent/no self-nesting)
 media/              useMediaImage (block's `mediaId` → asset/src/alt/missing from the media store + `priority` (the page's first
@@ -197,7 +199,9 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
 - SFC `<style>` blocks using `@apply` need `@reference "<relative path>/style.css";` (Tailwind v4).
 - Block colours are palette keys rendered as `var(--color-<key>)` inline on the wrappers (`core/colors.ts`) — the one
   allowed inline style. Old pages may hold hex values: still rendered.
-- The canvas `<main>` is `.site-theme` (instance site theme). Editor chrome inside it (selection ring, drop lines,
+- The canvas `<main>` is `.site-theme font-sans` (instance site theme; without `font-sans` it inherits the admin's font, resolved
+  outside `.site-theme`), its column `isolate` (blocks' negative-z backgrounds), the block column has `data-page-kind` /
+  `data-page-template` for site CSS. Editor chrome inside it (selection ring, drop lines,
   toolbar) uses `cms-primary` / `font-cms`, never `primary` / `font-sans`, or a site theme recolours it.
 - Editor store page flags from the instance config: `pageLocked` (slug input disabled), `pageEditable`
   (false: the host `PageEditor.vue` goes back to the list).

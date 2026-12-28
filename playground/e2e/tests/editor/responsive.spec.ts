@@ -48,12 +48,12 @@ test.describe('Editor layout ≥ md', () => {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(780)
 	})
 
-	test('sidebar widths: md 240/240, lg 240/280, xl 280/280', async ({ staffPage: page }) => {
+	test('sidebar widths: left 240, right 240, from lg 280', async ({ staffPage: page }) => {
 		await createPage(page)
 		for (const [width, left, right] of [
 			[800, 240, 240],
 			[1100, 240, 280],
-			[1300, 280, 280],
+			[1300, 240, 280],
 		]) {
 			await page.setViewportSize({ width, height: 800 })
 			const [l, r] = await Promise.all([

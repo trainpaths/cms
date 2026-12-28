@@ -47,7 +47,7 @@ const checkboxOptions = computed(() => [
 				v-for="field in fields"
 				:key="field.key"
 				:label="labels.pageField(field.key, field.label)"
-				:hint="field.hint ? labels.pageFieldHint(field.key, field.hint) : undefined"
+				:info="field.hint ? labels.pageFieldHint(field.key, field.hint) : undefined"
 			>
 				<Select
 					v-if="field.type === 'select' || field.type === 'checkbox'"

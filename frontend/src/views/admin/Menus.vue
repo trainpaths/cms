@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
-import { Button, Icon, Loading, useConfirm, useToast, useUnsavedChanges } from '@trainpaths/nb-ui'
+import { Button, Icon, InfoTip, Loading, useConfirm, useToast, useUnsavedChanges } from '@trainpaths/nb-ui'
 import { I18nT, useI18n } from 'vue-i18n'
 import ErrorBanner from '../../components/ErrorBanner.vue'
 import UnsavedDialog from '../../components/UnsavedDialog.vue'
@@ -188,8 +188,20 @@ onBeforeRouteLeave(() => unsaved.confirmLeave())
 
 <template>
 	<div class="mx-auto max-w-6xl px-16 py-24 font-sans">
-		<div class="mb-4 flex items-center justify-between gap-12">
-			<h1 class="m-0 text-2xl text-gray-900">{{ $t('admin.nav.menus') }}</h1>
+		<div class="mb-16 flex items-center justify-between gap-12">
+			<div class="flex items-center gap-8">
+				<h1 class="m-0 text-2xl text-gray-900">{{ $t('admin.nav.menus') }}</h1>
+				<InfoTip>
+					<I18nT
+						keypath="admin.menus.intro"
+						scope="global"
+					>
+						<template #main>
+							<strong>{{ $t('admin.menus.mainMenu') }}</strong>
+						</template>
+					</I18nT>
+				</InfoTip>
+			</div>
 			<div
 				v-if="current"
 				class="flex items-center gap-12"
@@ -209,16 +221,6 @@ onBeforeRouteLeave(() => unsaved.confirmLeave())
 				</Button>
 			</div>
 		</div>
-		<I18nT
-			keypath="admin.menus.intro"
-			tag="p"
-			class="mb-16 text-xs text-gray-500"
-			scope="global"
-		>
-			<template #main>
-				<strong>{{ $t('admin.menus.mainMenu') }}</strong>
-			</template>
-		</I18nT>
 
 		<ErrorBanner
 			:message="errorMessage"
@@ -335,13 +337,16 @@ onBeforeRouteLeave(() => unsaved.confirmLeave())
 				data-testid="menu-editor"
 			>
 				<template v-if="current">
-					<h2
-						class="m-0 mb-16 font-mono text-base font-semibold text-gray-900"
-						:title="$t('admin.menus.handleHint')"
-						data-testid="menu-handle"
-					>
-						{{ current.handle }}
-					</h2>
+					<div class="mb-16 flex items-center gap-6">
+						<h2
+							class="m-0 font-mono text-base font-semibold text-gray-900"
+							:title="$t('admin.menus.handleHint')"
+							data-testid="menu-handle"
+						>
+							{{ current.handle }}
+						</h2>
+						<InfoTip :text="$t('admin.menus.dragHint')" />
+					</div>
 					<MenuTree
 						v-model="items"
 						:pages="pages.items"
@@ -367,9 +372,6 @@ onBeforeRouteLeave(() => unsaved.confirmLeave())
 							{{ $t('admin.menus.delete') }}
 						</button>
 					</div>
-					<p class="mb-0 mt-12 text-xs text-gray-500">
-						{{ $t('admin.menus.dragHint') }}
-					</p>
 				</template>
 			</section>
 

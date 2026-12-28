@@ -109,6 +109,7 @@ async function save() {
 		v-model:published="published"
 		v-model:tags="tags"
 		:title="page?.title ?? $t('admin.posts.externalTitle')"
+		:info="$t('admin.posts.externalHint')"
 		:published-hint="published ? $t('admin.posts.shown') : $t('admin.pages.draftHint')"
 		:valid="valid"
 		:saving="saving"
@@ -118,7 +119,6 @@ async function save() {
 		@save="save"
 		@close="emit('close')"
 	>
-		<p class="m-0 text-gray-600">{{ $t('admin.posts.externalHint') }}</p>
 		<ExternalPostFields
 			v-model="card"
 			@error="error = $event"

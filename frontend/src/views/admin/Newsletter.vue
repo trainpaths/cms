@@ -7,6 +7,7 @@ import {
 	Button,
 	Card,
 	Icon,
+	InfoTip,
 	Input,
 	Loading,
 	Switch,
@@ -184,13 +185,13 @@ const preview = (email: NewsletterEmailItem) => (email.body.content ?? []).map(p
 				{{ $t('admin.newsletter.noSmtp') }}
 			</Alert>
 
-			<Card
-				v-if="state.series"
-				:title="$t('admin.newsletter.emails')"
-			>
-				<p class="mt-0 mb-12 text-sm text-gray-500">
-					{{ $t('admin.newsletter.emailsHint', { n: state.settings.intervalDays }) }}
-				</p>
+			<Card v-if="state.series">
+				<template #header>
+					<div class="flex items-center gap-6">
+						<h3 class="m-0 text-base font-semibold text-black">{{ $t('admin.newsletter.emails') }}</h3>
+						<InfoTip :text="$t('admin.newsletter.emailsHint', { n: state.settings.intervalDays })" />
+					</div>
+				</template>
 				<p
 					v-if="!state.emails.length && !editing"
 					class="text-sm text-gray-400"
@@ -332,12 +333,16 @@ const preview = (email: NewsletterEmailItem) => (email.body.content ?? []).map(p
 							/>
 						</span>
 					</label>
-					<Switch
+					<div
 						v-if="state.postEmails"
-						v-model="postEmails"
-						:label="$t('admin.newsletter.postEmails')"
-						:description="$t('admin.newsletter.postEmailsHint')"
-					/>
+						class="flex items-center gap-8"
+					>
+						<Switch
+							v-model="postEmails"
+							:label="$t('admin.newsletter.postEmails')"
+						/>
+						<InfoTip :text="$t('admin.newsletter.postEmailsHint')" />
+					</div>
 					<div>
 						<Button
 							type="submit"
