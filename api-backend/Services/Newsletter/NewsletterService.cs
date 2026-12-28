@@ -146,7 +146,7 @@ public sealed partial class NewsletterService(
 		{
 			await mailer.SendTestAsync(email, to, ct);
 		}
-		catch (Exception e) when (e is not OperationCanceledException)
+		catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
 		{
 			return ServiceResult<NewsletterTestResult>.Fail(ServiceError.Conflict, e.Message);
 		}

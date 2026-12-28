@@ -36,12 +36,27 @@ public sealed class FakeRenderer : IRendererClient
 
 	public bool Enabled => true;
 
-	public Task<string> GetVersionAsync(CancellationToken ct) => Task.FromResult(Version);
+	/// <summary>So many version checks / renders time out, like HttpClient does.</summary>
+	public int CheckTimeouts;
+	public int RenderTimeouts;
+
+	public Task<string> GetVersionAsync(CancellationToken ct)
+	{
+		TimeOut(ref CheckTimeouts);
+		return Task.FromResult(Version);
+	}
+
+	private static void TimeOut(ref int left)
+	{
+		if (Volatile.Read(ref left) > 0 && Interlocked.Decrement(ref left) >= 0)
+			throw new TaskCanceledException("HttpClient.Timeout", new TimeoutException());
+	}
 
 	public async Task<RenderResult> RenderAsync(RenderState state, CancellationToken ct)
 	{
 		if (Hold is { } hold)
 			await hold.Task.WaitAsync(ct);
+		TimeOut(ref RenderTimeouts);
 		if (state.Page is { } failing && FailTitles.ContainsKey(failing.Title))
 			throw new HttpRequestException("render failed", null, HttpStatusCode.InternalServerError);
 		Rendered.Enqueue(state.Slug);
@@ -310,6 +325,28 @@ public partial class RenderingTests(ApiFactory factory) : IClassFixture<ApiFacto
 			new JsonObject { ["title"] = "Fixed render", ["status"] = "published" })).StatusCode.Should().Be(HttpStatusCode.OK);
 		await WaitForAsync(site, $"/api/public/html/{broken}",
 			(r, body) => r.StatusCode == HttpStatusCode.OK && body.Contains("Fixed render"));
+	}
+
+	[Fact]
+	public async Task RendererTimeouts_DontEndTheWorker()
+	{
+		await using var site = await StartAsync();
+		var (_, first) = await CreatePublishedAsync(site, "First");
+		await WaitForAsync(site, $"/api/public/html/{first}", (_, body) => body.Contains("First"));
+
+		// the check picks up the new version although the one before it timed out
+		site.Renderer.CheckTimeouts = 1;
+		while (Volatile.Read(ref site.Renderer.CheckTimeouts) > 0)
+			await Task.Delay(50, Ct);
+		site.Renderer.Version = "v2";
+		await WaitForAsync(site, $"/api/public/html/{first}", (_, body) => body.Contains("v2"));
+
+		site.Renderer.RenderTimeouts = 1;
+		await CreatePublishedAsync(site, "Times out");
+		while (Volatile.Read(ref site.Renderer.RenderTimeouts) > 0)
+			await Task.Delay(50, Ct);
+		var (_, next) = await CreatePublishedAsync(site, "Next");
+		await WaitForAsync(site, $"/api/public/html/{next}", (_, body) => body.Contains("Next"));
 	}
 
 	[Fact]
