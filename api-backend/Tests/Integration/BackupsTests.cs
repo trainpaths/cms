@@ -9,9 +9,12 @@ using System.Text.Json.Nodes;
 using api_backend.Models.Auth;
 using api_backend.Models.Backup;
 using api_backend.Models.Dto;
+using api_backend.Models.Pages;
 using api_backend.Services.Auth.JWT;
 using api_backend.Services.Backup;
+using api_backend.Services.Cms;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -143,11 +146,7 @@ public class BackupsTests : IClassFixture<ApiFactory>
 	public async Task Restore_IsFinished_WhenTheBrowserLeavesDuringTheSwap()
 	{
 		using var request = new CancellationTokenSource();
-		await using var app = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
-		{
-			s.RemoveAll<IDatabaseDumper>();
-			s.AddSingleton<IDatabaseDumper>(new LeavingDumper(request));
-		}));
+		await using var app = WithDumper(ct => request.CancelAsync());
 		using var scope = app.Services.CreateScope();
 		var backups = scope.ServiceProvider.GetRequiredService<BackupService>();
 		var backup = (await backups.CreateAsync(BackupKind.Manual, Ct)).Value!;
@@ -160,15 +159,52 @@ public class BackupsTests : IClassFixture<ApiFactory>
 		backups.Delete(restored.Value!);
 	}
 
-	/// <summary>Without the Postgres tools: nothing is swapped, but the request ends in the middle of it.</summary>
-	private sealed class LeavingDumper(CancellationTokenSource request) : IDatabaseDumper
+	[Fact]
+	public async Task Restore_AddsConfigPagesTheBackupDoesntHaveYet()
+	{
+		const string slug = "added-later";
+		var cms = ApiFactory.Cms with { Pages = [new CmsPageConfig { Slug = slug, Title = "Added later", Locked = true }] };
+		WebApplicationFactory<Program>? app = null;
+		// a backup from before the page was in the config
+		await using var _ = app = WithDumper(ct => PagesOf(app!, db => db.Where(p => p.Slug == slug).ExecuteDeleteAsync(ct)), cms);
+		(await PagesOf(app, db => db.CountAsync(p => p.Slug == slug, Ct))).Should().Be(1, "seeded at the start");
+		using var scope = app.Services.CreateScope();
+		var backups = scope.ServiceProvider.GetRequiredService<BackupService>();
+		var backup = (await backups.CreateAsync(BackupKind.Manual, Ct)).Value!;
+
+		var restored = await backups.RestoreAsync(backup.Name, Ct);
+
+		(await PagesOf(app, db => db.CountAsync(p => p.Slug == slug, Ct))).Should().Be(1);
+		backups.Delete(backup.Name);
+		backups.Delete(restored.Value!);
+		await PagesOf(app, db => db.Where(p => p.Slug == slug).ExecuteDeleteAsync(Ct));
+	}
+
+	private static async Task<int> PagesOf(WebApplicationFactory<Program> app, Func<DbSet<Page>, Task<int>> query)
+	{
+		using var scope = app.Services.CreateScope();
+		return await query(scope.ServiceProvider.GetRequiredService<AppDbContext>().Pages);
+	}
+
+	private WebApplicationFactory<Program> WithDumper(Func<CancellationToken, Task> replace, CmsConfig? cms = null) =>
+		_factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+		{
+			s.RemoveAll<IDatabaseDumper>();
+			s.AddSingleton<IDatabaseDumper>(new FakeDumper(replace));
+			if (cms is null) return;
+			s.RemoveAll<CmsConfig>();
+			s.AddSingleton(cms);
+		}));
+
+	/// <summary>Without the Postgres tools: nothing is swapped, <paramref name="replace"/> runs instead.</summary>
+	private sealed class FakeDumper(Func<CancellationToken, Task> replace) : IDatabaseDumper
 	{
 		public Task DumpAsync(string connectionString, string snapshot, string targetFile, CancellationToken ct) =>
 			File.WriteAllTextAsync(targetFile, "dump", ct);
 
 		public async Task ReplaceAsync(string connectionString, string dumpFile, CancellationToken ct)
 		{
-			await request.CancelAsync();
+			await replace(ct);
 			ct.ThrowIfCancellationRequested();
 		}
 	}

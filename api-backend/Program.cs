@@ -3,6 +3,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using api_backend;
 using api_backend.Models.Auth.JWT;
+using api_backend.Services;
 using api_backend.Services.Auth;
 using api_backend.Services.Auth.JWT;
 using api_backend.Services.Backup;
@@ -304,19 +305,11 @@ builder.Services.AddOptions<RateLimiterOptions>()
 
 var app = builder.Build();
 
-// Apply pending migrations, bootstrap the super admin, config pages + main menu (skipped during OpenAPI generation).
+// no database during OpenAPI generation
 if (!generatingOpenApi)
 {
 	app.Services.GetRequiredService<CmsConfig>();
-	using (var scope = app.Services.CreateScope())
-	{
-		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-		await db.Database.MigrateAsync();
-		await PostExcerpts.FillMissingAsync(db);
-	}
-	await StaffBootstrapper.EnsureSuperAdminAsync(app.Services);
-	await PageSeeder.EnsureAsync(app.Services);
-	await MenuService.EnsureMainAsync(app.Services);
+	await DatabaseSetup.RunAsync(app.Services);
 }
 
 app.UseForwardedHeaders();

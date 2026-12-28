@@ -85,7 +85,7 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   `HeroMediaId`/`PublishedHeroMediaId` (snapshot like the title; `PageSnapshot.Matches` compares it; media refs include it;
   pages reject a hero). `PublicPageService.GetPublishedPostsAsync(codes)` → `PublicPostSummary` per language (two queries:
   live posts with string_agg tags but no blocks, heroes); its texts = `Page.PublishedExcerpts` (`PostExcerpts`: first paragraph
-  per language, written on publish, cut to 200 characters when read (`MaxLength` = the meta description's); `FillMissingAsync` after every `MigrateAsync` for posts published before v0.8.1); `PageUpdate.PostsChanged` → `PagesController` calls `Refresh()`.
+  per language, written on publish, cut to 200 characters when read (`MaxLength` = the meta description's); `FillMissingAsync` in `DatabaseSetup` for posts published before v0.8.1); `PageUpdate.PostsChanged` → `PagesController` calls `Refresh()`.
 - Rich text (`Models/Pages/RichText.cs`, `Services/Pages/RichText.cs`; why: ARCHITECTURE.md → Rich text): a typed Tiptap document as a
   block attribute or translation value (and `NewsletterEmail.Body`). Unknown nodes/marks/attributes fail to deserialize (400);
   `RichText.Normalize` checks structure, heading level 2-4, links and limits, and drops defaults (empty = null / `""`).
@@ -115,7 +115,9 @@ TagsController         /api/tags             [Authorize(StaffOnly)], rate limit 
   depth ≤10, ≤2000 blocks; null attributes/innerBlocks normalized to empty. No knowledge of block types.
 - `AppDbContext` maps `Blocks` (like every jsonb column: `HasJson()` / `HasNullableJson()`, the file-local `JsonColumn`)
   via a System.Text.Json value converter (camelCase) + ValueComparer, column type `jsonb`.
-- `Services/Pages/PageSeeder.cs`: on startup (after `StaffBootstrapper`) seeds the config's pages, published: **all**
+- `Services/DatabaseSetup.cs` = what the app needs in its database, at every start and after a restore: migrate → fill missing
+  excerpts → `StaffBootstrapper` → `PageSeeder` → `MenuService.EnsureMainAsync`. A new step goes there.
+- `Services/Pages/PageSeeder.cs`: seeds the config's pages, published: **all**
   while the pages table is empty (off with `Bootstrap:SeedPages=false`: the test `ApiFactory` does this,
   `PageSeederTests` turns it on), and **locked/template pages on every start** when their slug is missing.
   `Services/Cms/DefaultPages.cs` = the default config's pages: **Home** (`home`, served at `/`), **Privacy Policy**
@@ -212,7 +214,7 @@ Why + full flow: `claude-context/ARCHITECTURE.md` → Public pages.
 PublicHtmlController   /api/public/html      [AllowAnonymous], rate limit "pages", not in OpenAPI (nginx-facing)
   GET|HEAD /                   → home page HTML
   GET|HEAD /{slug}             → (one query: page + current rendered row, without the HTML when `If-None-Match` names it) 200 stored HTML (weak ETag, no-cache, 304) | 404 rendered not-found page
-                                 | 301 → / (`home`) | X-Accel-Redirect: /index.html (ReservedSlugs → admin SPA)
+                                 | 301 → / (`home`) | X-Accel-Redirect: /index.html (PageSlugs.Reserved → admin SPA)
                                  | X-Accel-Redirect: /public.html (no fresh HTML yet → client-rendered shell)
                                  | customer screen (PublicScreens: login, register, ...) → see below
   GET|HEAD /user/{name}        → customer account page (user/profile, user/password) | 404 not-found page
