@@ -642,31 +642,32 @@ export const useEditorStore = defineStore('editor', () => {
 		}
 	}
 
-	// latest wins: changes made while a tag save is in flight are sent once it returns
+	// latest wins, per page: changes made while a tag save is in flight are sent once it returns, also after leaving
+	const unsentTags = new Map<string, string[]>()
 	let tagsInFlight: Promise<void> | null = null
 
 	/** Tags are saved on their own, right away (not part of the content autosave or the undo history). */
-	function updateTags(tags: string[]): Promise<void> {
+	async function updateTags(tags: string[]): Promise<void> {
+		if (!pageId.value) return
 		pageTags.value = tags
-		tagsInFlight ??= (async () => {
-			let sent: string | null = null
-			while (pageId.value && JSON.stringify(pageTags.value) !== sent) {
-				sent = JSON.stringify(pageTags.value)
-				try {
-					const { data: page } = await putApiPagesById({
-						path: { id: pageId.value },
-						body: { tags: [...pageTags.value] },
-					})
-					usePagesStore().applySaved(page)
-				} catch (err: unknown) {
-					errorMessage.value = describe(err, translate('editor.errors.tags'))
-					break
-				}
+		unsentTags.set(pageId.value, [...tags])
+		tagsInFlight ??= sendTags().finally(() => (tagsInFlight = null))
+		await tagsInFlight
+	}
+
+	async function sendTags(): Promise<void> {
+		// a Map also visits entries set while it is walked
+		for (const [id, tags] of unsentTags) {
+			unsentTags.delete(id)
+			try {
+				const { data: page } = await putApiPagesById({ path: { id }, body: { tags } })
+				usePagesStore().applySaved(page)
+			} catch (err: unknown) {
+				errorMessage.value = describe(err, translate('editor.errors.tags'))
 			}
-			// counts only matter where the tag filter shows them (pages list): refetch on its next load
-			useTagsStore().invalidate()
-		})().finally(() => (tagsInFlight = null))
-		return tagsInFlight
+		}
+		// counts only matter where the tag filter shows them (pages list): refetch on its next load
+		useTagsStore().invalidate()
 	}
 
 	async function setStatus(status: PageStatus, failure: string): Promise<void> {
