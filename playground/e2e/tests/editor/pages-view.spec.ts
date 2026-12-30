@@ -4,7 +4,10 @@ test('pages list: View opens the preview for drafts, the public page once publis
 	const title = await createPage(page)
 	const slug = `e2e-${crypto.randomUUID().slice(0, 8)}`
 	await page.getByTestId('page-slug').fill(slug)
+	// leaving before the answer cancels the save
+	const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/pages/'))
 	await page.getByTestId('page-slug').press('Enter')
+	expect((await saved).ok()).toBe(true)
 	const editorUrl = page.url()
 
 	await page.goto('/admin/pages')

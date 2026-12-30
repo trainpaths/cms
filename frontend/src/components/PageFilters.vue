@@ -1,27 +1,33 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Button, Input, Select } from '@trainpaths/nb-ui'
+import { Button, Checkbox, Icon, Input, Popover, Select } from '@trainpaths/nb-ui'
 import { useI18n } from 'vue-i18n'
 import type { PageSort, PageStatusFilter } from '../composables/usePageFilter'
 
 /**
  * Search + tag + sort controls for page lists (pages admin, menu page picker). State: `usePageFilter`.
- * The status select shows only when `v-model:status` is bound (pages admin; the picker lists published pages only).
+ * The status checkboxes show only when `v-model:status` is bound (pages admin; the picker lists published pages only),
+ * "External" among them only with `external` (posts list).
  */
-const props = defineProps<{ tags: string[]; compact?: boolean }>()
+const props = defineProps<{ tags: string[]; compact?: boolean; external?: boolean }>()
 const search = defineModel<string>('search', { required: true })
 const tag = defineModel<string>('tag', { required: true })
 const sort = defineModel<PageSort>('sort', { required: true })
-const status = defineModel<PageStatusFilter>('status')
+const status = defineModel<PageStatusFilter[]>('status')
 
 // '' = no tag filter, a real option (Select's placeholder is unselectable)
 const { t } = useI18n()
 const tagOptions = computed(() => [{ value: '', label: t('admin.filters.allTags') }, ...props.tags])
 const statusOptions = computed<{ value: PageStatusFilter; label: string }[]>(() => [
-	{ value: '', label: t('admin.filters.allStatuses') },
 	{ value: 'published', label: t('admin.status.published') },
 	{ value: 'draft', label: t('admin.filters.notPublished') },
+	...(props.external ? [{ value: 'external' as const, label: t('admin.posts.external') }] : []),
 ])
+const statusLabel = computed(() => {
+	const checked = statusOptions.value.filter((o) => status.value?.includes(o.value))
+	if (checked.length === statusOptions.value.length) return t('admin.filters.allStatuses')
+	return checked.map((o) => o.label).join(', ') || t('admin.filters.noStatus')
+})
 </script>
 
 <template>
@@ -48,15 +54,44 @@ const statusOptions = computed<{ value: PageStatusFilter; label: string }[]>(() 
 				:aria-label="$t('admin.filters.byTag')"
 				data-testid="page-filter-tag"
 			/>
-			<Select
+			<!-- grid: popover's root gets full width, long labels truncate -->
+			<div
 				v-if="status !== undefined"
-				v-model="status"
-				:options="statusOptions"
-				class="min-w-0 flex-1"
+				class="grid min-w-0 flex-1 grid-cols-1"
 				:class="{ 'min-w-100 sm:min-w-160': !compact }"
-				:aria-label="$t('admin.filters.byStatus')"
-				data-testid="page-filter-status"
-			/>
+			>
+				<Popover
+					:label="$t('admin.filters.byStatus')"
+					class="flex min-w-full flex-col gap-8 whitespace-nowrap"
+				>
+					<template #trigger="{ props: trigger }">
+						<!-- looks like the tag Select next to it -->
+						<button
+							type="button"
+							v-bind="trigger"
+							class="relative w-full cursor-pointer rounded-md border border-gray-300 bg-white py-6 pr-32 pl-12 text-left font-sans text-sm text-black outline-hidden focus:border-accent-dark focus:ring-1 focus:ring-accent-dark"
+							:aria-label="`${$t('admin.filters.byStatus')}: ${statusLabel}`"
+							data-testid="page-filter-status"
+						>
+							<span class="block truncate">{{ statusLabel }}</span>
+							<Icon
+								name="chevron"
+								:rotate="270"
+								class="pointer-events-none absolute top-1/2 right-10 -translate-y-1/2 text-black/50"
+							/>
+						</button>
+					</template>
+					<Checkbox
+						v-for="option in statusOptions"
+						:key="option.value"
+						:model-value="status"
+						:value="option.value"
+						:label="option.label"
+						:data-testid="`page-filter-status-${option.value}`"
+						@update:model-value="status = $event as PageStatusFilter[]"
+					/>
+				</Popover>
+			</div>
 			<!-- sort by updatedAt: clock + arrow, down = newest first, up = oldest first -->
 			<Button
 				variant="outline"

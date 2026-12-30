@@ -34,6 +34,17 @@ test('an external post: created and edited in a modal, a card that leads to the 
 	await expect(row).toContainText('external.example')
 	await expect(row.getByTestId('page-view')).toHaveAttribute('href', link)
 
+	const status = (name: string) => page.getByTestId(`page-filter-status-${name}`)
+	await page.getByTestId('page-filter-status').click()
+	await status('external').uncheck()
+	await expect(row).toHaveCount(0)
+	await status('external').check()
+	await status('published').uncheck()
+	await expect(row).toHaveCount(0)
+	await status('draft').uncheck()
+	await expect(row).toBeVisible()
+	await page.keyboard.press('Escape')
+
 	// a click opens the settings, not the editor; saved changes of a published one are live
 	await row.getByText(title).click()
 	await expect(dialog.getByTestId('external-post-url')).toHaveValue(link)

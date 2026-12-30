@@ -135,7 +135,7 @@ test('list modal edits slug and publish status', async ({ staffPage: page, brows
 	await expect(row(page, title)).toContainText('Published')
 })
 
-test('status filter: published / not published, cleared by "All statuses"', async ({ staffPage: page }) => {
+test('status filter: published / not published, all checked by default', async ({ staffPage: page }) => {
 	const prefix = `E2E Status ${unique()}`
 	const published = await createPage(page, `${prefix} live`)
 	const draft = await createPage(page, `${prefix} draft`)
@@ -148,20 +148,27 @@ test('status filter: published / not published, cleared by "All statuses"', asyn
 
 	await page.getByTestId('page-filter-search').fill(prefix)
 	const status = page.getByTestId('page-filter-status')
-	await status.selectOption('published')
+	const box = (name: string) => page.getByTestId(`page-filter-status-${name}`)
+	await expect(status).toHaveText('All statuses')
+	await status.click()
+	await expect(box('published')).toBeChecked()
+	await expect(box('draft')).toBeChecked()
+	await expect(box('external')).toHaveCount(0) // posts list only
+	await box('draft').uncheck()
+	await expect(status).toHaveText('Published')
 	await expect(page.getByTestId('page-row')).toHaveCount(1)
 	await expect(row(page, published)).toBeVisible()
-	await status.selectOption('draft')
+	await box('draft').check()
+	await expect(page.getByTestId('page-row')).toHaveCount(2)
+	await box('published').uncheck()
 	await expect(page.getByTestId('page-row')).toHaveCount(1)
 	await expect(row(page, draft)).toBeVisible()
-	await status.selectOption({ label: 'All statuses' })
-	await expect(page.getByTestId('page-row')).toHaveCount(2)
+	await box('draft').uncheck()
+	await expect(page.getByTestId('page-row')).toHaveCount(0)
 
-	// "Clear filters" resets the status too
-	await status.selectOption('published')
-	await page.getByTestId('page-filter-search').fill(`${prefix} draft`)
+	// "Clear filters" checks them all again
 	await page.getByRole('button', { name: 'Clear filters' }).click()
-	await expect(status).toHaveValue('')
+	await expect(status).toHaveText('All statuses')
 
 	// menus' page picker lists published pages only: no status filter there
 	await page.goto('/admin/menus')

@@ -217,6 +217,7 @@
 		"filters": {
 			"allTags": "All tags",
 			"allStatuses": "All statuses",
+			"noStatus": "No status",
 			"notPublished": "Not published",
 			"searchPlaceholder": "Search pages…",
 			"search": "Search pages",
