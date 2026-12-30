@@ -34,7 +34,7 @@ export const POST_BLOCKS = ['paragraph', 'heading', 'list', 'list-item', 'image'
 /** Autosave waits for a pause in the edits: ms after the last one. */
 export const AUTOSAVE_DELAY = 2000
 
-/** Page settings saved with the content: part of every history snapshot. */
+/** Page settings saved with the content: part of every history snapshot and of the unsaved check. */
 interface PageSettings {
 	title: string
 	metaTitle: string
@@ -99,17 +99,29 @@ export const useEditorStore = defineStore('editor', () => {
 		return JSON.parse(JSON.stringify(list))
 	}
 
+	/** By reference: every write replaces translations and fields, none changes them in place. */
+	const pageSettings = computed<PageSettings>({
+		get: () => ({
+			title: pageTitle.value,
+			metaTitle: pageMetaTitle.value,
+			metaDescription: pageMetaDescription.value,
+			translations: pageTranslations.value,
+			heroMediaId: pageHeroMediaId.value,
+			fields: pageFields.value,
+		}),
+		set: (page) => {
+			pageTitle.value = page.title
+			pageMetaTitle.value = page.metaTitle
+			pageMetaDescription.value = page.metaDescription
+			pageTranslations.value = page.translations
+			pageHeroMediaId.value = page.heroMediaId
+			pageFields.value = page.fields
+		},
+	})
+
 	// what a save writes, as JSON: isDirty compares it with the last saved one (undo back to it = clean)
 	function contentJson(): string {
-		return JSON.stringify([
-			pageTitle.value,
-			pageMetaTitle.value,
-			pageMetaDescription.value,
-			pageTranslations.value,
-			blocks.value,
-			pageHeroMediaId.value,
-			pageFields.value,
-		])
+		return JSON.stringify([pageSettings.value, blocks.value])
 	}
 	const savedContent = ref('')
 	// last saved pageTranslations: sent only when changed (single-language sites never write them)
@@ -129,26 +141,9 @@ export const useEditorStore = defineStore('editor', () => {
 		translationCounts(blocks.value, pageText.value, pageTranslations.value, otherCodes),
 	)
 
-	// by reference: every write replaces translations and fields, none changes them in place
-	function pageSettings(): PageSettings {
-		return {
-			title: pageTitle.value,
-			metaTitle: pageMetaTitle.value,
-			metaDescription: pageMetaDescription.value,
-			translations: pageTranslations.value,
-			heroMediaId: pageHeroMediaId.value,
-			fields: pageFields.value,
-		}
-	}
-
 	function restore({ blocks: list, page }: HistoryEntry): void {
 		blocks.value = cloneBlocks(list)
-		pageTitle.value = page.title
-		pageMetaTitle.value = page.metaTitle
-		pageMetaDescription.value = page.metaDescription
-		pageTranslations.value = page.translations
-		pageHeroMediaId.value = page.heroMediaId
-		pageFields.value = page.fields
+		pageSettings.value = page
 	}
 
 	/** `edited`: the only block a grouped edit changed, none = it changed page settings. */
@@ -161,11 +156,11 @@ export const useEditorStore = defineStore('editor', () => {
 				const [own] = cloneBlocks([{ ...edited, innerBlocks: [] }])
 				copy.parent[copy.index] = { ...own!, innerBlocks: copy.block.innerBlocks }
 			} else if (edited) last.blocks = cloneBlocks(blocks.value)
-			last.page = pageSettings()
+			last.page = pageSettings.value
 			return
 		}
 		history.value = history.value.slice(0, historyIndex.value + 1)
-		history.value.push({ ...(group && { group }), blocks: cloneBlocks(blocks.value), page: pageSettings() })
+		history.value.push({ ...(group && { group }), blocks: cloneBlocks(blocks.value), page: pageSettings.value })
 		if (history.value.length > maxHistory) {
 			history.value.shift()
 		}
@@ -480,7 +475,7 @@ export const useEditorStore = defineStore('editor', () => {
 		selectedBlockId.value = null
 		cancelAutosave()
 		saveStatus.value = 'idle'
-		history.value = [{ blocks: cloneBlocks(blocks.value), page: pageSettings() }]
+		history.value = [{ blocks: cloneBlocks(blocks.value), page: pageSettings.value }]
 		historyIndex.value = 0
 		savedContent.value = contentJson()
 	}
