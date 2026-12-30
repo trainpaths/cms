@@ -128,4 +128,19 @@ describe('editor saving', () => {
 		expect(await leaving).toBe(true)
 		expect(put).toHaveBeenCalledTimes(2)
 	})
+
+	it('tags changed during a tag save: the last ones are sent, also after leaving the page', async () => {
+		let answer!: () => void
+		put.mockReturnValueOnce(new Promise((resolve) => (answer = () => resolve({ data: page } as never))) as never)
+		void store.updateTags(['a'])
+		void store.updateTags(['a', 'b'])
+		void store.updateTags(['b'])
+		store.closePage()
+		answer()
+		await wait(0)
+		expect(put.mock.calls.map(([options]) => options)).toEqual([
+			{ path: { id: 'p1' }, body: { tags: ['a'] } },
+			{ path: { id: 'p1' }, body: { tags: ['b'] } },
+		])
+	})
 })
