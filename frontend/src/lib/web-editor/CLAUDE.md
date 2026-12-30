@@ -124,15 +124,15 @@ editor/PageSettings.vue   sections in this order: "Search & sharing": meta title
                           "Draft" / "Published" / "Published · unpublished changes" + Publish / Publish changes +
                           Unpublish (same rules as the header: usePublishState), then slug (saved on blur/Enter via
                           store.updateSlug; disabled when locked); tags (`TagInput`, saved right away via
-                          store.updateTags, not part of undo); More settings (PageFieldsSettings.vue: the instance's
-                          `pageFields`: select / yes-no select / image / text saved on change via store.setPageField,
+                          store.updateTags, not part of undo); page fields (PageFieldsSettings.vue: a section per `group`, else "More settings"; the instance's
+                          `pageFields`: select / checkbox / image / text saved on change via store.setPageField,
                           content like the hero; hidden without fields); Export (JSON download)
 editor/ToolbarDropdown.vue  compact inline-toolbar choice (current value + menu); text style + align, heading level. The
                           menu opens where all of it shows on the canvas (useMenuPosition)
 editor/ColorPicker.vue    palette swatches (`colors` prop, default the whole theme) + none (no custom colours),
                           model = palette key
 editor/SettingsSection.vue  settings section; `info` = explanation behind an info icon next to the title
-editor/TextField.vue      plain text on the canvas in the view's element (`tag` + the view's classes): site typography and wrapping
+editor/TextField.vue      plain text on the canvas in the view's element (`tag` + the view's classes; `prefix`/`suffix`: `core/affixedText.ts`): site typography and wrapping
                           as on the page, no measuring (hidden copy sizes the grid cell). Every built-in block's texts; exported
 view/ViewBlockList.vue → ViewBlockRenderer.vue (looks up `getBlockView(name)`, core/blockViews.ts) → ViewBlockWrapper.vue
 view/RichTextView.vue  renders a rich text document as elements (no v-html, unknown nodes skipped); look = rich-text.css
@@ -157,7 +157,7 @@ composables/        usePublishState (publish rules shared by header + Page tab: 
 media/              useMediaImage (block's `mediaId` → asset/src/alt/missing from the media store + `priority` (the page's first
                     image near the top); show it with `components/MediaImage.vue`, sizes from `lib/images.ts`;
                     `media/assignMedia.ts` sets/clears the id: editor only, kept apart so views don't import the editor store), MediaActions ("Upload new" + "Choose existing"; with `replace` both sit
-                    behind one "Replace" menu, kept mounted via v-show so uploads can finish; errors → `onError` prop, default the editor banner;
+                    behind one "Replace" menu, kept mounted via v-show so uploads can finish; `removable` = a trash button beside them → `remove`; errors → `onError` prop, default the editor banner;
                     also used outside the editor by the site config logo/icon pickers),
                     MediaField (settings panel: preview, actions, alt of the media object, remove),
                     MediaPickerDialog (teleported modal, grid + upload; stops keydown so editor shortcuts
