@@ -30,8 +30,20 @@
 	"pageFields": [
 		{
 			"key": "footerNote",
-			"label": "Footer note",
+			"label": "Note",
+			"group": "Footer",
 			"hint": "A line under the footer (playground SiteFooter override)"
+		},
+		{
+			"key": "footerNoteAlign",
+			"label": "Alignment",
+			"group": "Footer",
+			"type": "select",
+			"options": [
+				{ "value": "left", "label": "Left" },
+				{ "value": "center", "label": "Centre" }
+			],
+			"default": "center"
 		}
 	],
 	"pages": [

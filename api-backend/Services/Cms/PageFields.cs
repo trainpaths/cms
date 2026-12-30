@@ -16,8 +16,17 @@ public sealed record PageFieldDef
 	public PageFieldType Type { get; init; } = PageFieldType.Text;
 	/// <summary>Help text under the field (optional).</summary>
 	public string? Hint { get; init; }
-	/// <summary>Type <c>select</c> only: the choices; an empty value = nothing chosen.</summary>
+	/// <summary>Type <c>select</c> only: the choices; an empty value = nothing chosen (not offered with a <see cref="Default"/>).</summary>
 	public List<PageFieldOption> Options { get; init; } = [];
+	/// <summary>
+	/// Types <c>select</c> and <c>checkbox</c>: what the instance's code takes an empty value for, shown by the editor
+	/// then. Not stored, not filled in. A checkbox without one is off.
+	/// </summary>
+	public string? Default { get; init; }
+	/// <summary>The same for posts, where it differs from <see cref="Default"/>.</summary>
+	public string? PostDefault { get; init; }
+	/// <summary>Title of the page settings section the field sits in, with the others of that group; none = "More settings".</summary>
+	public string? Group { get; init; }
 }
 
 public sealed record PageFieldOption

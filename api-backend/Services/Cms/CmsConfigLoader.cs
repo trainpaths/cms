@@ -178,6 +178,19 @@ public static partial class CmsConfigLoader
 			}
 			else if (field.Options.Count > 0)
 				errors.Add($"{at}: options are for type select only.");
+			if (field.Group is not null && (string.IsNullOrWhiteSpace(field.Group) || field.Group.Length > 100))
+				errors.Add($"{at}: group must be 1-100 characters.");
+			if (field.PostDefault is not null && field.Default is null)
+				errors.Add($"{at}: postDefault needs a default.");
+			foreach (var value in new[] { field.Default, field.PostDefault }.OfType<string>())
+			{
+				if (field.Type is not (PageFieldType.Select or PageFieldType.Checkbox))
+					errors.Add($"{at}: a default is for types select and checkbox only.");
+				else if (field.Type == PageFieldType.Checkbox
+					? value is not ("true" or "false")
+					: field.Options.All(o => o.Value != value))
+					errors.Add($"{at}: default '{value}' must be {(field.Type == PageFieldType.Checkbox ? "true or false" : "one of the options")}.");
+			}
 		}
 		for (var i = 0; i < cms.Pages.Count; i++)
 			if (PageFieldValues.Normalize(cms.PageFields, cms.Pages[i].Fields).Error is { } fieldError)
