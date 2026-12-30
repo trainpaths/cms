@@ -82,6 +82,9 @@ public partial class RenderingTests
 		(await unknown.Content.ReadAsStringAsync(Ct)).Should().Contain("not-found|lang:it|");
 		(await BodyAsync(site, "/api/public/html/does-not-exist"))
 			.Should().Contain("not-found|lang:en|");
+		(await BodyAsync(site, "/api/public/not-found/it/foo.php")).Should().Contain("not-found|lang:it|");
+		(await BodyAsync(site, "/api/public/not-found/en/foo.php")).Should().Contain("not-found|lang:en|");
+		(await BodyAsync(site, "/api/public/not-found/xx/foo.php")).Should().Contain("not-found|lang:en|");
 	}
 
 	[Fact]

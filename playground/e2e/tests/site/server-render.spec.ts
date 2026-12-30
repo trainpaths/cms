@@ -30,6 +30,13 @@ test.describe('Server-rendered public pages', () => {
 			const response = await page.goto('/no-such-page-e2e')
 			expect(response?.status()).toBe(404)
 			await expect(page.getByText('Page not found')).toBeVisible()
+
+			// no page can have these addresses
+			for (const path of ['/foo.php', '/.env', '/posts/foo_bar', '/a/b/c/d', '/foo%0Abar', '/privacy-policy/x']) {
+				const answer = await page.goto(path)
+				expect(answer?.status(), path).toBe(404)
+				await expect(page.getByText('Page not found')).toBeVisible()
+			}
 		})
 	})
 
@@ -81,5 +88,8 @@ test.describe('Server-rendered public pages', () => {
 	test('app routes still get the admin SPA', async ({ page }) => {
 		await page.goto('/admin/login')
 		await expect(page.getByRole('heading', { name: 'Admin Login' })).toBeVisible()
+		const id = '00000000-0000-0000-0000-000000000000'
+		for (const path of ['/admin', '/admin/pages', `/admin/pages/${id}/preview`])
+			expect((await page.request.get(path)).status(), path).toBe(200)
 	})
 })

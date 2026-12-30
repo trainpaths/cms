@@ -227,6 +227,8 @@ PublicHtmlController   /api/public/html      [AllowAnonymous], rate limit "pages
   localized: `Vary: Cookie` on every response. Single-language site: no prefixes, no redirect, no Vary
   screens: public auth off or unknown → 404 not-found page; RenderStatus.Screens of the current renderer version →
            200 (no-cache, data-refresh marker after a quiet change); else → /public.html shell
+  GET|HEAD /api/public/not-found/{**path}  every address that is neither a page's nor a file (nginx `@not_found`) → 404 not-found
+                                 page in the language of the path's prefix
 SitemapController      /api/public           same access, rate limit, not in OpenAPI either
   GET|HEAD /robots.txt, /sitemap.xml (nginx serves them at the site root): published pages + posts, lastmod = PublishedAt,
                                  localized: one entry per language with hreflang alternates

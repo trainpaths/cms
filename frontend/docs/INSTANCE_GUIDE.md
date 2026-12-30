@@ -419,7 +419,8 @@ own `robots.txt` or `sitemap.xml` into the app's `public/`. The Vite dev server 
   `/app/cms.config.json`) + `vite` (dev server renders public pages itself; `/api` proxied to `VITE_API_BASE_URL`).
 - Images (see the starter's Dockerfile): **frontend** (nginx with `node_modules/@trainpaths/cms/nginx.conf` + your
   `dist/`; it sends `/`, single-segment paths, `/user/*` and their language-prefixed forms (`/de/about`) to the API's
-  HTML endpoint, `/robots.txt` + `/sitemap.xml` to its sitemap endpoints: keep that in a custom config, and take the package's new `nginx.conf` when you upgrade), **renderer** (Node: `server/render-server.js` + `template.js` from the package, `dist/public.html`,
+  HTML endpoint, `/robots.txt` + `/sitemap.xml` to its sitemap endpoints, and every other address that isn't a file to its
+  not-found page (404; only `/admin/…` falls back to `index.html`): keep that in a custom config, and take the package's new `nginx.conf` when you upgrade), **renderer** (Node: `server/render-server.js` + `template.js` from the package, `dist/public.html`,
   `dist-ssr/`; run from that directory), **api** (`FROM ghcr.io/trainpaths/cms-api:<version>` +
   `COPY cms.config.json /app/`).
 - Environment: the CMS repo's `.env.example` lists every variable (DB, JWT key, S3 keys, SMTP, first admin).
