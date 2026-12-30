@@ -17,3 +17,16 @@ export function canNest(name: string, parentName: string | null): boolean {
 export function hasDescendant(block: BlockInstance, id: string): boolean {
 	return block.innerBlocks.some((child) => child.id === id || hasDescendant(child, id))
 }
+
+/** A block anywhere in the tree, with the list it sits in. */
+export function findBlock(
+	id: string,
+	list: BlockInstance[],
+): { block: BlockInstance; parent: BlockInstance[]; index: number } | null {
+	for (const [index, block] of list.entries()) {
+		if (block.id === id) return { block, parent: list, index }
+		const found = findBlock(id, block.innerBlocks)
+		if (found) return found
+	}
+	return null
+}

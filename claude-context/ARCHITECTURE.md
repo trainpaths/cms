@@ -532,7 +532,7 @@ remaining phases (one PR each): `claude-context/localization/` (README first).
 
 ## Editor state & saving
 - Pinia store `useEditorStore` (`frontend/src/stores/editor.ts`) holds the page's `blocks` tree.
-- Undo/redo: snapshot history (max 50) of the blocks and the page settings saved with them (title, meta, translations, hero,
+- Undo/redo (`stores/editorHistory.ts`): snapshot history (max 50) of the blocks and the page settings saved with them (title, meta, translations, hero,
   page fields); every mutation pushes a snapshot. What is typed into a title/meta field from focus to focus is one step.
   Not in the history: tags and slug (saved on their own and live right away: undoing one would change the public site),
   publish/unpublish, a media item's alt text.
