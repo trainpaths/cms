@@ -481,7 +481,7 @@ PublicNewsletterController  /api/public/newsletter   [NewsletterGate], rate limi
   POST /confirm {token}, POST /unsubscribe?token=     → {found}; GET /unsubscribe → redirect to the page
 NewsletterController        /api/newsletter           [StaffOnly] [NewsletterGate]
   GET / → overview | POST emails, PUT|DELETE emails/{id}, PUT emails/order {ids}, POST emails/{id}/test (to oneself)
-  PUT settings | GET subscribers?search=&page= (50 per page), DELETE subscribers/{id}
+  PUT settings | GET subscribers?search=&page= (50 per page), GET subscribers/export (CSV, all), DELETE subscribers/{id}
 ```
 Tables `newsletter_emails`, `newsletter_subscribers` (unique `Email`, `Token`; index `DueAt`), `newsletter_settings` (one row).
 `PageService` queues a post at its first publish; `PagesController` and `BackupService` call `NewsletterSignal.Changed`.

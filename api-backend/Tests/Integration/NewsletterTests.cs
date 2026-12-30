@@ -204,6 +204,7 @@ public class NewsletterTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		await using var site = await StartAsync();
 		(await site.Client.GetAsync(Admin, Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 		(await site.Client.GetAsync($"{Admin}/subscribers", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+		(await site.Client.GetAsync($"{Admin}/subscribers/export", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 	}
 
 	[Theory]
@@ -554,6 +555,36 @@ public class NewsletterTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		found.Total.Should().Be(1);
 		found.Items.Single().NextEmailId.Should().Be(id);
 		(await site.RequestAsync(HttpMethod.Delete, $"{Admin}/subscribers/{found.Items[0].Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+	}
+
+	[Fact]
+	public async Task Export_ListsEverySubscriber_WithoutFormulas()
+	{
+		await using var site = await StartAsync();
+		await site.SignUpAsync("old@test.com", "=1+1@test.com", "refused@test.com", "new@müller.test");
+		await site.DbAsync(async db =>
+		{
+			var day = new DateTimeOffset(2026, 5, 1, 12, 0, 0, TimeSpan.Zero);
+			foreach (var (email, i) in new[] { "old@test.com", "=1+1@test.com", "refused@test.com", "new@müller.test" }.Select((e, i) => (e, i)))
+				await db.NewsletterSubscribers.Where(s => s.Email == email).ExecuteUpdateAsync(set => set
+					.SetProperty(s => s.CreatedAt, day.AddDays(i)).SetProperty(s => s.Lang, "en"), Ct);
+			await db.NewsletterSubscribers.Where(s => s.Email == "old@test.com")
+				.ExecuteUpdateAsync(set => set.SetProperty(s => s.ConfirmedAt, (DateTimeOffset?)null), Ct);
+			return await db.NewsletterSubscribers.Where(s => s.Email == "refused@test.com")
+				.ExecuteUpdateAsync(set => set.SetProperty(s => s.RejectedSince, day), Ct);
+		});
+
+		var response = await site.RequestAsync(HttpMethod.Get, $"{Admin}/subscribers/export", count: true);
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		response.Content.Headers.ContentType!.MediaType.Should().Be("text/csv");
+		site.Counter.Count.Should().Be(2, "account, list: " + site.Counter.Log);
+		Encoding.UTF8.GetString(await response.Content.ReadAsByteArrayAsync(Ct)).Should().Be(string.Join("\r\n",
+			"\uFEFFemail,language,signed_up,status",
+			"new@müller.test,en,2026-05-04,active",
+			"refused@test.com,en,2026-05-03,refused",
+			"'=1+1@test.com,en,2026-05-02,active",
+			"old@test.com,en,2026-05-01,unconfirmed",
+			""));
 	}
 
 	[Fact]

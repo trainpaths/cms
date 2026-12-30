@@ -1272,6 +1272,22 @@ export type GetApiNewsletterSubscribersResponses = {
 
 export type GetApiNewsletterSubscribersResponse = GetApiNewsletterSubscribersResponses[keyof GetApiNewsletterSubscribersResponses];
 
+export type GetApiNewsletterSubscribersExportData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/newsletter/subscribers/export';
+};
+
+export type GetApiNewsletterSubscribersExportResponses = {
+    /**
+     * OK
+     */
+    200: Blob | File;
+};
+
+export type GetApiNewsletterSubscribersExportResponse = GetApiNewsletterSubscribersExportResponses[keyof GetApiNewsletterSubscribersExportResponses];
+
 export type DeleteApiNewsletterSubscribersByIdData = {
     body?: never;
     path: {

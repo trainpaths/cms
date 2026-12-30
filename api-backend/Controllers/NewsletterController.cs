@@ -73,6 +73,12 @@ public class NewsletterController(NewsletterService newsletter) : ControllerBase
 	public async Task<NewsletterSubscriberPage> Subscribers(CancellationToken ct, [FromQuery] string? search = null,
 		[FromQuery] int page = 1) => await newsletter.SubscribersAsync(search, page, ct);
 
+	/// <summary>The whole list as a CSV file.</summary>
+	[HttpGet("subscribers/export")]
+	[ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK, "text/csv")]
+	public async Task<IActionResult> ExportSubscribers(CancellationToken ct) =>
+		File(await newsletter.ExportSubscribersAsync(ct), "text/csv", "newsletter-subscribers.csv");
+
 	[HttpDelete("subscribers/{id:guid}")]
 	public async Task<IActionResult> DeleteSubscriber(Guid id, CancellationToken ct)
 	{
