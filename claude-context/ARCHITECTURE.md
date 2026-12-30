@@ -534,10 +534,10 @@ remaining phases (one PR each): `claude-context/localization/` (README first).
 - Pinia store `useEditorStore` (`frontend/src/stores/editor.ts`) holds the page's `blocks` tree.
 - Undo/redo: snapshot history (max 50) of the blocks and the page settings saved with them (title, meta, translations, hero,
   page fields); every mutation pushes a snapshot. What is typed into a title/meta field from focus to focus is one step.
-  Tags and slug are saved on their own and live right away, so their steps hold only that change and undo/redo **send it
-  at once** (a refused slug shows its error and stays). Not in the history: publish/unpublish, a media item's alt text.
+  Not in the history: tags and slug (saved on their own and live right away: undoing one would change the public site),
+  publish/unpublish, a media item's alt text.
 - Autosave 2 s after the last change (`AUTOSAVE_DELAY`), only when something differs from the saved copy; leaving a field
-  saves nothing, undo/redo neither (they only restart a wait that runs; tag and slug steps are sent, see above). A failed one shows its error (gone with the next save
+  saves nothing, undo/redo neither (they only restart a wait that runs). A failed one shows its error (gone with the next save
   that works) and isn't repeated by itself. Any save ends the wait, so
   a state is sent once. Closing the tab with unsaved changes asks first (`beforeunload`). Saves are **serialized** (a save requested mid-flight re-runs after) so an
   older snapshot can't overwrite a newer one. **Leaving the editor saves first** (route guard in `Editor.vue`: Back, links,

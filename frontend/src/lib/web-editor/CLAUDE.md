@@ -124,7 +124,7 @@ editor/PageSettings.vue   sections in this order: "Search & sharing": meta title
                           "Draft" / "Published" / "Published · unpublished changes" + Publish / Publish changes +
                           Unpublish (same rules as the header: usePublishState), then slug (saved on blur/Enter via
                           store.updateSlug; disabled when locked); tags (`TagInput`, saved right away via
-                          store.updateTags); More settings (PageFieldsSettings.vue: the instance's
+                          store.updateTags, not part of undo); More settings (PageFieldsSettings.vue: the instance's
                           `pageFields`: select / yes-no select / image / text saved on change via store.setPageField,
                           content like the hero; hidden without fields); Export (JSON download)
 editor/ToolbarDropdown.vue  compact inline-toolbar choice (current value + menu); text style + align, heading level. The
@@ -170,7 +170,7 @@ web-editor.css       @apply component classes (.input-field, .field-label, .inne
 ## Editor store (lives outside the lib: `src/stores/editor.ts`)
 
 `useEditorStore`: blocks tree ops, selection, UI toggles (sidebars, `mobileView`), snapshot undo/redo (50: blocks + page
-settings; tags/slug steps are sent again by undo/redo), page state
+settings, not tags/slug), page state
 (pageId/Title/Slug/Status/HasUnpublishedChanges), `editLang` (reset on load), `pageTranslations` (title/meta per code; sent with a save only when
 changed) + `setPageText(code, patch)` (title/meta of any language), `pageText` (the default texts translations are checked against), `updateBlockTranslation(id, code, patch)` (history +
 autosave; '' removes a key, empty languages/`translations` are removed), `applyTranslations(code, entries)` (DeepL
@@ -194,7 +194,7 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
   take the instance's colour; `MediaUploadButton` also has a public `buttonClass` prop).
 - Mutate blocks only through store actions (`updateBlockAttributes`, `addBlock`, ...): they push history (`group` = edits in a
   row are one step) and start the autosave wait (2 s after the last one). Page settings the same way (`setPageText`,
-  `setHeroMedia`, `setPageField`; `updateTags`/`updateSlug` push a step too). A new setting saved with the content belongs into
+  `setHeroMedia`, `setPageField`); `updateTags`/`updateSlug` save at once and are no undo step. A new setting saved with the content belongs into
   the store's `pageSettings()`/`restore()`; an input that writes only on blur gets `data-own-keys`. No saving on blur or undo/redo. Saves are serialized in `savePage` (resolves to whether all is saved).
 - The editor store is a singleton: `Editor.vue` calls `loadPage` on mount / id change and `closePage` on unmount.
 - SFC `<style>` blocks using `@apply` need `@reference "<relative path>/style.css";` (Tailwind v4).
