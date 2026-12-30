@@ -90,6 +90,11 @@ test.describe('Block editor fixes', () => {
 		await alt.blur()
 		await expect(img).toHaveAttribute('alt', 'A red rectangle')
 		await expect(img).toHaveClass(/mx-auto/)
+
+		// the trash button beside "Replace"
+		await section(page, 'Image').getByTestId('media-remove').click()
+		await expect(img).toHaveCount(0)
+		await expect(section(page, 'Image').getByTestId('media-remove')).toHaveCount(0)
 	})
 
 	test('Ctrl+Z while typing an alt text or a width undoes the typing, not the last page change', async ({

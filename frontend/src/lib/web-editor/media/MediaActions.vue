@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { Icon } from '@trainpaths/nb-ui'
 import type { MediaItem } from '../core/types'
 import MediaUploadButton from './MediaUploadButton.vue'
 import MediaPickerDialog from './MediaPickerDialog.vue'
@@ -7,16 +8,20 @@ import { useEditorStore } from '../../../stores/editor'
 
 /**
  * "Upload new" + "Choose existing" for image blocks (and the site config logo/icon). With `replace` (an image
- * is already set) both sit behind a single "Replace" menu. `dark` for the inline toolbar. Upload errors go
- * to `onError`, by default the editor's error banner.
+ * is already set) both sit behind a single "Replace" menu. `removable`: a trash button next to them emits `remove`.
+ * `dark` for the inline toolbar. Upload errors go to `onError`, by default the editor's error banner.
  */
-const props = withDefaults(defineProps<{ dark?: boolean; replace?: boolean; onError?: (message: string) => void }>(), {
-	dark: false,
-	replace: false,
-	// lazy: outside the editor the store is never touched
-	onError: (message: string) => (useEditorStore().errorMessage = message),
-})
-const emit = defineEmits<{ select: [item: MediaItem] }>()
+const props = withDefaults(
+	defineProps<{ dark?: boolean; replace?: boolean; removable?: boolean; onError?: (message: string) => void }>(),
+	{
+		dark: false,
+		replace: false,
+		removable: false,
+		// lazy: outside the editor the store is never touched
+		onError: (message: string) => (useEditorStore().errorMessage = message),
+	},
+)
+const emit = defineEmits<{ select: [item: MediaItem]; remove: [] }>()
 
 const pickerOpen = ref(false)
 const menuOpen = ref(false)
@@ -101,6 +106,18 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMouseDown))
 				{{ $t('editor.media.choose') }}
 			</button>
 		</div>
+		<button
+			v-if="removable"
+			type="button"
+			class="flex cursor-pointer items-center rounded border-none bg-transparent p-4"
+			:class="dark ? 'text-red-400 hover:bg-gray-700' : 'text-red-600 hover:bg-red-50'"
+			:title="$t('editor.media.remove')"
+			:aria-label="$t('editor.media.remove')"
+			data-testid="media-remove"
+			@click="emit('remove')"
+		>
+			<Icon name="trash" />
+		</button>
 		<MediaPickerDialog
 			v-if="pickerOpen"
 			@select="emit('select', $event)"
