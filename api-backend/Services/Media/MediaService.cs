@@ -67,8 +67,8 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, MediaVari
 	}
 
 	/// <summary>
-	/// Stores the original, then its variants. Failing variants don't fail the upload: the row stays marked as to do and
-	/// the background job (<see cref="MediaVariantWorker"/>) makes them.
+	/// Stores the original without its metadata (<see cref="ImageMetadata"/>), then its variants. Failing variants don't
+	/// fail the upload: the row stays marked as to do and the background job (<see cref="MediaVariantWorker"/>) makes them.
 	/// </summary>
 	public async Task<ServiceResult<MediaItem>> UploadAsync(IFormFile file, string? alt, Guid staffId, CancellationToken ct)
 	{
@@ -79,7 +79,7 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, MediaVari
 		if (alt is { Length: > MediaLimits.MaxAltLength })
 			return ServiceResult.Invalid($"Alt text exceeds {MediaLimits.MaxAltLength} characters.");
 
-		// ≤10 MB, buffered: needed for sniffing anyway and gives S3 a seekable stream with a length
+		// ≤10 MB, buffered: needed for sniffing and removing metadata
 		using var buffer = new MemoryStream((int)file.Length);
 		await file.CopyToAsync(buffer, ct);
 		var bytes = buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)).ToArray();
@@ -94,19 +94,22 @@ public partial class MediaService(AppDbContext db, IBlobStorage blobs, MediaVari
 			return ServiceResult.Invalid(
 				$"Image is too large ({size.Width} x {size.Height} pixels). Allowed: {ImageVariants.MaxPixels / 1_000_000} megapixels.");
 
+		// the original is public: no GPS position, camera or author
+		data = ImageMetadata.Strip(data, format.ContentType);
+
 		var asset = new MediaAsset
 		{
 			StorageKey = "",
 			FileName = SanitizeFileName(file.FileName),
 			ContentType = format.ContentType,
-			Size = buffer.Length,
+			Size = data.Length,
 			Alt = alt?.Trim() ?? "",
 			CreatedById = staffId,
 		};
 		asset.StorageKey = $"{asset.Id:N}.{format.Ext}";
 
-		buffer.Position = 0;
-		await blobs.PutAsync(asset.StorageKey, buffer, asset.ContentType, ct);
+		using var content = new MemoryStream(data);
+		await blobs.PutAsync(asset.StorageKey, content, asset.ContentType, ct);
 
 		db.MediaAssets.Add(asset);
 		try
