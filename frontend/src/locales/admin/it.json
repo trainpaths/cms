@@ -217,6 +217,7 @@
 		"filters": {
 			"allTags": "Tutti i tag",
 			"allStatuses": "Tutti gli stati",
+			"noStatus": "Nessuno stato",
 			"notPublished": "Non pubblicate",
 			"searchPlaceholder": "Cerca pagine…",
 			"search": "Cerca pagine",

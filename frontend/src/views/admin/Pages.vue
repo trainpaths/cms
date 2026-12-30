@@ -295,6 +295,7 @@ async function handleDeletePage(page: PageSummary) {
 				v-model:status="status"
 				v-model:sort="sort"
 				:tags="tagsStore.names"
+				:external="kind === 'post'"
 				class="mb-12"
 			/>
 			<Loading
