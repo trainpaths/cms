@@ -369,6 +369,8 @@
 			"unconfirmed": "Nicht bestätigt",
 			"rejected": "Abgewiesen, nächster Versuch {date}",
 			"givenUp": "Abgewiesen, erhält keine E-Mails mehr",
+			"export": "Alle als CSV exportieren",
+			"exportFailed": "Der Export ist fehlgeschlagen",
 			"deleteSubscriber": "{email} entfernen?",
 			"deleteSubscriberHint": "Die Adresse wird gelöscht und erhält keine E-Mails mehr."
 		}

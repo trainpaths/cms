@@ -134,12 +134,15 @@ describe('Text blocks in the editor store', () => {
 		expect(store.findBlockById('l')!.innerBlocks.map((b) => b.id)).toEqual(['o', 't'])
 	})
 
-	it('undo of a machine translation keeps page text written since for redo', async () => {
+	it('page text written after a machine translation is a step of its own', async () => {
 		const store = await load()
 		store.applyTranslations('de', [{ blockId: null, key: 'title', text: 'DeepL' }])
 		store.setPageText('de', { title: 'Reviewed' })
 		store.undo()
+		expect(store.pageTranslations.de!.title).toBe('DeepL')
+		store.undo()
 		expect(store.pageTranslations).toEqual({})
+		store.redo()
 		store.redo()
 		expect(store.pageTranslations.de!.title).toBe('Reviewed')
 	})

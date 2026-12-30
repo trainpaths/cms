@@ -92,6 +92,34 @@ test.describe('Block editor fixes', () => {
 		await expect(img).toHaveClass(/mx-auto/)
 	})
 
+	test('Ctrl+Z while typing an alt text or a width undoes the typing, not the last page change', async ({
+		staffPage: page,
+	}) => {
+		await insertBlock(page, 'Image')
+		await uploadImage(section(page, 'Image'))
+		const img = main(page).locator('figure img')
+		await expect(img).toBeVisible()
+
+		const alt = section(page, 'Image').getByTestId('media-alt')
+		await alt.click()
+		await alt.pressSequentially('x')
+		await expect(alt).toHaveValue('x')
+		await page.keyboard.press('ControlOrMeta+z')
+		await expect(alt).toHaveValue('')
+		await expect(img).toBeVisible()
+
+		for (const scope of [section(page, 'Image'), main(page)]) {
+			const width = scope.getByLabel('Width', { exact: true })
+			await width.click()
+			await width.press('End')
+			await width.press('Backspace')
+			await expect(width).toHaveValue('10')
+			await page.keyboard.press('ControlOrMeta+z')
+			await expect(width).toHaveValue('100')
+			await expect(img).toBeVisible()
+		}
+	})
+
 	test('list type from sidebar', async ({ staffPage: page }) => {
 		await insertBlock(page, 'List')
 		// freshly inserted list is selected

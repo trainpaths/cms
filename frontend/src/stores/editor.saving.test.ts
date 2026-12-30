@@ -73,6 +73,17 @@ describe('editor saving', () => {
 		expect(put).not.toHaveBeenCalled()
 	})
 
+	it('an emptied title holds the autosave back, undoing it starts the wait again', async () => {
+		store.updateBlockAttributes('h', { text: 'b' })
+		usePageText('title').value.value = ''
+		await wait(AUTOSAVE_DELAY * 2)
+		expect(put).not.toHaveBeenCalled()
+		store.undo()
+		await wait(AUTOSAVE_DELAY)
+		expect(put).toHaveBeenCalledTimes(1)
+		expect(store.isDirty).toBe(false)
+	})
+
 	it('title and meta wait like every other change', async () => {
 		usePageText('title').value.value = 'New title'
 		await wait(AUTOSAVE_DELAY - 1)
@@ -116,5 +127,20 @@ describe('editor saving', () => {
 		answer({ data: page } as never)
 		expect(await leaving).toBe(true)
 		expect(put).toHaveBeenCalledTimes(2)
+	})
+
+	it('tags changed during a tag save: the last ones are sent, also after leaving the page', async () => {
+		let answer!: () => void
+		put.mockReturnValueOnce(new Promise((resolve) => (answer = () => resolve({ data: page } as never))) as never)
+		void store.updateTags(['a'])
+		void store.updateTags(['a', 'b'])
+		void store.updateTags(['b'])
+		store.closePage()
+		answer()
+		await wait(0)
+		expect(put.mock.calls.map(([options]) => options)).toEqual([
+			{ path: { id: 'p1' }, body: { tags: ['a'] } },
+			{ path: { id: 'p1' }, body: { tags: ['b'] } },
+		])
 	})
 })

@@ -369,6 +369,8 @@
 			"unconfirmed": "Non confermato",
 			"rejected": "Rifiutato, prossimo tentativo {date}",
 			"givenUp": "Rifiutato, non riceve più e-mail",
+			"export": "Esporta tutti in CSV",
+			"exportFailed": "Esportazione non riuscita",
 			"deleteSubscriber": "Rimuovere {email}?",
 			"deleteSubscriberHint": "L’indirizzo viene eliminato e non riceve più e-mail."
 		}

@@ -369,6 +369,8 @@
 			"unconfirmed": "Not confirmed",
 			"rejected": "Refused, next try {date}",
 			"givenUp": "Refused, gets no more emails",
+			"export": "Export all as CSV",
+			"exportFailed": "The export failed",
 			"deleteSubscriber": "Remove {email}?",
 			"deleteSubscriberHint": "The address is deleted and gets no more emails."
 		}

@@ -139,6 +139,51 @@ test.describe('History and keyboard', () => {
 		await expect(headings).toHaveCount(1)
 	})
 
+	test('page settings: title and meta title are undone and redone in order, tags and slug stay', async ({
+		staffPage: page,
+	}) => {
+		const undo = page.getByTitle('Undo (Ctrl+Z)')
+		const redo = page.getByTitle('Redo (Ctrl+Shift+Z)')
+		const title = page.getByTestId('page-title')
+		const metaTitle = page.getByTestId('page-meta-title')
+		const slug = page.getByTestId('page-slug')
+		const chips = page.getByTestId('page-tags').getByTestId('tag-chip')
+		const oldTitle = await title.inputValue()
+		const newSlug = `e2e-${crypto.randomUUID().slice(0, 8)}`
+
+		// typed key by key = one step; Ctrl+Z also inside the field
+		await title.click()
+		await title.press('End')
+		await title.pressSequentially(' new')
+		await page.keyboard.press('ControlOrMeta+z')
+		await expect(title).toHaveValue(oldTitle)
+		await expect(undo).toBeDisabled()
+		await redo.click()
+		await expect(title).toHaveValue(`${oldTitle} new`)
+
+		await metaTitle.fill('Meta')
+		await page.getByTestId('page-tags').getByTestId('tag-text').fill('undo-tag')
+		await page.getByTestId('page-tags').getByTestId('tag-text').press('Enter')
+		await expect(chips).toHaveCount(1)
+		await slug.fill(newSlug)
+		await slug.press('Enter')
+		// the hint next to it shows the saved one
+		await expect(page.locator('[role=tooltip]', { hasText: 'served at' })).toContainText(`/${newSlug}`)
+
+		await undo.click()
+		await expect(metaTitle).toHaveValue('')
+		await undo.click()
+		await expect(title).toHaveValue(oldTitle)
+		await expect(undo).toBeDisabled()
+		await redo.click()
+		await redo.click()
+		await expect(title).toHaveValue(`${oldTitle} new`)
+		await expect(metaTitle).toHaveValue('Meta')
+		await expect(redo).toBeDisabled()
+		await expect(chips).toHaveCount(1)
+		await expect(slug).toHaveValue(newSlug)
+	})
+
 	test('Escape deselects the block', async ({ staffPage: page }) => {
 		await insertBlock(page, 'Heading')
 		await expect(page.getByTestId('sidebar-tab-block')).toHaveAttribute('aria-selected', 'true')

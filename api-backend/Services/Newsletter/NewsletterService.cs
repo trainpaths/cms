@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using api_backend.Models.Dto;
 using api_backend.Models.Newsletter;
@@ -178,6 +180,29 @@ public sealed partial class NewsletterService(
 		return new NewsletterSubscriberPage(rows.Select(s => new NewsletterSubscriberItem(s.Id, s.Email, s.Lang, s.CreatedAt,
 			s.ConfirmedAt is not null, s.LastSentAt, content.NextFor(s)?.Id,
 			s.RejectedSince is not null, s.DueAt)).ToList(), total);
+	}
+
+	/// <summary>
+	/// Every subscriber as CSV, newest first: <c>email,language,signed_up,status</c> (<c>active</c>, <c>unconfirmed</c> or
+	/// <c>refused</c>). No value needs quotes: <see cref="AddressPattern"/> allows neither commas nor quotes.
+	/// </summary>
+	public async Task<byte[]> ExportSubscribersAsync(CancellationToken ct)
+	{
+		var rows = await db.NewsletterSubscribers.AsNoTracking()
+			.OrderByDescending(s => s.CreatedAt).ThenBy(s => s.Id)
+			.Select(s => new { s.Email, s.Lang, s.CreatedAt, Confirmed = s.ConfirmedAt != null, Refused = s.RejectedSince != null })
+			.ToListAsync(ct);
+		// BOM: Excel misreads umlaut domains without
+		var csv = new StringBuilder("\uFEFFemail,language,signed_up,status\r\n");
+		foreach (var s in rows)
+		{
+			// anyone can sign up "=…@x.ch": spreadsheets would run it as formula
+			if (s.Email[0] is '=' or '+' or '-')
+				csv.Append('\'');
+			var status = !s.Confirmed ? "unconfirmed" : s.Refused ? "refused" : "active";
+			csv.Append(CultureInfo.InvariantCulture, $"{s.Email},{s.Lang},{s.CreatedAt.UtcDateTime:yyyy-MM-dd},{status}\r\n");
+		}
+		return Encoding.UTF8.GetBytes(csv.ToString());
 	}
 
 	public async Task<ServiceResult<bool>> DeleteSubscriberAsync(Guid id, CancellationToken ct) =>

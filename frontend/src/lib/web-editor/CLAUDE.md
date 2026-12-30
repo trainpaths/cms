@@ -23,7 +23,7 @@ core/blockTypes.ts  registerAllBlocks(): globs blocks/*/index.ts + the instance 
                     editor/Editor.vue). No `view` field
 core/blockViews.ts  getBlockView(name): globs blocks/*/*View.vue + /src/blocks/*/*View.vue (named via block.json); public
                     site + preview. Separate so the public site has no editor code
-core/nesting.ts     canNest(name, parentName): the one rule for what goes where (`parent` + `allowedBlocks`; inserters, sidebar,
+core/nesting.ts     findBlock(id, list) (block + the list it sits in), canNest(name, parentName): the one rule for what goes where (`parent` + `allowedBlocks`; inserters, sidebar,
                     drag & drop); hasDescendant
 core/defineBlock.ts defineBlock(meta, definition): block.json + editor definition → BlockType
 core/colors.ts      block colours: `themeColors` (palette from `__CMS_THEME_COLORS__`, defined by cms(); {} in Vitest),
@@ -169,14 +169,14 @@ web-editor.css       @apply component classes (.input-field, .field-label, .inne
 
 ## Editor store (lives outside the lib: `src/stores/editor.ts`)
 
-`useEditorStore`: blocks tree ops, selection, UI toggles (sidebars, `mobileView`), snapshot undo/redo (50), page state
+`useEditorStore`: blocks tree ops, selection, UI toggles (sidebars, `mobileView`), snapshot undo/redo (50: blocks + page
+settings, not tags/slug), page state
 (pageId/Title/Slug/Status/HasUnpublishedChanges), `editLang` (reset on load), `pageTranslations` (title/meta per code; sent with a save only when
-changed) + `setPageText(code, patch)` (title/meta of any language, autosaved), `pageText` (the default texts translations are checked against), `updateBlockTranslation(id, code, patch)` (history +
+changed) + `setPageText(code, patch)` (title/meta of any language), `pageText` (the default texts translations are checked against), `updateBlockTranslation(id, code, patch)` (history +
 autosave; '' removes a key, empty languages/`translations` are removed), `applyTranslations(code, entries)` (DeepL
-results: one undo step + one change; the step also restores page title/meta translations; what was edited since is
-kept for the opposite undo/redo), `translationStatus`
+results: one undo step + one change), `translationStatus`
 ({missing, outdated} per non-default code), every translation write records its source hash, saves send `pruneTranslations(blocks)`, `isDirty` (content ≠ last saved), `publishing`,
-loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/closePage. Imports the lib's
+loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/closePage. Undo/redo itself = `stores/editorHistory.ts` (snapshots, grouping; `trackChange` in the store pushes + starts the autosave wait). Imports the lib's
 `core/types` and calls the generated SDK (`src/api/sdk.gen`); re-exported from the barrel. Vitest `stores/editor.*.test.ts`.
 
 ## Gotchas
@@ -193,8 +193,9 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
   everything rendered on the canvas (`MediaActions`, `MediaUploadButton`: inside `.site-theme` nb-ui's `primary` would
   take the instance's colour; `MediaUploadButton` also has a public `buttonClass` prop).
 - Mutate blocks only through store actions (`updateBlockAttributes`, `addBlock`, ...): they push history (`group` = edits in a
-  row are one step) and start the autosave wait (2 s after the last one). Page texts through `setPageText`, for the same
-  reason. No saving on blur or undo/redo. Saves are serialized in `savePage` (resolves to whether all is saved).
+  row are one step) and start the autosave wait (2 s after the last one). Page settings the same way (`setPageText`,
+  `setHeroMedia`, `setPageField`); `updateTags`/`updateSlug` save at once and are no undo step. A new setting saved with the content belongs into
+  the store's `pageSettings` (undo and the unsaved check read it; type in `stores/editorHistory.ts`); an input that writes only on blur gets `data-own-keys`. No saving on blur or undo/redo. Saves are serialized in `savePage` (resolves to whether all is saved).
 - The editor store is a singleton: `Editor.vue` calls `loadPage` on mount / id change and `closePage` on unmount.
 - SFC `<style>` blocks using `@apply` need `@reference "<relative path>/style.css";` (Tailwind v4).
 - Block colours are palette keys rendered as `var(--color-<key>)` inline on the wrappers (`core/colors.ts`) — the one

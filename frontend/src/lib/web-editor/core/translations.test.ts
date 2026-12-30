@@ -334,13 +334,16 @@ describe('editing a language', () => {
 		expect(store.pageTranslations.de).toBeUndefined()
 	})
 
-	it('undo of a block change keeps page text typed since', () => {
+	it('undo takes back page text typed after a block change first', () => {
 		const store = load()
 		store.updateBlockAttributes('h', { level: 2 })
 		store.updateBlockAttributes('h', { level: 3 })
 		store.setPageText('de', { title: 'Über uns' })
 		store.undo()
-		expect(store.pageTranslations.de!.title).toBe('Über uns')
+		expect(store.pageTranslations).toEqual({})
+		expect(store.findBlockById('h')!.attributes.level).toBe(3)
+		store.undo()
+		expect(store.findBlockById('h')!.attributes.level).toBe(2)
 	})
 
 	it('translationStatus: counts per non-default language', () => {

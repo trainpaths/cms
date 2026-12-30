@@ -2,12 +2,17 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Alert, Badge, Button, Card, EmptyState, Icon, Input, Loading, Pagination, useConfirm } from '@trainpaths/nb-ui'
-import { deleteApiNewsletterSubscribersById, getApiNewsletterSubscribers } from '../../api/sdk.gen'
+import {
+	deleteApiNewsletterSubscribersById,
+	getApiNewsletterSubscribers,
+	getApiNewsletterSubscribersExport,
+} from '../../api/sdk.gen'
 import type { NewsletterEmailItem, NewsletterSubscriberItem } from '../../api/types.gen'
 import { errorMessage } from '../../api-error'
 import { useFormat } from '../../i18n'
+import { saveBlob } from '../../lib/download'
 
-/** Newsletter addresses, newest first: search, remove. */
+/** Newsletter addresses, newest first: search, remove, export. */
 const props = defineProps<{ emails: NewsletterEmailItem[]; series: boolean }>()
 
 const PAGE_SIZE = 50 // NewsletterService.PageSize
@@ -75,6 +80,21 @@ async function remove({ id, email }: NewsletterSubscriberItem) {
 	}
 }
 
+const exporting = ref(false)
+/** The whole list, whatever is searched for. */
+async function exportCsv() {
+	exporting.value = true
+	try {
+		const { data } = await getApiNewsletterSubscribersExport({ parseAs: 'blob' })
+		saveBlob(data as Blob, `newsletter-subscribers-${new Date().toISOString().slice(0, 10)}.csv`)
+		error.value = ''
+	} catch (e) {
+		error.value = errorMessage(e, t('admin.newsletter.exportFailed'))
+	} finally {
+		exporting.value = false
+	}
+}
+
 function details(s: NewsletterSubscriberItem): string {
 	const next = props.emails.find((email) => email.id === s.nextEmailId)
 	return [
@@ -92,10 +112,24 @@ function details(s: NewsletterSubscriberItem): string {
 </script>
 
 <template>
-	<Card
-		:title="$t('admin.newsletter.subscribers')"
-		data-testid="newsletter-subscribers"
-	>
+	<Card data-testid="newsletter-subscribers">
+		<template #header>
+			<div class="flex flex-wrap items-center justify-between gap-8">
+				<h3 class="m-0 text-base font-semibold text-black">{{ $t('admin.newsletter.subscribers') }}</h3>
+				<Button
+					v-if="items?.length || search"
+					variant="outline"
+					size="sm"
+					:loading="exporting"
+					:disabled="exporting"
+					data-testid="newsletter-export"
+					@click="exportCsv"
+				>
+					<Icon name="download" />
+					{{ $t('admin.newsletter.export') }}
+				</Button>
+			</div>
+		</template>
 		<Alert
 			v-if="error"
 			type="error"

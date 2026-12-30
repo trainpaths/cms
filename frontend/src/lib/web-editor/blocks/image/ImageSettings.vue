@@ -27,7 +27,9 @@ const width = useImageWidth(() => props.block)
 						:aria-label="$t('editor.image.widthSlider')"
 						@change="width = Number(($event.target as HTMLInputElement).value)"
 					/>
+					<!-- own keys: written on blur, Ctrl+Z before that is the input's -->
 					<Input
+						data-own-keys
 						:model-value="width"
 						type="number"
 						min="1"

@@ -1731,6 +1731,26 @@
         }
       }
     },
+    "/api/newsletter/subscribers/export": {
+      "get": {
+        "tags": [
+          "Newsletter"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/newsletter/subscribers/{id}": {
       "delete": {
         "tags": [
