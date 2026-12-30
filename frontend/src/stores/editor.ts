@@ -184,9 +184,10 @@ export const useEditorStore = defineStore('editor', () => {
 	function scheduleAutosave(): void {
 		cancelAutosave()
 		autosaveTimer = setTimeout(() => {
+			// title being retyped: the API refuses a page without one. Still waiting, so undoing that starts it again
+			if (!pageTitle.value.trim()) return
 			autosaveTimer = undefined
-			// title being retyped: the API refuses an empty one
-			if (isDirty.value && pageTitle.value.trim()) void savePage()
+			if (isDirty.value) void savePage()
 		}, AUTOSAVE_DELAY)
 	}
 
