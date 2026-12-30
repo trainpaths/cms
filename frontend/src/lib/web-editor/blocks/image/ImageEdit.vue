@@ -40,7 +40,9 @@ function choose(mediaId: string) {
 			<!-- media actions: placeholder below, replace in the settings sidebar -->
 			<div class="flex items-center gap-4">
 				<span class="text-xs text-gray-400">{{ $t('editor.image.widthShort') }}:</span>
+				<!-- own keys: written on blur, Ctrl+Z before that is the input's -->
 				<input
+					data-own-keys
 					:value="width"
 					type="number"
 					min="1"

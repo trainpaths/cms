@@ -61,8 +61,10 @@ async function saveAlt() {
 			v-if="asset"
 			:label="$t('admin.media.alt')"
 		>
+			<!-- own keys: a draft until blur, Ctrl+Z in it is the input's -->
 			<Input
 				v-model="alt"
+				data-own-keys
 				:maxlength="MEDIA_ALT_MAX"
 				:placeholder="$t('admin.media.altPlaceholder')"
 				data-testid="media-alt"
