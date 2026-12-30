@@ -110,6 +110,7 @@ async function commitSlug() {
 						:title="metaTitle.outdated.value ? $t('editor.translations.fieldOutdated') : undefined"
 						:maxlength="META_TITLE_MAX"
 						data-testid="page-meta-title"
+						@focus="metaTitle.startStep"
 						@keydown.enter="($event.target as HTMLInputElement).blur()"
 					/>
 					<template #info>
@@ -128,6 +129,7 @@ async function commitSlug() {
 						:title="metaDescription.outdated.value ? $t('editor.translations.fieldOutdated') : undefined"
 						:maxlength="META_DESCRIPTION_MAX"
 						data-testid="page-meta-description"
+						@focus="metaDescription.startStep"
 					/>
 					<template #aside>{{ metaDescription.value.value.length }}/{{ META_DESCRIPTION_MAX }}</template>
 				</FormField>
@@ -214,6 +216,7 @@ async function commitSlug() {
 					:class="{ 'border-amber-500!': title.outdated.value }"
 					:title="title.outdated.value ? $t('editor.translations.fieldOutdated') : undefined"
 					data-testid="page-title-mobile"
+					@focus="title.startStep"
 					@keydown.enter="($event.target as HTMLInputElement).blur()"
 				/>
 			</FormField>

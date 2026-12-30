@@ -40,7 +40,12 @@ async function saveThenPreview(e: MouseEvent) {
 	else tab?.close()
 }
 
-const { value: title, original: originalTitle, outdated: titleOutdated } = usePageText('title')
+const {
+	value: title,
+	original: originalTitle,
+	outdated: titleOutdated,
+	startStep: startTitleStep,
+} = usePageText('title')
 </script>
 
 <template>
@@ -83,6 +88,7 @@ const { value: title, original: originalTitle, outdated: titleOutdated } = usePa
 				:aria-label="$t('editor.page.title')"
 				data-testid="page-title"
 				class="m-0 field-sizing-content min-w-0 truncate border-none bg-transparent text-xl font-semibold text-gray-900 outline-hidden focus:ring-1 focus:ring-primary max-sm:hidden"
+				@focus="startTitleStep"
 			/>
 			<EditLanguageSelect />
 		</div>
