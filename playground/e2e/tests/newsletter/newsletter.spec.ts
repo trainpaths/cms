@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect, createPage, insertBlock, publish } from '../../fixtures/staff.fixture'
 import { uniqueEmail } from '../../fixtures/test-utils'
 
@@ -64,7 +65,9 @@ test.describe('Newsletter', () => {
 		await expect(page).toHaveURL(/\/admin\/pages$/)
 	})
 
-	test('visitor signs up with the block, owner finds and removes the address', async ({ staffPage: page }) => {
+	test('visitor signs up with the block, owner finds, exports and removes the address', async ({
+		staffPage: page,
+	}) => {
 		const title = await createPage(page)
 		await insertBlock(page, 'Newsletter signup')
 		await page.getByTestId('newsletter-title').fill('Tips every week')
@@ -86,6 +89,13 @@ test.describe('Newsletter', () => {
 		const row = page.getByTestId('newsletter-subscriber')
 		await expect(row).toHaveCount(1)
 		await expect(row).toContainText(email)
+
+		const pending = page.waitForEvent('download')
+		await page.getByTestId('newsletter-export').click()
+		const download = await pending
+		expect(download.suggestedFilename()).toMatch(/^newsletter-subscribers-\d{4}-\d\d-\d\d\.csv$/)
+		expect(await readFile(await download.path(), 'utf8')).toContain(`\n${email},`)
+
 		await row.getByTestId('newsletter-subscriber-delete').click()
 		await page.getByTestId('confirm-ok').click()
 		await expect(row).toHaveCount(0)

@@ -471,6 +471,10 @@ and settings are part of the backups: **a restore brings the backup's list back*
 since. Switching the newsletter off keeps the data. An email your design can't render (it throws) is logged by the api and
 tried again every hour; other emails go out meanwhile.
 
+**Export**: "Export all as CSV" above the subscribers downloads the whole list, also while searching: `email`, `language`,
+`signed_up`, `status` (`active`, `unconfirmed` = never opened the confirm link, `refused` = the mail server refuses it). Only
+write to the `active` ones. An address starting with `=`, `+` or `-` gets a `'` in front, so that no spreadsheet runs it as a formula.
+
 **What a site can change**
 - **Email design**: `src/overrides/NewsletterEmail.vue`, for all emails and around the text editor in the admin (the default slot is
   the text: keep it). Prop `email`: `NewsletterEmailContent` (`kind` `series`|`post`|`confirm`, `subject`, `body`, `action` = button,
