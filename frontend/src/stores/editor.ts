@@ -13,11 +13,12 @@ import type {
 	RichTextNode,
 } from '../lib/web-editor/core/types'
 import { DEFAULT_LANGUAGE, LANGUAGES } from '../i18n/languages'
-import { hasDescendant } from '../lib/web-editor/core/nesting'
+import { findBlock, hasDescendant } from '../lib/web-editor/core/nesting'
 import { cleanBlocks, textSource } from '../lib/web-editor/core/richText'
 import { pruneTranslations, sourceHash, translationCounts } from '../lib/web-editor/core/translatable'
 import { getApiPagesById, putApiPagesById } from '../api/sdk.gen'
 import { ApiError, errorMessage as describe } from '../api-error'
+import { cloneBlocks, createEditorHistory, type PageSettings } from './editorHistory'
 import { useMediaStore } from './media'
 import { usePagesStore } from './pages'
 import { useTagsStore } from './tags'
@@ -33,23 +34,6 @@ export const POST_BLOCKS = ['paragraph', 'heading', 'list', 'list-item', 'image'
 
 /** Autosave waits for a pause in the edits: ms after the last one. */
 export const AUTOSAVE_DELAY = 2000
-
-/** Page settings saved with the content: part of every history snapshot and of the unsaved check. */
-interface PageSettings {
-	title: string
-	metaTitle: string
-	metaDescription: string
-	translations: Record<string, PageTextTranslation>
-	heroMediaId: string | null
-	fields: Record<string, string>
-}
-
-interface HistoryEntry {
-	/** Edits of the same group that follow each other are one step (typing in a text). */
-	group?: string
-	blocks: BlockInstance[]
-	page: PageSettings
-}
 
 export const useEditorStore = defineStore('editor', () => {
 	const blocks = ref<BlockInstance[]>([])
@@ -90,14 +74,6 @@ export const useEditorStore = defineStore('editor', () => {
 	const saveStatus = ref<'idle' | 'saving' | 'saved'>('idle')
 	const publishing = ref(false)
 	const errorMessage = ref<string | null>(null)
-	// snapshots of blocks + page settings, the first = the page as loaded
-	const history = ref<HistoryEntry[]>([])
-	const historyIndex = ref(-1)
-	const maxHistory = 50
-
-	function cloneBlocks(list: BlockInstance[]): BlockInstance[] {
-		return JSON.parse(JSON.stringify(list))
-	}
 
 	/** By reference: every write replaces translations and fields, none changes them in place. */
 	const pageSettings = computed<PageSettings>({
@@ -141,34 +117,11 @@ export const useEditorStore = defineStore('editor', () => {
 		translationCounts(blocks.value, pageText.value, pageTranslations.value, otherCodes),
 	)
 
-	function restore({ blocks: list, page }: HistoryEntry): void {
-		blocks.value = cloneBlocks(list)
-		pageSettings.value = page
-	}
+	const history = createEditorHistory(blocks, pageSettings)
 
-	/** `edited`: the only block a grouped edit changed, none = it changed page settings. */
-	function pushHistory(group?: string, edited?: BlockInstance): void {
-		const last = history.value[historyIndex.value]
-		if (group && last?.group === group && historyIndex.value === history.value.length - 1) {
-			// typing: copy that block, not the whole page per keystroke
-			const copy = edited && findBlockRecursive(edited.id, last.blocks)
-			if (copy) {
-				const [own] = cloneBlocks([{ ...edited, innerBlocks: [] }])
-				copy.parent[copy.index] = { ...own!, innerBlocks: copy.block.innerBlocks }
-			} else if (edited) last.blocks = cloneBlocks(blocks.value)
-			last.page = pageSettings.value
-			return
-		}
-		history.value = history.value.slice(0, historyIndex.value + 1)
-		history.value.push({ ...(group && { group }), blocks: cloneBlocks(blocks.value), page: pageSettings.value })
-		if (history.value.length > maxHistory) {
-			history.value.shift()
-		}
-		historyIndex.value = history.value.length - 1
-	}
-
+	/** After every content change: `group` and `edited` as in the history's `push`. */
 	function trackChange(group?: string, edited?: BlockInstance): void {
-		pushHistory(group, edited)
+		history.push(group, edited)
 		scheduleAutosave()
 	}
 
@@ -196,39 +149,16 @@ export const useEditorStore = defineStore('editor', () => {
 		if (autosaveTimer !== undefined) scheduleAutosave()
 	}
 
-	const canUndo = computed(() => historyIndex.value > 0)
-	const canRedo = computed(() => historyIndex.value < history.value.length - 1)
-
 	function undo(): void {
-		if (!canUndo.value) return
-		historyIndex.value--
-		restore(history.value[historyIndex.value]!)
-		postponeAutosave()
+		if (history.undo()) postponeAutosave()
 	}
 
 	function redo(): void {
-		if (!canRedo.value) return
-		historyIndex.value++
-		restore(history.value[historyIndex.value]!)
-		postponeAutosave()
-	}
-
-	function findBlockRecursive(
-		id: string,
-		list: BlockInstance[] = blocks.value,
-	): { block: BlockInstance; parent: BlockInstance[]; index: number } | null {
-		for (let i = 0; i < list.length; i++) {
-			if (list[i].id === id) {
-				return { block: list[i], parent: list, index: i }
-			}
-			const found = findBlockRecursive(id, list[i].innerBlocks)
-			if (found) return found
-		}
-		return null
+		if (history.redo()) postponeAutosave()
 	}
 
 	function findBlockById(id: string): BlockInstance | null {
-		return findBlockRecursive(id)?.block ?? null
+		return findBlock(id, blocks.value)?.block ?? null
 	}
 
 	function addBlock(block: BlockInstance, parentId?: string, index?: number): void {
@@ -244,7 +174,7 @@ export const useEditorStore = defineStore('editor', () => {
 	}
 
 	function removeBlock(id: string): void {
-		const result = findBlockRecursive(id)
+		const result = findBlock(id, blocks.value)
 		if (result) {
 			result.parent.splice(result.index, 1)
 			trackChange()
@@ -252,7 +182,7 @@ export const useEditorStore = defineStore('editor', () => {
 	}
 
 	function moveBlock(id: string, direction: 'up' | 'down'): void {
-		const result = findBlockRecursive(id)
+		const result = findBlock(id, blocks.value)
 		if (!result) return
 		const { parent, index } = result
 		const newIndex = direction === 'up' ? index - 1 : index + 1
@@ -263,7 +193,7 @@ export const useEditorStore = defineStore('editor', () => {
 	}
 
 	function moveBlockToPosition(blockId: string, targetParentId: string | null, targetIndex: number): void {
-		const result = findBlockRecursive(blockId)
+		const result = findBlock(blockId, blocks.value)
 		const target = targetParentId ? findBlockById(targetParentId)?.innerBlocks : blocks.value
 		// checked before the block is taken out: a target that is gone or inside it would lose it
 		if (!result || !target) return
@@ -287,7 +217,7 @@ export const useEditorStore = defineStore('editor', () => {
 	}
 
 	function duplicateBlock(id: string): void {
-		const result = findBlockRecursive(id)
+		const result = findBlock(id, blocks.value)
 		if (!result) return
 		const clone = deepCloneBlock(result.block)
 		result.parent.splice(result.index + 1, 0, clone)
@@ -475,8 +405,7 @@ export const useEditorStore = defineStore('editor', () => {
 		selectedBlockId.value = null
 		cancelAutosave()
 		saveStatus.value = 'idle'
-		history.value = [{ blocks: cloneBlocks(blocks.value), page: pageSettings.value }]
-		historyIndex.value = 0
+		history.reset()
 		savedContent.value = contentJson()
 	}
 
@@ -498,7 +427,7 @@ export const useEditorStore = defineStore('editor', () => {
 			pages.remember(fresh)
 			useMediaStore().seed(fresh.media)
 			if (seq !== loadSeq) return false
-			const untouched = !isDirty.value && historyIndex.value === 0
+			const untouched = !isDirty.value && !history.canUndo.value
 			if (!cached || (untouched && fresh.updatedAt !== cached.updatedAt)) applyPage(fresh)
 			// tag edits don't bump updatedAt
 			else if (!tagsInFlight) pageTags.value = fresh.tags
@@ -539,8 +468,7 @@ export const useEditorStore = defineStore('editor', () => {
 		selectedBlockId.value = null
 		cancelAutosave()
 		saveStatus.value = 'idle'
-		history.value = []
-		historyIndex.value = -1
+		history.clear()
 		savedContent.value = ''
 	}
 
@@ -735,8 +663,8 @@ export const useEditorStore = defineStore('editor', () => {
 		publishing,
 		errorMessage,
 		dismissError,
-		canUndo,
-		canRedo,
+		canUndo: history.canUndo,
+		canRedo: history.canRedo,
 		undo,
 		redo,
 		findBlockById,
