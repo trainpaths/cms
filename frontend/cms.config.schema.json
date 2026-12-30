@@ -379,6 +379,20 @@
 							}
 						}
 					}
+				},
+				"default": {
+					"description": "Types select (an option's value) and checkbox (\"true\"/\"false\"): what your code takes an empty value for. The editor shows it then, a select offers no \"None\". Not filled into page.fields. A checkbox without one is off.",
+					"type": "string"
+				},
+				"postDefault": {
+					"description": "The default on posts, where it differs from `default`.",
+					"type": "string"
+				},
+				"group": {
+					"description": "Section of the page settings the field sits in, with the others of the same group. Default: \"More settings\".",
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 100
 				}
 			}
 		}

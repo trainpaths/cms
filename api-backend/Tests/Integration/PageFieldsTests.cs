@@ -26,7 +26,8 @@ public class PageFieldsTests : IClassFixture<ApiFactory>, IAsyncDisposable
 	private static readonly CmsConfig Cms = CmsConfigLoader.Parse("""
 		{
 			"pageFields": [
-				{ "key": "footer", "label": "Footer", "type": "select",
+				{ "key": "footer", "label": "Kind", "type": "select", "group": "Footer",
+				  "default": "rich", "postDefault": "slim",
 				  "options": [{ "value": "rich", "label": "Rich" }, { "value": "slim", "label": "Slim" }] },
 				{ "key": "footerText", "label": "Footer text" },
 				{ "key": "footerImage", "label": "Footer image", "type": "image" },
@@ -58,6 +59,8 @@ public class PageFieldsTests : IClassFixture<ApiFactory>, IAsyncDisposable
 		var instance = await _client.GetFromJsonAsync<InstanceConfig>("/api/public/instance", Ct);
 		instance!.PageFields.Select(f => f.Key).Should().Equal("footer", "footerText", "footerImage", "imageLeft");
 		instance.PageFields[0].Options.Select(o => o.Value).Should().Equal("rich", "slim");
+		(instance.PageFields[0].Default, instance.PageFields[0].PostDefault, instance.PageFields[0].Group)
+			.Should().Be(("rich", "slim", "Footer"));
 	}
 
 	[Fact]

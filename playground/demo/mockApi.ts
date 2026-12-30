@@ -50,7 +50,9 @@ type DemoGroup = {
 const INSTANCE: InstanceConfig = {
 	publicAuth: false,
 	// the playground's page fields (cms.config.json); JSON imports type `type` as string
-	pageFields: cmsConfig.pageFields.map((f): PageFieldDef => ({ type: 'text', options: [], ...f })),
+	pageFields: (cmsConfig.pageFields as Partial<PageFieldDef>[]).map(
+		(f) => ({ type: 'text', options: [], ...f }) as PageFieldDef,
+	),
 	excludedBlocks: (cmsConfig as { blocks?: { exclude?: string[] } }).blocks?.exclude ?? [],
 	siteConfig: {
 		fields: [

@@ -419,9 +419,7 @@
 			"downloadJson": "Download JSON",
 			"exportHint": "A copy of this page. Import it on the Pages list to create a new draft.",
 			"fields": "More settings",
-			"fieldNone": "None",
-			"fieldYes": "Yes",
-			"fieldNo": "No"
+			"fieldNone": "None"
 		},
 		"loading": "Loading page…",
 		"tabs": {

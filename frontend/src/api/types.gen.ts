@@ -328,6 +328,9 @@ export type PageFieldDef = {
     type: PageFieldType;
     hint?: string | null;
     options: Array<PageFieldOption>;
+    default?: string | null;
+    postDefault?: string | null;
+    group?: string | null;
 };
 
 export type PageFieldOption = {

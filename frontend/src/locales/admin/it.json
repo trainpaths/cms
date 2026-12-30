@@ -419,9 +419,7 @@
 			"downloadJson": "Scarica JSON",
 			"exportHint": "Una copia di questa pagina. Importala nell’elenco delle pagine per creare una nuova bozza.",
 			"fields": "Altre impostazioni",
-			"fieldNone": "Nessuno",
-			"fieldYes": "Sì",
-			"fieldNo": "No"
+			"fieldNone": "Nessuno"
 		},
 		"loading": "Caricamento della pagina…",
 		"tabs": {
