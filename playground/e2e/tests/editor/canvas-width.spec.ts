@@ -29,8 +29,10 @@ for (const [kind, create] of [
 		expect(area.width).toBeGreaterThan(1280)
 		expect(box.x - area.x).toBeCloseTo(area.x + area.width - box.x - box.width, 0)
 
+		// Save is disabled while it still runs: wait for the answer
+		const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/pages/'))
 		await page.keyboard.press('Control+s')
-		await expect(page.getByTestId('page-save')).toBeDisabled()
+		expect((await saved).ok()).toBe(true)
 		await page.goto(`${page.url()}/preview`)
 		const live = page.locator('article .rounded-lg').filter({ hasText: 'As wide as live' })
 		expect(Math.round((await live.boundingBox())!.width)).toBe(720)

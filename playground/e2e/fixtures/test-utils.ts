@@ -10,6 +10,11 @@ export function testPassword(): string {
 
 export const REFRESH_COOKIE = 'refresh_token'
 
+/** The public screens are server-rendered: before hydration a click submits the form natively (`/register?`). */
+async function hydrated(page: Page) {
+	await page.waitForFunction(() => '__vue_app__' in (document.getElementById('app') ?? {}))
+}
+
 /** Signs up a fresh customer on /register (public site); without `?redirect` the screen returns home. */
 export async function registerCustomer(
 	page: Page,
@@ -17,6 +22,7 @@ export async function registerCustomer(
 	options: { password?: string; displayName?: string } = {},
 ) {
 	await page.goto('/register')
+	await hydrated(page)
 	await page.getByPlaceholder('Email').fill(email)
 	await page.getByPlaceholder('Password').fill(options.password ?? testPassword())
 	if (options.displayName) await page.getByPlaceholder('Display name (optional)').fill(options.displayName)
@@ -27,6 +33,7 @@ export async function registerCustomer(
 /** Logs in on /login (`redirect` = the page to come back to); waits until it got there. */
 export async function loginCustomer(page: Page, email: string, password = testPassword(), redirect = '/') {
 	await page.goto(redirect === '/' ? '/login' : `/login?redirect=${encodeURIComponent(redirect)}`)
+	await hydrated(page)
 	await page.getByPlaceholder('Email').fill(email)
 	await page.getByPlaceholder('Password').fill(password)
 	await page.getByRole('button', { name: /^Log in$/ }).click()
