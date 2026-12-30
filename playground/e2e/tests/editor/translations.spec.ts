@@ -19,13 +19,14 @@ test('a German translation is published at /de/<slug>, untranslated languages sh
 	const german = texts(page).first()
 	await expect(german).toHaveText('')
 	await expect(german.locator('p')).toHaveAttribute('data-placeholder', 'Hello world')
-	await german.fill('Hallo Welt')
 	await page.getByTestId('page-title').fill('Übersetzte Seite')
+	await german.fill('Hallo Welt')
 
-	// undo reverts the translation only
+	// undo reverts the last translation only
 	await german.blur()
 	await page.keyboard.press('Control+z')
 	await expect(german).toHaveText('')
+	await expect(page.getByTestId('page-title')).toHaveValue('Übersetzte Seite')
 	await german.fill('Hallo Welt')
 	// saved by the autosave
 	await page.getByTestId('sidebar-tab-page').click()
