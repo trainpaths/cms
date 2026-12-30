@@ -73,6 +73,17 @@ describe('editor saving', () => {
 		expect(put).not.toHaveBeenCalled()
 	})
 
+	it('an emptied title holds the autosave back, undoing it starts the wait again', async () => {
+		store.updateBlockAttributes('h', { text: 'b' })
+		usePageText('title').value.value = ''
+		await wait(AUTOSAVE_DELAY * 2)
+		expect(put).not.toHaveBeenCalled()
+		store.undo()
+		await wait(AUTOSAVE_DELAY)
+		expect(put).toHaveBeenCalledTimes(1)
+		expect(store.isDirty).toBe(false)
+	})
+
 	it('title and meta wait like every other change', async () => {
 		usePageText('title').value.value = 'New title'
 		await wait(AUTOSAVE_DELAY - 1)
