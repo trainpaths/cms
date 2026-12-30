@@ -195,7 +195,7 @@ loadPage/savePage (working copy only, skips clean)/updateSlug/publish/unpublish/
 - Mutate blocks only through store actions (`updateBlockAttributes`, `addBlock`, ...): they push history (`group` = edits in a
   row are one step) and start the autosave wait (2 s after the last one). Page settings the same way (`setPageText`,
   `setHeroMedia`, `setPageField`); `updateTags`/`updateSlug` save at once and are no undo step. A new setting saved with the content belongs into
-  the store's `pageSettings()`/`restore()`; an input that writes only on blur gets `data-own-keys`. No saving on blur or undo/redo. Saves are serialized in `savePage` (resolves to whether all is saved).
+  the store's `pageSettings` (undo and the unsaved check read it); an input that writes only on blur gets `data-own-keys`. No saving on blur or undo/redo. Saves are serialized in `savePage` (resolves to whether all is saved).
 - The editor store is a singleton: `Editor.vue` calls `loadPage` on mount / id change and `closePage` on unmount.
 - SFC `<style>` blocks using `@apply` need `@reference "<relative path>/style.css";` (Tailwind v4).
 - Block colours are palette keys rendered as `var(--color-<key>)` inline on the wrappers (`core/colors.ts`) — the one
