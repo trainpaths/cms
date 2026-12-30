@@ -68,6 +68,13 @@ and Garage (AGPL, no bucket policies/versioning): SeaweedFS is Apache 2.0, matur
 - Uploads: staff only, ≤ 10 MB, type sniffed from **magic bytes** (JPEG/PNG/GIF/WebP/AVIF); the client's
   Content-Type and extension are ignored. **No SVG** (script risk on the app origin). At most 64 megapixels, read from
   the header before anything decodes the file (a few KB can hold an image that takes GBs of memory).
+- **Metadata is removed before storing** (`ImageMetadata`): the original is public, and a phone photo says where it was
+  taken. JPEG, PNG and WebP lose EXIF (GPS, camera, preview image), XMP, IPTC, texts and whatever follows the end of the
+  image (phones append second images with their own EXIF, videos). Only the file's structure is rewritten, the image isn't
+  encoded again. Kept: ICC profile, transparency, animation, and the EXIF **orientation** in a block of its own, else phone photos
+  lie on their side. The code lists what stays, so unknown blocks go too. Lost with it: the HDR gain map of newer phones (sits
+  behind the image), those photos show in normal range. A damaged file is cleaned as far as it can be read, never rejected
+  for it. `Size` = the stored file. Not covered: GIF, AVIF, and files stored before v0.8.9 (upload them again).
 - Blocks reference media via their `mediaId` attribute (image and card; one image per block). `PageDetail`/`PublicPage` include `media[]` (`MediaRef`: id, url, alt, pixel size, variant widths) for every referenced id, so
   a page renders without extra requests. Deleting media removes blob, variants + row; blocks still pointing at it
   render nothing (editor shows "deleted" placeholder). No usage tracking yet.

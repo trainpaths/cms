@@ -188,6 +188,8 @@ const { asset, alt, priority } = useMediaImage(() => props.block)
 - The `<img>` gets the upload's `width`/`height`, so the browser reserves the space. CSS decides the shown size as before
   (`height: auto` is the default); an image sized by neither width nor height in CSS now follows these attributes: use `fit` or `w-auto`.
 - Own markup (`<picture>`, backgrounds): `imageAttrs(media, sizes)` returns `{ src, srcset, sizes, width, height }`.
+- The original is public too (`media.url`): uploads of JPEG, PNG and WebP are stored without their metadata (GPS position, camera,
+  author, texts). Orientation and colour profile stay. GIF and AVIF keep theirs.
 - GIFs, animations and AVIF are served as uploaded, and so is media the CMS hasn't resized yet: right after an upgrade or a
   restored backup it does so in the background, then the pages update by themselves.
 - A `PageContent` / `PostContent` override calls `providePageImages({ contentWidth: 768, blocks: () => props.blocks })` in setup:
