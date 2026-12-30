@@ -89,9 +89,10 @@ const checkboxOptions = computed(() => [
 						</button>
 					</div>
 				</div>
-				<!-- text: saved on blur, like the meta fields -->
+				<!-- text: written on blur; own keys: Ctrl+Z before that is the input's -->
 				<Input
 					v-else
+					data-own-keys
 					:model-value="value(field.key)"
 					:maxlength="CONFIG_VALUE_MAX"
 					:data-testid="`page-field-${field.key}`"
