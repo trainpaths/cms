@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { AUTOSAVE_DELAY, useEditorStore } from './editor'
+import { useEditorStore } from './editor'
 import { usePageText } from '../lib/web-editor/composables/usePageText'
 import { getApiPagesById, putApiPagesById } from '../api/sdk.gen'
-import { ApiError } from '../api-error'
 import type { PageDetail } from '../lib/web-editor/core/types'
 
 vi.mock('../api/sdk.gen', () => ({ getApiPagesById: vi.fn(), putApiPagesById: vi.fn() }))
@@ -32,7 +31,6 @@ const page: PageDetail = {
 }
 
 const put = vi.mocked(putApiPagesById)
-const sent = () => put.mock.calls.map(([options]) => options.body)
 
 describe('undo/redo of page settings', () => {
 	let store: ReturnType<typeof useEditorStore>
@@ -93,49 +91,17 @@ describe('undo/redo of page settings', () => {
 		expect(store.isDirty).toBe(false)
 	})
 
-	it('tags and slug: undo and redo send them at once, content stays unsaved', async () => {
+	it('tags and slug are no steps: undo takes back the content edit before them and sends nothing', async () => {
+		usePageText('title').value.value = 'New'
 		await store.updateTags(['old', 'new'])
 		await store.updateSlug('renamed')
 		put.mockClear()
 		store.undo()
 		await vi.advanceTimersByTimeAsync(0)
-		expect(store.pageSlug).toBe('page')
-		store.undo()
-		await vi.advanceTimersByTimeAsync(0)
-		expect(store.pageTags).toEqual(['old'])
-		store.redo()
-		await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY * 2)
-		expect(sent()).toEqual([{ slug: 'page' }, { tags: ['old'] }, { tags: ['old', 'new'] }])
-	})
-
-	it('undo of another step leaves tags and slug alone', async () => {
-		usePageText('title').value.value = 'New'
-		await store.updateSlug('renamed')
-		store.updateBlockAttributes('h', { text: 'b' })
-		put.mockClear()
-		store.undo()
-		await vi.advanceTimersByTimeAsync(0)
-		expect(store.pageSlug).toBe('renamed')
-		expect(put).not.toHaveBeenCalled()
-	})
-
-	it('a refused slug is no step; quick undo + redo arrive in order', async () => {
-		put.mockRejectedValueOnce(new ApiError('Taken', 409))
-		expect(await store.updateSlug('taken')).toBe(false)
+		expect(store.pageTitle).toBe('Page')
 		expect(store.canUndo).toBe(false)
-		await store.updateSlug('renamed')
-		put.mockClear()
-		let answer!: () => void
-		put.mockReturnValueOnce(
-			new Promise((resolve) => (answer = () => resolve({ data: { ...page, slug: 'page' } } as never))) as never,
-		)
-		store.undo()
-		store.redo()
-		await vi.advanceTimersByTimeAsync(0)
-		expect(sent()).toEqual([{ slug: 'page' }])
-		answer()
-		await vi.advanceTimersByTimeAsync(0)
-		expect(sent()).toEqual([{ slug: 'page' }, { slug: 'renamed' }])
-		expect(store.pageSlug).toBe('renamed')
+		expect(store.canRedo).toBe(true)
+		expect([store.pageTags, store.pageSlug]).toEqual([['old', 'new'], 'renamed'])
+		expect(put).not.toHaveBeenCalled()
 	})
 })
