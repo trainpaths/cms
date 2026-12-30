@@ -150,6 +150,11 @@ public class CmsConfigLoaderTests
 	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "type": "select", "options": [{ "value": "x", "label": "X" }, { "value": "x", "label": "Y" }] }] }""", "*duplicate option 'x'*")]
 	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "options": [{ "value": "x", "label": "X" }] }] }""", "*for type select only*")]
 	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "type": "video" }] }""", "*pageFields[0].type*")]
+	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "group": " " }] }""", "*group must be*")]
+	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "default": "x" }] }""", "*types select and checkbox only*")]
+	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "type": "checkbox", "default": "yes" }] }""", "*'yes' must be true or false*")]
+	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "type": "checkbox", "postDefault": "true" }] }""", "*postDefault needs a default*")]
+	[InlineData("""{ "pageFields": [{ "key": "a", "label": "A", "type": "select", "default": "x", "postDefault": "y", "options": [{ "value": "x", "label": "X" }] }] }""", "*'y' must be one of the options*")]
 	[InlineData("""{ "pages": [{ "slug": "p", "title": "P", "fields": { "nope": "x" } }] }""", "*pages[0] (p).fields: Unknown page field*")]
 	[InlineData("""{ "editor": { "canvasWidth": 100 } }""", "*editor.canvasWidth*")]
 	public void Parse_InvalidValues_ThrowWithTheProblem(string json, string message) =>

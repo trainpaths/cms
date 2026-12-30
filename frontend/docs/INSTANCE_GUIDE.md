@@ -74,7 +74,8 @@ No file = defaults. Full schema: `node_modules/@trainpaths/cms/cms.config.schema
 	},
 	"pageFields": [                      // per-page settings your code reads (see Page fields)
 		{ "key": "footer", "label": "Footer", "type": "select",
-		  "options": [{ "value": "rich", "label": "Rich" }, { "value": "slim", "label": "Slim" }] }
+		  "options": [{ "value": "rich", "label": "Rich" }, { "value": "slim", "label": "Slim" }],
+		  "default": "rich" }
 	],
 	"pages": [                           // seeded pages; omitted = Home, Privacy Policy, Legal
 		{ "slug": "home", "title": "Home", "blocks": [] },
@@ -253,13 +254,16 @@ filter by.
 Per-page settings the CMS doesn't know (which footer a page shows, an image for it, a flag): declare them in
 `pageFields` and read them in your templates and overrides.
 - Each field: `key` (camelCase), `label`, `type` (`text`, `image` = a media id, `checkbox` = `'true'`/`'false'`,
-  `select` with `options: [{ value, label }]`), optional `hint`. The editor shows them in the page settings under
-  "More settings"; they are content (saved with the page, live once published, part of "unpublished changes",
+  `select` with `options: [{ value, label }]`), optional `hint`. The editor shows them in the page settings, those with
+  the same `group` in a section of that name, the others under "More settings"; they are content (saved with the page, live once published, part of "unpublished changes",
   export/duplicate).
 - Read `page.fields.<key>` (`TemplatePage.fields`, empty values absent: your code picks the default, e.g. by
   `page.kind`). Image fields' media are in `page.media`. `SiteHeader` and `SiteFooter` get the shown page as `page`
   (null on not-found and customer screens).
-- Labels in the admin's languages: `pageFields.<key>.label` / `.hint` / `.options.<value>` in `src/locales/`. Values
+- `default` (select, checkbox; `postDefault` for posts, where it differs): what your code takes an empty value for. The
+  editor shows it for pages without a value, and a select then has no "None". It isn't filled into `page.fields`: your code
+  still picks the same default. A checkbox without one is off.
+- Labels in the admin's languages: `pageFields.<key>.label` / `.hint` / `.options.<value>` / `.group` (on the group's first field) in `src/locales/`. Values
   aren't translated per language. Removing a field or option from the config drops its stored values on read.
 - Example: `playground/src/overrides/SiteFooter.vue` (`footerNote`) in the CMS repo.
 

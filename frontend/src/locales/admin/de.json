@@ -419,9 +419,7 @@
 			"downloadJson": "JSON herunterladen",
 			"exportHint": "Eine Kopie dieser Seite. Importieren Sie sie in der Seitenliste, um einen neuen Entwurf zu erstellen.",
 			"fields": "Weitere Einstellungen",
-			"fieldNone": "Keine Angabe",
-			"fieldYes": "Ja",
-			"fieldNo": "Nein"
+			"fieldNone": "Keine Angabe"
 		},
 		"loading": "Seite wird geladen…",
 		"tabs": {

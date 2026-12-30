@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, FormField, Input } from '@trainpaths/nb-ui'
+import { FormField, Input } from '@trainpaths/nb-ui'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BlockInstance } from '../core/types'
@@ -55,7 +55,9 @@ async function saveAlt() {
 		</p>
 		<MediaActions
 			:replace="!!src"
+			:removable="!!src || missing"
 			@select="assignMedia(block.id, $event.id)"
+			@remove="assignMedia(block.id, '')"
 		/>
 		<FormField
 			v-if="asset"
@@ -71,15 +73,5 @@ async function saveAlt() {
 				@change="saveAlt"
 			/>
 		</FormField>
-		<Button
-			v-if="src || missing"
-			variant="ghost"
-			text="danger"
-			size="sm"
-			class="self-start"
-			@click="assignMedia(block.id, '')"
-		>
-			{{ $t('editor.media.remove') }}
-		</Button>
 	</div>
 </template>

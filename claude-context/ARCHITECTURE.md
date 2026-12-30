@@ -231,13 +231,15 @@ nginx, the HTML endpoint, the renderer keys and the language prefixes, for a cos
 ## Page fields: per-page settings declared by the instance
 Instances need per-page data the CMS has no concept for (a site's footer choice and footer image). Rather than adding
 each such concept to the CMS, the instance declares **page fields** (`cms.config.json` → `pageFields`: key, label,
-type text/image/checkbox/select, hint, options) and gives them meaning in its templates/overrides.
+type text/image/checkbox/select, hint, options, group, default) and gives them meaning in its templates/overrides.
 - Stored as `Page.Fields` jsonb (key → value, filled ones only) with a snapshot `PublishedFields`: content like the
   hero (publish copies, `HasUnpublishedChanges` compares order-independently). `UpdatePageRequest.fields` replaces them;
   import fits away keys this site doesn't declare, duplicate copies; seeded pages take the config's `fields`.
 - Validated on write (`PageFieldValues.Normalize`: known keys, checkbox true/false, select one of its options, image a
   media id), fitted on read (`Fit`: removed fields/options disappear). Image values resolve into `media[]`.
 - Public: `PublicPage.fields`; `SiteHeader`/`SiteFooter` get the shown page as `page` (public app + admin preview).
+- `default` / `postDefault` only tell the editor what to show for an empty value; it is neither stored nor filled in, so
+  the instance's code keeps deciding.
 - Values aren't localized (one per page). Rejected: footer variants as a CMS feature (#90): too site-specific.
 
 ## Rich text: a typed document inside a block
