@@ -249,8 +249,10 @@ async function commitSlug() {
 				</Button>
 			</div>
 			<FormField :label="$t('admin.pages.slug')">
+				<!-- own keys: a draft until blur, Ctrl+Z in it is the input's -->
 				<Input
 					v-model="slugDraft"
+					data-own-keys
 					:disabled="store.pageLocked"
 					data-testid="page-slug"
 					@blur="commitSlug"

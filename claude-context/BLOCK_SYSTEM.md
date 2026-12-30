@@ -108,7 +108,8 @@ No backend change is needed.
 
 ## Editor interaction model
 - Click selects (`useSelection`); arrows move selection depth-first, ←/→ parent/first child, Esc clears,
-  Delete/Backspace removes, Ctrl/Cmd+Z / Shift+Z undo/redo (`useKeyboardNav`; ignored inside inputs).
+  Delete/Backspace removes, Ctrl/Cmd+Z / Shift+Z undo/redo (`useKeyboardNav`; inside inputs only
+  undo/redo and save work, `data-own-keys` keeps undo to the input).
 - A **rich text** keeps its keys and its undo while the cursor is in it (`contenteditable`, its toolbar `data-own-keys`);
   focusing it selects its block. For the block history everything typed from focus to blur is one step
   (`updateBlockAttributes(id, attrs, group)`).
