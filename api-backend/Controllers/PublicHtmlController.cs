@@ -16,8 +16,8 @@ namespace api_backend.Controllers;
 /// Server-rendered public pages and customer screens. nginx proxies <c>/</c>, every single-segment path and
 /// <c>/user/{name}</c> here; the response is the stored HTML (<see cref="RenderWorker"/>), or an
 /// <c>X-Accel-Redirect</c> telling nginx which static file to serve instead: <c>/index.html</c> (admin SPA) for its
-/// routes, <c>/public.html</c> (client-rendered shell) when no current HTML exists yet. Not part of the OpenAPI
-/// contract (HTML, not for the generated client).
+/// routes, <c>/public.html</c> (client-rendered shell) when no current HTML exists yet. Every other path that isn't a file
+/// goes to <see cref="Unknown"/>. Not part of the OpenAPI contract (HTML, not for the generated client).
 /// <para>Localized site: a non-default language code prefixes the path (<c>/de</c>, <c>/de/about</c>,
 /// <c>/de/user/profile</c>); unprefixed = the default language, redirected to the <c>cms_lang</c> cookie's language
 /// when it names another configured one. Single-language site: no prefixes, no redirect.</para>
@@ -104,6 +104,17 @@ public class PublicHtmlController(AppDbContext db, RenderStatus status, CmsConfi
 		if (Lang.IsLocalized && lang == Lang.DefaultCode)
 			return Permanent($"/{path}");
 		return Lang.IsPrefix(lang) ? Screen(path, lang) : NotFound(Lang.DefaultCode);
+	}
+
+	/// <summary>
+	/// The not-found page for paths no page can have (<c>/foo.php</c>, <c>/a/b/c</c>), in the language of their prefix.
+	/// Outside this controller's route: a page may have the slug <c>not-found</c>.
+	/// </summary>
+	[HttpGet("~/api/public/not-found/{**path}"), HttpHead("~/api/public/not-found/{**path}")]
+	public IActionResult Unknown(string? path)
+	{
+		var first = (path ?? "").Split('/')[0].ToLowerInvariant();
+		return NotFound(Lang.IsPrefix(first) ? first : Lang.DefaultCode);
 	}
 
 	/// <summary>

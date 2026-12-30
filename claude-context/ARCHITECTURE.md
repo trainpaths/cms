@@ -413,7 +413,11 @@ staff save ─► API IRenderQueue ─► RenderWorker ─POST /render─► ren
   Responses: stored HTML (ETag, `no-cache`), a customer screen (`no-cache`), 404 + rendered not-found page (unknown
   slug, unknown `user/*`, screens with public auth off), 301 `/home` → `/`, or `X-Accel-Redirect` to `/index.html`
   (other reserved slug → admin SPA) / `/public.html` (no fresh HTML). Admin-SPA links to `home`/`public-page` are full
-  page loads; so are public-app links into `/admin`.
+  page loads; so are public-app links into `/admin`. Below `/admin/` nginx falls back to `/index.html` itself.
+- **Everything else** that isn't a file (`/foo.php`, `/.env`, `/a/b/c`, `/about/`) → `GET /api/public/not-found/{path}`: the
+  rendered not-found page, status 404, in the language of the path's prefix. An endpoint of its own because the pages' one
+  only knows paths of the shapes above and may redirect. Before, these got the admin SPA with status 200: scanners
+  reported a readable `/.env`, search engines could index such addresses.
 - **Crawlers:** `/robots.txt` + `/sitemap.xml` come from the API (`SitemapController`, a query per request: crawlers
   are rare), a file of the same name in the site's `public/` wins (nginx `try_files`). `lastmod` is `PublishedAt`, not
   `UpdatedAt`: saving a draft changes nothing public. Before, both got the admin SPA with status 200.
