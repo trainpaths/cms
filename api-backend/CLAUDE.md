@@ -165,6 +165,8 @@ PublicMediaController  /api/public/media     [AllowAnonymous], rate limit "pages
   `VariantsVersion < ImageVariants.Version`, at start / on `Wake()`; then `Refresh()`; storage errors retry after 1 min).
   Two key patterns on purpose: `StorageKeyPattern` (originals: backup archives) and `VariantKeyPattern`; public reads and
   the restore's orphan clean-up check both. Changing `Widths` → also `VariantKeyPattern`, `lib/images.ts` and `Version`.
+- `ImageMetadata.Strip(bytes, contentType)`: removes EXIF/XMP/IPTC/texts from JPEG, PNG, WebP before storing, keeps orientation + ICC
+  profile, never throws (rules: ARCHITECTURE.md → Media). Tests: `TestImages.WithMetadata` builds such files.
 - `MediaService`: sniffs magic bytes (JPEG/PNG/GIF/WebP/AVIF, **no SVG**), key `{id:N}.{ext}`, buffers
   uploads (≤10 MB); a failed DB insert deletes the orphaned blob. `ResolveRefsAsync(db, blocks)` collects
   `mediaId` attributes → `MediaRef[]` (with pixel size + variant widths); `PageService` puts it in `PageDetail.Media` /
@@ -225,6 +227,8 @@ PublicHtmlController   /api/public/html      [AllowAnonymous], rate limit "pages
                                  default code → 301 unprefixed; unknown code → 404; reserved non-screen → 301 unprefixed
   unprefixed page/screen/home + `cms_lang` cookie naming another configured code → 302 to its prefixed path (query kept);
   localized: `Vary: Cookie` on every response. Single-language site: no prefixes, no redirect, no Vary
+  GET|HEAD /api/public/not-found/{**path}  every address that is neither a page's nor a file (nginx `@not_found`) → 404 not-found
+                                 page in the language of the path's prefix
   screens: public auth off or unknown → 404 not-found page; RenderStatus.Screens of the current renderer version →
            200 (no-cache, data-refresh marker after a quiet change); else → /public.html shell
 SitemapController      /api/public           same access, rate limit, not in OpenAPI either
@@ -448,7 +452,7 @@ Controllers/PagesController.cs      # staff page API
 Controllers/PublicPagesController.cs  # anonymous published-page reads
 Models/Media/MediaAsset.cs          # media entity (StorageKey, FileName, ContentType, Size, Alt, Width/Height, VariantWidths, VariantsVersion)
 Models/Dto/Media.cs                 # MediaItem, MediaRef, UpdateMediaRequest
-Services/Media/                     # IBlobStorage, S3BlobStorage (+ S3StorageOptions), MediaService, ImageVariants, MediaVariantService (+ Queue), MediaVariantWorker
+Services/Media/                     # IBlobStorage, S3BlobStorage (+ S3StorageOptions), MediaService, ImageMetadata, ImageVariants, MediaVariantService (+ Queue), MediaVariantWorker
 Controllers/MediaController.cs, PublicMediaController.cs
 Models/Site/SiteConfig.cs           # site config entity + SiteConfigValues, ConfigEntryValue, ConfigAddress, ConfigFieldType, ConfigLimits
 Models/Dto/SiteConfig.cs            # SiteConfigResponse, UpdateSiteConfigRequest

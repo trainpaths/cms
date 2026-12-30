@@ -188,6 +188,8 @@ const { asset, alt, priority } = useMediaImage(() => props.block)
 - The `<img>` gets the upload's `width`/`height`, so the browser reserves the space. CSS decides the shown size as before
   (`height: auto` is the default); an image sized by neither width nor height in CSS now follows these attributes: use `fit` or `w-auto`.
 - Own markup (`<picture>`, backgrounds): `imageAttrs(media, sizes)` returns `{ src, srcset, sizes, width, height }`.
+- The original is public too (`media.url`): uploads of JPEG, PNG and WebP are stored without their metadata (GPS position, camera,
+  author, texts). Orientation and colour profile stay. GIF and AVIF keep theirs.
 - GIFs, animations and AVIF are served as uploaded, and so is media the CMS hasn't resized yet: right after an upgrade or a
   restored backup it does so in the background, then the pages update by themselves.
 - A `PageContent` / `PostContent` override calls `providePageImages({ contentWidth: 768, blocks: () => props.blocks })` in setup:
@@ -419,7 +421,8 @@ own `robots.txt` or `sitemap.xml` into the app's `public/`. The Vite dev server 
   `/app/cms.config.json`) + `vite` (dev server renders public pages itself; `/api` proxied to `VITE_API_BASE_URL`).
 - Images (see the starter's Dockerfile): **frontend** (nginx with `node_modules/@trainpaths/cms/nginx.conf` + your
   `dist/`; it sends `/`, single-segment paths, `/user/*` and their language-prefixed forms (`/de/about`) to the API's
-  HTML endpoint, `/robots.txt` + `/sitemap.xml` to its sitemap endpoints: keep that in a custom config, and take the package's new `nginx.conf` when you upgrade), **renderer** (Node: `server/render-server.js` + `template.js` from the package, `dist/public.html`,
+  HTML endpoint, `/robots.txt` + `/sitemap.xml` to its sitemap endpoints, and every other address that isn't a file to its
+  not-found page (404; only `/admin/…` falls back to `index.html`): keep that in a custom config, and take the package's new `nginx.conf` when you upgrade), **renderer** (Node: `server/render-server.js` + `template.js` from the package, `dist/public.html`,
   `dist-ssr/`; run from that directory), **api** (`FROM ghcr.io/trainpaths/cms-api:<version>` +
   `COPY cms.config.json /app/`).
 - Environment: the CMS repo's `.env.example` lists every variable (DB, JWT key, S3 keys, SMTP, first admin).

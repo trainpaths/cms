@@ -477,6 +477,14 @@ public partial class RenderingTests(ApiFactory factory) : IClassFixture<ApiFacto
 		var unknown = await WaitForAsync(site, "/api/public/html/does-not-exist",
 			(r, body) => r.StatusCode == HttpStatusCode.NotFound && body.Contains("not-found|"));
 		unknown.Content.Headers.ContentType!.MediaType.Should().Be("text/html");
+
+		// nginx: whatever is neither a page's address nor a file
+		foreach (var path in (string[])["foo.php", ".env", "posts/foo_bar", "a/b/c/d", "admin", ""])
+		{
+			var noPage = await site.Client.GetAsync($"/api/public/not-found/{path}", Ct);
+			noPage.StatusCode.Should().Be(HttpStatusCode.NotFound, path);
+			(await noPage.Content.ReadAsStringAsync(Ct)).Should().Contain("not-found|", path);
+		}
 	}
 
 	[Fact]

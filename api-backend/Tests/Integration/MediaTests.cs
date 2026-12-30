@@ -10,6 +10,7 @@ using api_backend.Services.Auth.JWT;
 using api_backend.Services.Media;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using SkiaSharp;
 
 namespace api_backend.Tests.Integration;
 
@@ -230,6 +231,27 @@ public class MediaTests : IClassFixture<ApiFactory>
 
 		var list = await (await SendAsync(HttpMethod.Get, Base, token)).Content.ReadFromJsonAsync<List<MediaItem>>(Ct);
 		list!.Single(m => m.Id == item.Id).VariantWidths.Should().Equal(item.VariantWidths);
+	}
+
+	[Theory]
+	[InlineData(SKEncodedImageFormat.Jpeg)]
+	[InlineData(SKEncodedImageFormat.Png)]
+	[InlineData(SKEncodedImageFormat.Webp)]
+	public async Task Upload_StoresTheFileWithoutMetadata(SKEncodedImageFormat format)
+	{
+		var token = await CreateStaffTokenAsync();
+		var photo = TestImages.WithMetadata(TestImages.Photo(400, 200, format), orientation: 6);
+
+		var response = await UploadAsync(token, photo, "photo");
+		response.StatusCode.Should().Be(HttpStatusCode.Created);
+		var item = (await response.Content.ReadFromJsonAsync<MediaItem>(Ct))!;
+
+		var stored = await _client.GetByteArrayAsync(item.Url, Ct);
+		Encoding.Latin1.GetString(stored).Should().NotContain(TestImages.Secret);
+		item.Size.Should().Be(stored.Length).And.BeLessThan(photo.Length);
+		// orientation kept: shown upright (Skia doesn't read a PNG's)
+		(item.Width, item.Height).Should().Be(format == SKEncodedImageFormat.Png ? (400, 200) : (200, 400));
+		item.VariantWidths.Should().NotBeEmpty();
 	}
 
 	[Fact]

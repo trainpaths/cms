@@ -68,6 +68,13 @@ and Garage (AGPL, no bucket policies/versioning): SeaweedFS is Apache 2.0, matur
 - Uploads: staff only, ≤ 10 MB, type sniffed from **magic bytes** (JPEG/PNG/GIF/WebP/AVIF); the client's
   Content-Type and extension are ignored. **No SVG** (script risk on the app origin). At most 64 megapixels, read from
   the header before anything decodes the file (a few KB can hold an image that takes GBs of memory).
+- **Metadata is removed before storing** (`ImageMetadata`): the original is public, and a phone photo says where it was
+  taken. JPEG, PNG and WebP lose EXIF (GPS, camera, preview image), XMP, IPTC, texts and whatever follows the end of the
+  image (phones append second images with their own EXIF, videos). Only the file's structure is rewritten, the image isn't
+  encoded again. Kept: ICC profile, transparency, animation, and the EXIF **orientation** in a block of its own, else phone photos
+  lie on their side. The code lists what stays, so unknown blocks go too. Lost with it: the HDR gain map of newer phones (sits
+  behind the image), those photos show in normal range. A damaged file is cleaned as far as it can be read, never rejected
+  for it. `Size` = the stored file. Not covered: GIF, AVIF, and files stored before v0.8.9 (upload them again).
 - Blocks reference media via their `mediaId` attribute (image and card; one image per block). `PageDetail`/`PublicPage` include `media[]` (`MediaRef`: id, url, alt, pixel size, variant widths) for every referenced id, so
   a page renders without extra requests. Deleting media removes blob, variants + row; blocks still pointing at it
   render nothing (editor shows "deleted" placeholder). No usage tracking yet.
@@ -413,7 +420,11 @@ staff save ─► API IRenderQueue ─► RenderWorker ─POST /render─► ren
   Responses: stored HTML (ETag, `no-cache`), a customer screen (`no-cache`), 404 + rendered not-found page (unknown
   slug, unknown `user/*`, screens with public auth off), 301 `/home` → `/`, or `X-Accel-Redirect` to `/index.html`
   (other reserved slug → admin SPA) / `/public.html` (no fresh HTML). Admin-SPA links to `home`/`public-page` are full
-  page loads; so are public-app links into `/admin`.
+  page loads; so are public-app links into `/admin`. Below `/admin/` nginx falls back to `/index.html` itself.
+- **Everything else** that isn't a file (`/foo.php`, `/.env`, `/a/b/c`, `/about/`) → `GET /api/public/not-found/{path}`: the
+  rendered not-found page, status 404, in the language of the path's prefix. An endpoint of its own because the pages' one
+  only knows paths of the shapes above and may redirect. Before, these got the admin SPA with status 200: scanners
+  reported a readable `/.env`, search engines could index such addresses.
 - **Crawlers:** `/robots.txt` + `/sitemap.xml` come from the API (`SitemapController`, a query per request: crawlers
   are rare), a file of the same name in the site's `public/` wins (nginx `try_files`). `lastmod` is `PublishedAt`, not
   `UpdatedAt`: saving a draft changes nothing public. Before, both got the admin SPA with status 200.
