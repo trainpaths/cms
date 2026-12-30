@@ -38,7 +38,7 @@ services:
   # Entrypoint drops to the unprivileged `seaweed` user after fixing /data ownership.
   seaweedfs:
     logging: *logging
-    image: chrislusf/seaweedfs:4.57
+    image: chrislusf/seaweedfs:4.59
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
