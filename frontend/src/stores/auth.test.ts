@@ -34,6 +34,13 @@ describe('refreshing the session', () => {
 		expect(onUnauthenticated).not.toHaveBeenCalled()
 	})
 
+	it('outlives a page reload, or the rotated cookie would be lost', async () => {
+		const sent = vi.fn((_: Request) => Promise.resolve(answer(503)))
+		vi.stubGlobal('fetch', sent)
+		await useAuthStore().refreshAuth()
+		expect(sent.mock.calls[0]![0].keepalive).toBe(true)
+	})
+
 	it('refused: signed out', async () => {
 		refresh = () => Promise.resolve(answer(401))
 		await expect(getApiPages()).rejects.toBeInstanceOf(ApiError)

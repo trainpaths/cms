@@ -276,7 +276,7 @@ their server-rendered `<head>` (`headTags()` in `src/public/head.ts`, falls back
 - `src/stores/auth.ts` — `user`, `accessToken` (memory only), `authType`, `isAuthenticated`, `loading`,
   `error`, `redirectAfterLogin` (admin). Refresh token is an HttpOnly cookie; `main.ts` awaits `ensureSession()`
   before mounting; the public app only on screens, after mount (`public/session.ts`). SSR-safe (storage reads guarded). Actions: `login`, `register`, `registerStaff`, `logout`, `fetchCurrentUser`,
-  `refreshAuth` (single-flight), `ensureSession`, `changePassword`, `updateProfile`, email flows.
+  `refreshAuth` (single-flight, `keepalive`: a page reload meanwhile still gets the rotated cookie), `ensureSession`, `changePassword`, `updateProfile`, email flows.
   localStorage holds `auth_type` only.
 - `src/stores/editor.ts` — `useEditorStore` (block tree, history, page state, saving).
 - `src/stores/pages.ts` — `usePagesStore`: stale-while-revalidate cache. `items`/`loaded`/`load()` (list renders

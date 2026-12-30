@@ -12,6 +12,19 @@ test.describe('Session Persistence', () => {
 		await expect(page.getByText(email.toLowerCase())).toBeVisible()
 	})
 
+	test('a reload while the session is being refreshed keeps the user signed in', async ({ page }) => {
+		const email = uniqueEmail('reload')
+		await registerCustomer(page, email)
+
+		// reload once the request is out, its answer still on the way
+		const refreshing = page.waitForRequest('**/api/auth/customer/refresh')
+		await page.goto('/user/profile', { waitUntil: 'commit' })
+		await refreshing
+		await page.reload()
+
+		await expect(page.getByText(email.toLowerCase())).toBeVisible()
+	})
+
 	test('refresh token is an HttpOnly cookie and no token is in localStorage', async ({ page }) => {
 		await registerCustomer(page, uniqueEmail('tokens'))
 

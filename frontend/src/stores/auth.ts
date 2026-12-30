@@ -153,7 +153,8 @@ export const useAuthStore = defineStore('auth', () => {
 	}
 
 	async function doRefresh(type: AuthType): Promise<boolean> {
-		const refresh = authEndpoints[type].refresh
+		// keepalive: a reload meanwhile must not lose the answer, the old cookie is spent once the server rotated it
+		const refresh = () => authEndpoints[type].refresh({ keepalive: true })
 		try {
 			const { data } = await refresh().catch(async (err: unknown) => {
 				if (!(err instanceof ApiError && err.status === 401)) throw err
