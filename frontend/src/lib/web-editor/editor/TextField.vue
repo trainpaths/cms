@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick } from 'vue'
+import { readAffixed } from '../core/affixedText'
 
 /**
  * Plain text edited on the canvas inside the element the page renders (`tag`, with the view's classes on it), so the site's
@@ -16,21 +17,20 @@ const model = defineModel<string>({ required: true })
 
 const shown = computed(() => (model.value ? props.prefix + model.value + props.suffix : ''))
 
+// one line: pasted line breaks become spaces
+const clean = (text: string) => (props.multiline ? text : text.replace(/\s*[\r\n]+\s*/g, ' '))
+
 function onInput(e: Event) {
 	const el = e.target as HTMLTextAreaElement
-	const fromEnd = el.value.length - el.selectionEnd
-	let text = props.multiline ? el.value : el.value.replace(/\s*[\r\n]+\s*/g, ' ')
-	if (props.prefix && text.startsWith(props.prefix)) text = text.slice(props.prefix.length)
-	if (props.suffix && text.endsWith(props.suffix)) text = text.slice(0, -props.suffix.length)
+	const read = readAffixed(el.value, el.selectionEnd, model.value, props.prefix, props.suffix)
+	const text = clean(read.text)
+	const fromEnd = clean(read.text.slice(read.caret)).length
 	model.value = text
-	// prefix/suffix added or put back: the caret stays where it was, inside them
+	// the render may have set the value already (affixes added): that puts the caret behind the suffix
 	void nextTick(() => {
-		if (el.value === shown.value) return
-		el.value = shown.value
-		const min = shown.value ? props.prefix.length : 0
-		const max = shown.value.length - (shown.value ? props.suffix.length : 0)
-		const caret = Math.min(max, Math.max(min, el.value.length - fromEnd))
-		el.setSelectionRange(caret, caret)
+		if (el.value !== shown.value) el.value = shown.value
+		const caret = shown.value ? Math.max(0, props.prefix.length + text.length - fromEnd) : 0
+		if (el.selectionEnd !== caret) el.setSelectionRange(caret, caret)
 	})
 }
 
