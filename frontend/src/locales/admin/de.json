@@ -13,6 +13,7 @@
 		},
 		"dashboard": {
 			"welcome": "Willkommen, {name}!",
+			"viewSite": "Website ansehen",
 			"logOut": "Abmelden",
 			"goToPages": "Zu den Seiten",
 			"pagesHint": "Seiten Ihrer Website erstellen, bearbeiten und veröffentlichen."
