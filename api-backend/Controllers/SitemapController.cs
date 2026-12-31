@@ -29,10 +29,10 @@ public class SitemapController(AppDbContext db, CmsConfig cms, IOptions<Renderer
 
 	private string BaseUrl => options.Value.PublicBaseUrl.TrimEnd('/');
 
-	// "/admin" alone is a prefix rule: it would also block a page /admin-tips. /api stays allowed (images)
+	// no /admin rule: file is public, would only advertise the login
 	[HttpGet("robots.txt"), HttpHead("robots.txt")]
 	public ContentResult Robots() => Content(
-		$"User-agent: *\nDisallow: /admin$\nDisallow: /admin/\n\nSitemap: {BaseUrl}/sitemap.xml\n",
+		$"User-agent: *\nDisallow:\n\nSitemap: {BaseUrl}/sitemap.xml\n",
 		"text/plain", Encoding.UTF8);
 
 	/// <summary>
