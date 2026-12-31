@@ -35,9 +35,14 @@ test('an external post: created and edited in a modal, a card that leads to the 
 	await expect(row.getByTestId('page-view')).toHaveAttribute('href', link)
 
 	const status = (name: string) => page.getByTestId(`page-filter-status-${name}`)
-	await page.getByTestId('page-filter-status').click()
+	const trigger = page.getByTestId('page-filter-status')
+	const box = await trigger.boundingBox()
+	await trigger.click()
 	await status('external').uncheck()
 	await expect(row).toHaveCount(0)
+	// longer label, same place and size
+	await expect(trigger).toHaveText('Published, Not published')
+	expect(await trigger.boundingBox()).toEqual(box)
 	await status('external').check()
 	await status('published').uncheck()
 	await expect(row).toHaveCount(0)

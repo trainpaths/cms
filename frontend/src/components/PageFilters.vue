@@ -54,11 +54,11 @@ const statusLabel = computed(() => {
 				:aria-label="$t('admin.filters.byTag')"
 				data-testid="page-filter-tag"
 			/>
-			<!-- grid: popover's root gets full width, long labels truncate -->
+			<!-- fixed width: label follows the choice, row must not move. grid: popover's root fills it, long labels truncate -->
 			<div
 				v-if="status !== undefined"
-				class="grid min-w-0 flex-1 grid-cols-1"
-				:class="{ 'min-w-100 sm:min-w-160': !compact }"
+				class="grid grid-cols-1"
+				:class="compact ? 'min-w-0 flex-1' : 'w-130 shrink-0 sm:w-180'"
 			>
 				<Popover
 					:label="$t('admin.filters.byStatus')"
