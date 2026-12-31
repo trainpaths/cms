@@ -13,6 +13,7 @@
 		},
 		"dashboard": {
 			"welcome": "Bienvenue, {name} !",
+			"viewSite": "Voir le site",
 			"logOut": "Se déconnecter",
 			"goToPages": "Aller aux pages",
 			"pagesHint": "Créez, modifiez et publiez les pages de votre site."

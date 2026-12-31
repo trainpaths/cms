@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { storeToRefs } from 'pinia'
-import { Button, Card, Link } from '@trainpaths/nb-ui'
+import { Button, Card, Icon, Link } from '@trainpaths/nb-ui'
 import BackupsSummary from '../components/backups/BackupsSummary.vue'
 
 const router = useRouter()
@@ -26,13 +26,25 @@ async function logout() {
 			<p class="m-0 text-black opacity-70">
 				{{ $t('admin.dashboard.welcome', { name: user?.displayName || user?.email || $t('admin.nav.user') }) }}
 			</p>
-			<Button
-				variant="outline"
-				data-testid="dashboard-logout"
-				@click="logout"
-			>
-				{{ $t('admin.dashboard.logOut') }}
-			</Button>
+			<div class="flex flex-wrap gap-8">
+				<Button
+					as="a"
+					:href="router.resolve({ name: 'home' }).href"
+					target="_blank"
+					rel="noopener"
+					data-testid="dashboard-view-site"
+				>
+					<Icon name="eye" />
+					{{ $t('admin.dashboard.viewSite') }}
+				</Button>
+				<Button
+					variant="outline"
+					data-testid="dashboard-logout"
+					@click="logout"
+				>
+					{{ $t('admin.dashboard.logOut') }}
+				</Button>
+			</div>
 		</div>
 
 		<Card data-testid="dashboard-pages">
