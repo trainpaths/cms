@@ -411,9 +411,10 @@ paragraph. Link-preview image: the page's first image, else the share image from
 
 ## Sitemap and robots.txt
 
-Every site has `/sitemap.xml` (all published pages and posts, every language, last publish date) and `/robots.txt` (keeps
-`/admin` out, names the sitemap). Their URLs use `APP_BASE_URL`, so set it to the public origin. To replace one, put your
-own `robots.txt` or `sitemap.xml` into the app's `public/`. The Vite dev server doesn't serve them.
+Every site has `/sitemap.xml` (all published pages and posts, every language, last publish date) and `/robots.txt` (allows
+everything, names the sitemap; `/admin` isn't mentioned, the file is public). Their URLs use `APP_BASE_URL`, so set it to
+the public origin. To replace one, put your own `robots.txt` or `sitemap.xml` into the app's `public/`. The Vite dev
+server doesn't serve them.
 
 ## Running and deploying
 
