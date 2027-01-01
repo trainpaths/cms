@@ -53,14 +53,14 @@ api-backend/             .NET API (+ Tests/: xUnit unit + Testcontainers integra
 package.json, pnpm-workspace.yaml   pnpm workspace root (frontend + playground; ESLint, all repo scripts)
 Dockerfile               5-stage build: api-build → frontend-build (playground) → api → renderer → frontend
 compose.yaml             postgres + seaweedfs (internal `backend` network) + api + renderer + frontend (the playground
-                         instance); ports on 127.0.0.1 only; `backups-init` chowns the backups bind mount; all
+                         instance); ports on 127.0.0.1 only; `backups-init` chowns the backups bind mount, `db-init` sets up the api's database role; all
                          services no-new-privileges + cap_drop ALL (ARCHITECTURE.md → Networking)
 .env.example             copy to .env (git-ignored)
 ```
 
 ## Commands
 ```bash
-cp .env.example .env     # set API_JWT_KEY + S3_SECRET_KEY (openssl rand -hex 32) + BOOTSTRAP_SUPERADMIN_* (first staff login)
+cp .env.example .env     # set API_JWT_KEY + DB_APP_PASSWORD + S3_SECRET_KEY (openssl rand -hex 32) + BOOTSTRAP_SUPERADMIN_* (first staff login)
 pnpm install             # workspace
 pnpm docker:up           # full stack (playground) → http://localhost:5173; docker:down stops
 pnpm dev                 # postgres + seaweedfs + api in docker, playground Vite dev server with hot reload
@@ -102,7 +102,8 @@ sit on the internal `backend` network (only the api joins both). Production: a r
 (nginx trusts its X-Forwarded-For, see ARCHITECTURE.md → Networking).
 ```
 API_PORT=5183 / FRONTEND_PORT=5173     host ports (bound to 127.0.0.1; API_PORT only matters for `pnpm dev`)
-DB_NAME, DB_USER, DB_PASSWORD          postgres + api connection string
+DB_NAME, DB_USER, DB_PASSWORD          postgres (superuser: only the db-init service uses it)
+DB_APP_USER, DB_APP_PASSWORD (required)  the api's own role, created by db-init → ConnectionStrings:Postgres
 ASPNETCORE_ENVIRONMENT                 Production (default) | Development
 CORS_ORIGINS                           → Cors:Origins
 API_JWT_KEY (required, ≥32 chars), API_JWT_ISSUER/AUDIENCE/ACCESS_MINUTES/REFRESH_DAYS  → Jwt:*
