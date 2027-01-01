@@ -298,7 +298,11 @@ itself). Override them by file name like any component (`Login.vue`, `Register.v
 sees the customer logins and can block them (deleting one takes a super admin). Admins get no emails: a super admin sets a
 temporary password, which the admin must change at the next login, also after a forgotten password. **A service of your own
 that checks the CMS access token** (`user_type` = `staff`) must also refuse tokens with a `pwd_change` claim: they
-belong to someone who has not replaced the temporary password yet.
+belong to someone who has not replaced the temporary password yet. The same goes for `2fa_setup` (two-factor login not set up yet).
+
+**Two-factor login**: every admin needs an authenticator app, set up at the first login; 10 recovery codes replace a lost phone once
+each. Critical actions (backups, admins) ask for a fresh code. Lost phone without codes: a super admin resets it under
+Profile → Users; the only super admin does it on the server: `docker compose exec api dotnet api-backend.dll --reset-2fa mail@example.com`.
 
 Header/footer overrides and templates should read the menu and site config **reactively** (the props, or
 `usePublicMenusStore().menus.main` / `useSiteConfigStore().config` from `@trainpaths/cms/site`), not copy them once in
@@ -426,7 +430,7 @@ server doesn't serve them.
   not-found page (404; only `/admin/…` falls back to `index.html`): keep that in a custom config, and take the package's new `nginx.conf` when you upgrade), **renderer** (Node: `server/render-server.js` + `template.js` from the package, `dist/public.html`,
   `dist-ssr/`; run from that directory), **api** (`FROM ghcr.io/trainpaths/cms-api:<version>` +
   `COPY cms.config.json /app/`).
-- Environment: the CMS repo's `.env.example` lists every variable (DB and its app role, JWT key, S3 keys, SMTP, first admin).
+- Environment: the CMS repo's `.env.example` lists every variable (DB and its app role, JWT key, 2FA key, S3 keys, SMTP, first admin).
 - **Network** (the starter's `compose.yaml`): postgres + seaweedfs on an internal `backend` network (only the api joins
   it; seaweedfs's master/filer ports have no auth). Only the frontend publishes a port, on **127.0.0.1** (Docker
   ports bypass ufw). The api port for the Vite dev proxy lives in `compose.override.yaml`, which `docker compose`
@@ -524,6 +528,12 @@ write to the `active` ones. An address starting with `=`, `+` or `-` gets a `'` 
    `bump-cms` does not touch them), drop the old volume (`docker compose down`, `docker volume rm <project>_pgdata`),
    `docker compose up -d --build`, sign in as the bootstrap super admin from `.env` and restore the backup
    (Profile → Backups → upload it, then Restore; media comes back from the archive too).
+
+**Two-factor login** (since the release with `TWO_FACTOR_KEY`; the api does not start without it): add `TWO_FACTOR_KEY` to `.env`
+(`openssl rand -hex 32`) and `TwoFactor__Key: ${TWO_FACTOR_KEY:?}` to the api in `compose.yaml`. Keep a copy of the key apart from the
+backups: with another one everybody sets 2FA up again. After the upgrade every admin, signed in or not, must set it up
+before anything else opens; do that right away, until then the password alone is enough. A service of your own that checks
+CMS tokens must refuse `2fa_setup`. `POST /api/auth/staff/login` answers `{ session, challenge }` now.
 
 **Own database role for the api** (since the release with `db-init`): add `DB_APP_PASSWORD` to `.env` (`openssl rand -hex 32`) and the
 `db-init` service to `compose.yaml` (see Running and deploying → Database roles). Existing data stays, the next

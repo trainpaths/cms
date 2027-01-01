@@ -335,12 +335,37 @@ snapshot** (`PublishedTitle`, `PublishedMetaTitle`, `PublishedMetaDescription`, 
   API: the access token carries a `pwd_change` claim, refused by every staff policy except `StaffSession` (`/me`,
   `/change-password`). A claim, not a query, so the editor's requests cost nothing extra. A site's own service that checks
   CMS tokens itself must refuse the claim too (INSTANCE_GUIDE → Users).
+- **Two-factor login**: every staff account, see the next section.
 - **Blocked accounts**: blocking, a role change and a password reset revoke the refresh tokens, but an access token lives
   up to 15 more minutes, long enough to deface the site or, as a super admin, to create a new account. So `StaffOnly` and
   `SuperAdmin` also check the account in the database (`ActiveStaffRequirement`), reads included (drafts aren't public):
   one primary key lookup per staff request, no version stamp in the token and no cache that would bring the delay back.
 - Public reads: `GET /api/public/pages/{slug}` is anonymous and only returns **published** pages (404 otherwise), as
   their published snapshot.
+
+## Two-factor login (staff)
+Every staff account needs an authenticator app (TOTP, RFC 6238: app and server share a secret, both compute the code from it
+and the time) or one of 10 recovery codes. Not email codes: staff must work without SMTP. Code: `Services/Auth/TwoFactor/`.
+- **Two steps**: `login` with the right password returns no session but a challenge (`verification_tokens`, `StaffLogin`,
+  5 min, hashed); `login/verify` takes it with the code. The session lasts as before (30 days).
+- **No 2FA yet** (new account, upgrade, reset): the password alone gives a session whose token carries `2fa_setup`, refused like
+  `pwd_change` by every policy except `StaffSession`. `ActiveStaffRequirement` checks `TotpConfirmedAt` too, so older tokens are
+  no way around it. The temporary password comes first. Weak spot by nature: until the set-up the password is enough.
+- **Set-up needs the live refresh cookie**, not only the access token: that one outlives a reset by up to 15 minutes, and
+  whoever lost the account could connect their own phone in that time. A new secret is pending until its first code.
+- **A code works once** (`TotpLastStep`), ±30 s of clock difference. Checks run under the account's row lock, so parallel
+  requests can't use a code twice or guess past the limit.
+- **At rest**: secrets AES-GCM encrypted, recovery codes keyed hashes, keys derived from `TWO_FACTOR_KEY`: a stolen database
+  or backup is not enough. Not the JWT key, which must stay free to rotate. Unreadable secrets (another key, a backup of
+  another server) count as "no 2FA yet"; nothing is deleted, so the right key brings them back.
+- **Fresh code**: `[RequireFreshCode]` refuses critical actions (backup download / upload / restore / delete, new admin, role change,
+  someone's password or 2FA reset, new phone, new recovery codes) without a code from the last 10 minutes: 403 with
+  `code: two_factor_required`, the admin asks and repeats the request. Kept as `refresh_tokens.TwoFactorAt` + the `2fa_at` claim.
+- **Lockout** (`LoginLockout`): 5 wrong in a row → 1 min, doubling up to 15. Two counters: wrong *codes* lock for everyone
+  (only someone with the password gets there), wrong *passwords* lock except for networks the account has sessions from.
+  Anybody can send wrong passwords, a plain lock would let a stranger keep the owner out. Open sessions are never affected.
+- **Lost phone**: recovery code, a super admin (`DELETE /api/staff/{id}/2fa`), or on the server `--reset-2fa <email>`.
+- A phishing page that passes a code on live still works; passkeys would stop that (not built).
 
 ## Slugs and the public route
 - Public URL is `/{slug}` (clean, single segment). vue-router ranks static routes above `/:slug`, so app

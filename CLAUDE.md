@@ -60,7 +60,7 @@ compose.yaml             postgres + seaweedfs (internal `backend` network) + api
 
 ## Commands
 ```bash
-cp .env.example .env     # set API_JWT_KEY + DB_APP_PASSWORD + S3_SECRET_KEY (openssl rand -hex 32) + BOOTSTRAP_SUPERADMIN_* (first staff login)
+cp .env.example .env     # set API_JWT_KEY + TWO_FACTOR_KEY + DB_APP_PASSWORD + S3_SECRET_KEY (openssl rand -hex 32) + BOOTSTRAP_SUPERADMIN_* (first staff login)
 pnpm install             # workspace
 pnpm docker:up           # full stack (playground) → http://localhost:5173; docker:down stops
 pnpm dev                 # postgres + seaweedfs + api in docker, playground Vite dev server with hot reload
@@ -107,6 +107,7 @@ DB_APP_USER, DB_APP_PASSWORD (required)  the api's own role, created by db-init 
 ASPNETCORE_ENVIRONMENT                 Production (default) | Development
 CORS_ORIGINS                           → Cors:Origins
 API_JWT_KEY (required, ≥32 chars), API_JWT_ISSUER/AUDIENCE/ACCESS_MINUTES/REFRESH_DAYS  → Jwt:*
+TWO_FACTOR_KEY (required, ≥32 chars)   → TwoFactor:Key (encrypts the admins' 2FA secrets; a new one = everyone sets 2FA up again)
 RATE_LIMIT_PERMIT/WINDOW_SECONDS/QUEUE           → RateLimiting:*          (credential endpoints)
 RATE_LIMIT_GENERAL_PERMIT/WINDOW_SECONDS         → RateLimiting:General:*  (session endpoints)
 RATE_LIMIT_PAGES_PERMIT/WINDOW_SECONDS           → RateLimiting:Pages:*    (editor + public pages, 600/min)
