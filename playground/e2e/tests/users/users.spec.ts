@@ -35,6 +35,28 @@ async function freshPage(browser: Browser, baseURL?: string) {
 	return (await browser.newContext({ baseURL })).newPage()
 }
 
+/** The next request to `url` is refused as if the last code were over 10 minutes old. */
+async function codeExpired(page: Page, url: string) {
+	await page.route(
+		url,
+		(route) =>
+			route.fulfill({
+				status: 403,
+				contentType: 'application/problem+json',
+				body: '{"code":"two_factor_required"}',
+			}),
+		{ times: 1 },
+	)
+}
+
+async function enterCode(page: Page, recoveryCode?: string) {
+	const dialog = page.getByTestId('code-dialog')
+	if (recoveryCode) await dialog.getByTestId('code-recovery').click()
+	await dialog.getByTestId('two-factor-code').fill(recoveryCode ?? (await nextCode(staffCredentials.email)))
+	await dialog.getByTestId('code-submit').click()
+	await expect(dialog).toBeHidden()
+}
+
 async function createAdmin(page: Page, email: string) {
 	await page.getByTestId('staff-new').click()
 	await page.getByTestId('staff-email').fill(email)
@@ -115,25 +137,22 @@ test('a new admin replaces the temporary password, then sees and blocks customer
 	await admin.goto('/admin/profile')
 	await expect(admin.getByTestId('recovery-left')).toHaveText('9 recovery codes left')
 
+	// the new phone took longer than the last code counts: asked again on the way
+	await admin.goto('/admin/two-factor')
+	saveSecret(adminEmail, await admin.getByTestId('two-factor-secret').innerText())
+	await admin.getByTestId('two-factor-code').fill(await nextCode(adminEmail))
+	await codeExpired(admin, '**/2fa/confirm')
+	await admin.getByTestId('two-factor-enable').click()
+	await enterCode(admin, recoveryCodes[1])
+	await expect(admin.getByTestId('recovery-codes').getByRole('listitem')).toHaveCount(10)
+	await admin.getByTestId('recovery-done').click()
+
 	// the super admin resets the 2FA (the code they gave is too old: asked again), then deletes both
 	await openUsers(page)
-	await page.route(
-		'**/api/staff/*/2fa',
-		(route) =>
-			route.fulfill({
-				status: 403,
-				contentType: 'application/problem+json',
-				body: '{"code":"two_factor_required"}',
-			}),
-		{ times: 1 },
-	)
+	await codeExpired(page, '**/api/staff/*/2fa')
 	await act(row(page, 'staff', adminEmail), 'user-reset-2fa')
 	await page.getByTestId('confirm-ok').click()
-	await page
-		.getByTestId('code-dialog')
-		.getByTestId('two-factor-code')
-		.fill(await nextCode(staffCredentials.email))
-	await page.getByTestId('code-submit').click()
+	await enterCode(page)
 	await expect(row(page, 'staff', adminEmail)).toContainText('No two-factor login')
 	await page.getByTestId('customer-search').fill(customerEmail)
 	await expect(page.getByTestId('customer-row')).toHaveCount(1)
@@ -175,7 +194,10 @@ test('a super admin edits, blocks and resets an admin, but not themselves', asyn
 	await page.getByTestId('user-password-generate').click()
 	const generated = await page.getByTestId('user-password').inputValue()
 	expect(generated.length).toBeGreaterThanOrEqual(8)
+	// the code dialog opens on top of this one
+	await codeExpired(page, '**/api/staff/*/password')
 	await page.getByTestId('password-save').click()
+	await enterCode(page)
 	await expect(page.getByTestId('password-dialog')).toBeHidden()
 	await login(other, email, generated)
 	await expect(other.getByTestId('password-change-required')).toBeVisible()

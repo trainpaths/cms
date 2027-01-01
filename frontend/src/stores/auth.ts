@@ -181,12 +181,13 @@ export const useAuthStore = defineStore('auth', () => {
 		clearError()
 	}
 
-	/** A code within the session, before critical actions. */
-	function confirmCode(code: string) {
-		return run(
-			() => postApiAuthStaff2FaVerify({ body: { code } }),
-			(data) => setSession('staff', data),
-		)
+	/**
+	 * A code within the session, before critical actions; throws when it isn't accepted. Without `run`: the action that
+	 * asks for the code may be one of this store's and still hold `loading`.
+	 */
+	async function confirmCode(code: string) {
+		const { data } = await postApiAuthStaff2FaVerify({ body: { code } })
+		setSession('staff', data)
 	}
 
 	/** First code of a new authenticator app; the recovery codes, or null when it failed. */
