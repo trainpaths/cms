@@ -15,6 +15,8 @@ export async function uploadBackup(file: File, onProgress: (fraction: number) =>
 	try {
 		return await send(file, onProgress)
 	} catch (err) {
+		// the sessions were ended in another tab (new phone): this one goes on with a new token
+		if (err instanceof ApiError && err.status === 401 && (await auth.refreshAuth())) return send(file, onProgress)
 		// the clocks differ: the API says the code is too old
 		if (!(err instanceof ApiError && err.message === FRESH_CODE_PROBLEM)) throw err
 		if (!(await askForCode())) throw codeRequired()

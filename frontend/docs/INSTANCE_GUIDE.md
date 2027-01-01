@@ -523,7 +523,7 @@ write to the `active` ones. An address starting with `=`, `+` or `-` gets a `'` 
    `pnpm bump-cms [X.Y.Z]` (default: latest release; also checks the tag and image exist).
 3. `pnpm build`; fix type errors (your overrides/blocks are checked against the new package source).
 4. Back up first (Profile → Backups → Back up now, then download it): the API applies its migrations on start, there
-   is no downgrade, and an older CMS refuses to restore a newer backup.
+   is no downgrade unless the release says so, and an older CMS refuses to restore a newer backup.
 5. **New PostgreSQL major** (the release notes say so; 18 → 19 came with the move to .NET 11): an existing data volume
    does not start under the new server. With the backup downloaded (step 4): set the `postgres` image and its volume
    path in `compose.yaml` to the new major (`postgres:19-alpine`, `pgdata:/var/lib/postgresql/19/docker`;
@@ -545,7 +545,8 @@ Order, for both this and the database role below:
 4. Your CI: fill `TWO_FACTOR_KEY` and `DB_APP_PASSWORD` in its `.env` too; e2e logins need the second step.
 5. Afterwards every admin logs in and sets 2FA up, super admins first.
 
-Back to the old version: old images and old `compose.yaml` together. The migrated database keeps working with them.
+Back to the old version: old images and old `compose.yaml` together. The migrated database keeps working with them;
+the password alone is enough again, and backups made by the new version can't be restored there.
 
 **Own database role for the api** (since the release with `db-init`): add `DB_APP_PASSWORD` to `.env` (`openssl rand -hex 32`) and the
 `db-init` service to `compose.yaml` (see Running and deploying → Database roles). Existing data stays, the next
