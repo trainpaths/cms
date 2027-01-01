@@ -1,6 +1,10 @@
 import type { Browser, Locator, Page } from '@playwright/test'
 import { test, expect, staffCredentials } from '../../fixtures/staff.fixture'
+import { nextCode, saveSecret } from '../../fixtures/two-factor'
 import { registerCustomer, uniqueEmail } from '../../fixtures/test-utils'
+
+test.use({ freshCode: true })
+test.describe.configure({ timeout: 90_000 })
 
 const TEMPORARY = 'temporary-password'
 const OWN = 'my-own-password'
@@ -65,6 +69,20 @@ test('a new admin replaces the temporary password, then sees and blocks customer
 	await admin.getByRole('button', { name: 'Change Password' }).click()
 	await expect(admin).toHaveURL(/\/admin\/login/)
 	await login(admin, adminEmail, OWN)
+	// then the authenticator app, no way around that either
+	await expect(admin.getByTestId('two-factor-setup')).toBeVisible()
+	await admin.goto('/admin/pages')
+	await expect(admin).toHaveURL(/\/admin\/two-factor/)
+	saveSecret(adminEmail, await admin.getByTestId('two-factor-secret').innerText())
+	await admin.getByTestId('two-factor-code').fill('000000')
+	await admin.getByTestId('two-factor-enable').click()
+	await expect(admin.getByText(/Wrong code/)).toBeVisible()
+	await admin.getByTestId('two-factor-code').fill(await nextCode(adminEmail))
+	await admin.getByTestId('two-factor-enable').click()
+	const codeItems = admin.getByTestId('recovery-codes').getByRole('listitem')
+	await expect(codeItems).toHaveCount(10)
+	const recoveryCodes = await codeItems.allInnerTexts()
+	await admin.getByTestId('recovery-done').click()
 	await expect(admin.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
 	await openUsers(admin)
@@ -86,8 +104,37 @@ test('a new admin replaces the temporary password, then sees and blocks customer
 	await visitor.getByRole('button', { name: /^Log in$/ }).click()
 	await expect(visitor.getByText('Invalid credentials.')).toBeVisible()
 
-	// the super admin deletes both
+	// lost phone: a recovery code logs in
+	await admin.goto('/admin')
+	await admin.getByTestId('dashboard-logout').click()
+	await login(admin, adminEmail, OWN)
+	await admin.getByTestId('login-recovery').click()
+	await admin.getByTestId('two-factor-code').fill(recoveryCodes[0]!)
+	await admin.getByTestId('login-verify').click()
+	await expect(admin.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+	await admin.goto('/admin/profile')
+	await expect(admin.getByTestId('recovery-left')).toHaveText('9 recovery codes left')
+
+	// the super admin resets the 2FA (the code they gave is too old: asked again), then deletes both
 	await openUsers(page)
+	await page.route(
+		'**/api/staff/*/2fa',
+		(route) =>
+			route.fulfill({
+				status: 403,
+				contentType: 'application/problem+json',
+				body: '{"code":"two_factor_required"}',
+			}),
+		{ times: 1 },
+	)
+	await act(row(page, 'staff', adminEmail), 'user-reset-2fa')
+	await page.getByTestId('confirm-ok').click()
+	await page
+		.getByTestId('code-dialog')
+		.getByTestId('two-factor-code')
+		.fill(await nextCode(staffCredentials.email))
+	await page.getByTestId('code-submit').click()
+	await expect(row(page, 'staff', adminEmail)).toContainText('No two-factor login')
 	await page.getByTestId('customer-search').fill(customerEmail)
 	await expect(page.getByTestId('customer-row')).toHaveCount(1)
 	await act(row(page, 'customer', customerEmail), 'user-delete')

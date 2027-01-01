@@ -1,7 +1,9 @@
 import { test, expect, createPage, loginAsStaff, staffCredentials, type Page } from '../../fixtures/staff.fixture'
+import { apiLogin } from '../../fixtures/two-factor'
 
 // One serial flow: the restore replaces the database (and ends every session), so nothing may run in between.
-test.describe.configure({ mode: 'serial' })
+test.describe.configure({ mode: 'serial', timeout: 120_000 })
+test.use({ freshCode: true })
 
 async function openBackups(page: Page) {
 	await page.goto('/admin/profile?tab=backups')
@@ -81,10 +83,7 @@ test('restore brings back the backed-up state and signs out', async ({ staffPage
 
 test('staff without super admin role see no Backups tab or dashboard card', async ({ page, request }) => {
 	test.skip(!staffCredentials.email, 'needs the bootstrap super admin to create the account')
-	const login = await request.post('/api/auth/staff/login', {
-		data: { email: staffCredentials.email, password: staffCredentials.password },
-	})
-	const { accessToken } = await login.json()
+	const accessToken = await apiLogin(request, staffCredentials.email, staffCredentials.password)
 	const email = `e2e-editor-${crypto.randomUUID().slice(0, 8)}@test.local`
 	const temporary = 'e2e-temporary-password'
 	const password = 'e2e-editor-password'
@@ -96,22 +95,18 @@ test('staff without super admin role see no Backups tab or dashboard card', asyn
 	// the first password is temporary and opens nothing but its change
 	const first = await (await request.post('/api/auth/staff/login', { data: { email, password: temporary } })).json()
 	const changed = await request.post('/api/auth/staff/change-password', {
-		headers: { Authorization: `Bearer ${first.accessToken}` },
+		headers: { Authorization: `Bearer ${first.session.accessToken}` },
 		data: { currentPassword: temporary, newPassword: password },
 	})
 	expect(changed.ok()).toBeTruthy()
 
-	await page.goto('/admin/login')
-	await page.getByPlaceholder('Email').fill(email)
-	await page.getByPlaceholder('Password').fill(password)
-	await page.getByRole('button', { name: /^Log in$/ }).click()
-	await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+	const editorToken = await apiLogin(request, email, password)
+	await loginAsStaff(page, { email, password })
 	await expect(page.getByTestId('dashboard-backups')).toHaveCount(0)
 
 	await page.goto('/admin/profile?tab=backups')
 	await expect(page.getByText(email)).toBeVisible()
 	await expect(page.getByRole('tab', { name: 'Backups' })).toHaveCount(0)
-	const editor = await (await request.post('/api/auth/staff/login', { data: { email, password } })).json()
-	const denied = await request.get('/api/backups', { headers: { Authorization: `Bearer ${editor.accessToken}` } })
+	const denied = await request.get('/api/backups', { headers: { Authorization: `Bearer ${editorToken}` } })
 	expect(denied.status()).toBe(403)
 })

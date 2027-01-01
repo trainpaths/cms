@@ -47,6 +47,7 @@ dist-demo
 .playwright-mcp/
 playwright-report/
 test-results/
+/playground/e2e/.two-factor.json
 
 # Local test output / IDE user files
 TestResults/

@@ -1,4 +1,5 @@
 import { test as base, type Locator, type Page, expect } from '@playwright/test'
+import { account, nextCode, saveSession } from './two-factor'
 
 // Staff accounts can't self-register; the editor specs log in as the bootstrap super admin.
 // Locally: set BOOTSTRAP_SUPERADMIN_* in the root .env (docker compose) and export the same
@@ -9,26 +10,60 @@ export const staffCredentials = {
 }
 
 type StaffFixtures = {
+	/** log in with a code (critical actions ask for none for 10 minutes) instead of continuing the last test's session */
+	freshCode: boolean
 	staffPage: Page
 }
 
-export async function loginAsStaff(page: Page) {
+/** Password and 2FA code. May wait up to 30 s for an unused code. */
+export async function loginAsStaff(page: Page, { email, password } = staffCredentials) {
 	await page.goto('/admin/login')
-	await page.getByPlaceholder('Email').fill(staffCredentials.email)
-	await page.getByPlaceholder('Password').fill(staffCredentials.password)
+	await page.getByPlaceholder('Email').fill(email)
+	await page.getByPlaceholder('Password').fill(password)
 	await page.getByRole('button', { name: /^Log in$/ }).click()
+	await expect(page.getByTestId('two-factor-code')).toBeVisible()
+	await page.getByTestId('two-factor-code').fill(await nextCode(email))
+	await page.getByTestId('login-verify').click()
 	await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 }
 
+const SESSION = { name: 'refresh_token', path: '/api/auth/staff' }
+
+/** Goes on with the session the last test left; false when it has ended (log out, restore). */
+async function continueSession(page: Page, baseURL: string): Promise<boolean> {
+	const value = account(staffCredentials.email)?.session
+	if (!value) return false
+	await page.goto('/admin/login')
+	await page
+		.context()
+		.addCookies([
+			{ ...SESSION, value, domain: new URL(baseURL).hostname, httpOnly: true, secure: true, sameSite: 'Strict' },
+		])
+	await page.evaluate(() => localStorage.setItem('auth_type', 'staff'))
+	await page.goto('/admin')
+	const dashboard = page.getByRole('heading', { name: 'Dashboard' })
+	await expect(dashboard.or(page.getByRole('heading', { name: 'Admin Login' }))).toBeVisible()
+	return dashboard.isVisible()
+}
+
 export const test = base.extend<StaffFixtures>({
-	staffPage: async ({ page }, use) => {
-		test.skip(
-			!staffCredentials.email || !staffCredentials.password,
-			'Set BOOTSTRAP_SUPERADMIN_EMAIL/PASSWORD (or E2E_STAFF_*) to run editor specs',
-		)
-		await loginAsStaff(page)
-		await use(page)
-	},
+	freshCode: [false, { option: true }],
+	staffPage: [
+		async ({ page, baseURL, freshCode }, use) => {
+			test.skip(
+				!staffCredentials.email || !staffCredentials.password,
+				'Set BOOTSTRAP_SUPERADMIN_EMAIL/PASSWORD (or E2E_STAFF_*) to run editor specs',
+			)
+			if (freshCode || !(await continueSession(page, baseURL!))) await loginAsStaff(page)
+			await use(page)
+			const cookies = await page.context().cookies()
+			saveSession(
+				staffCredentials.email,
+				cookies.find((c) => c.name === SESSION.name && c.path === SESSION.path)?.value,
+			)
+		},
+		{ timeout: 90_000 },
+	],
 })
 
 /** Creates a page through the UI and waits for the editor. Returns the page title used. */
