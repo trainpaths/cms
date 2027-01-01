@@ -2,6 +2,7 @@ using api_backend.Models.Auth;
 using api_backend.Models.Auth.JWT;
 using api_backend.Models.Dto;
 using api_backend.Services.Auth.JWT;
+using api_backend.Services.Auth.TwoFactor;
 using Microsoft.EntityFrameworkCore;
 
 namespace api_backend.Services.Auth;
@@ -31,26 +32,17 @@ public abstract class PrincipalAuthService<TUser>(
 	protected virtual IQueryable<TUser> Users => Db.Set<TUser>();
 
 	protected abstract UserInfo ToUserInfo(TUser user);
-	protected abstract AccessToken CreateAccessToken(TUser user);
+	protected abstract AccessToken CreateAccessToken(TUser user, DateTimeOffset? twoFactorAt);
 
 	/// <summary>The owner chose a new password (saved with the change).</summary>
 	protected virtual void OnPasswordChanged(TUser user) { }
 
-	public async Task<AuthResult?> LoginAsync(LoginRequest req, string? ip, CancellationToken ct = default)
+	/// <summary>An outdated hash is replaced (saved with the login).</summary>
+	protected bool VerifyPassword(TUser user, string password)
 	{
-		var email = NormalizeEmail(req.Email);
-		var user = await Users.FirstOrDefaultAsync(u => u.Email == email, ct);
-		if (user is null || !user.IsActive)
-		{
-			Hasher.VerifyDummy(req.Password);
-			return null;
-		}
-
-		if (!Hasher.Verify(user.PasswordHash, req.Password, out var needsRehash)) return null;
-		if (needsRehash) user.PasswordHash = Hasher.Hash(req.Password);
-
-		user.LastLoginAt = DateTimeOffset.UtcNow;
-		return await IssueAsync(user, ip, ct);
+		if (!Hasher.Verify(user.PasswordHash, password, out var needsRehash)) return false;
+		if (needsRehash) user.PasswordHash = Hasher.Hash(password);
+		return true;
 	}
 
 	public async Task<AuthResult?> RefreshAsync(string? rawRefreshToken, string? ip, CancellationToken ct = default)
@@ -73,7 +65,7 @@ public abstract class PrincipalAuthService<TUser>(
 		var user = await Users.FirstOrDefaultAsync(u => u.Id == rotation.UserId, ct);
 		if (user is null || !user.IsActive) return null;
 
-		return await IssueAsync(user, ip, ct, rotation.ReplacementId);
+		return await IssueAsync(user, ip, ct, rotation.ReplacementId, rotation.TwoFactorAt);
 	}
 
 	public Task<bool> LogoutAsync(string? rawRefreshToken, CancellationToken ct = default) =>
@@ -115,13 +107,18 @@ public abstract class PrincipalAuthService<TUser>(
 
 	// Single SaveChanges for everything pending (new user, LastLoginAt, refresh token).
 	protected async Task<AuthResult> IssueAsync(
-		TUser user, string? ip, CancellationToken ct, Guid? refreshTokenId = null)
+		TUser user, string? ip, CancellationToken ct, Guid? refreshTokenId = null, DateTimeOffset? twoFactorAt = null)
 	{
-		var access = CreateAccessToken(user);
-		var refresh = RefreshTokens.Add(Type, user.Id, ip, refreshTokenId);
+		var refresh = RefreshTokens.Add(Type, user.Id, ip, refreshTokenId, twoFactorAt);
 		await Db.SaveChangesAsync(ct);
 
-		return new AuthResult(new AuthResponse(access.Token, access.ExpiresAt, ToUserInfo(user)), refresh);
+		return new AuthResult(ToResponse(user, twoFactorAt), refresh);
+	}
+
+	protected AuthResponse ToResponse(TUser user, DateTimeOffset? twoFactorAt)
+	{
+		var access = CreateAccessToken(user, twoFactorAt);
+		return new AuthResponse(access.Token, access.ExpiresAt, ToUserInfo(user), twoFactorAt + FreshCode.Lifetime);
 	}
 
 	protected static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();

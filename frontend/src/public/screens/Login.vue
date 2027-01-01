@@ -18,7 +18,7 @@ const password = ref('')
 authStore.clearError()
 
 async function handleSubmit() {
-	const success = await authStore.login('customer', email.value, password.value)
+	const success = await authStore.loginCustomer(email.value, password.value)
 	if (success) router.push(target())
 }
 </script>

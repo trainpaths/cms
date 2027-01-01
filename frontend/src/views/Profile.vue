@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/auth'
 import { useInstanceStore } from '../stores/instance'
 import ProfileDetails from '../components/ProfileDetails.vue'
+import TwoFactorCard from '../components/two-factor/TwoFactorCard.vue'
 import BackupsPanel from '../components/backups/BackupsPanel.vue'
 import UsersPanel from '../components/users/UsersPanel.vue'
 
@@ -49,6 +50,7 @@ const tab = computed({
 					password-to="/admin/change-password"
 					@logged-out="loggedOut"
 				/>
+				<TwoFactorCard />
 			</template>
 			<template #users>
 				<UsersPanel
@@ -60,10 +62,12 @@ const tab = computed({
 				<BackupsPanel v-if="tab === 'backups'" />
 			</template>
 		</Tabs>
-		<ProfileDetails
-			v-else
-			password-to="/admin/change-password"
-			@logged-out="loggedOut"
-		/>
+		<template v-else>
+			<ProfileDetails
+				password-to="/admin/change-password"
+				@logged-out="loggedOut"
+			/>
+			<TwoFactorCard />
+		</template>
 	</div>
 </template>

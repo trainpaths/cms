@@ -20,6 +20,9 @@ import {
 	postApiAuthStaffChangePassword,
 	postApiAuthStaffProfile,
 	getApiAuthStaffMe,
+	postApiAuthStaffLoginVerify,
+	postApiAuthStaff2FaConfirm,
+	postApiAuthStaff2FaVerify,
 } from '../api/sdk.gen'
 import { ApiError, errorMessage } from '../api-error'
 
@@ -31,7 +34,6 @@ const AUTH_TYPE_KEY = 'auth_type'
 
 const authEndpoints = {
 	customer: {
-		login: postApiAuthCustomerLogin,
 		logout: postApiAuthCustomerLogout,
 		refresh: postApiAuthCustomerRefresh,
 		me: getApiAuthCustomerMe,
@@ -39,7 +41,6 @@ const authEndpoints = {
 		profile: postApiAuthCustomerProfile,
 	},
 	staff: {
-		login: postApiAuthStaffLogin,
 		logout: postApiAuthStaffLogout,
 		refresh: postApiAuthStaffRefresh,
 		me: getApiAuthStaffMe,
@@ -80,6 +81,10 @@ export const useAuthStore = defineStore('auth', () => {
 	const error = ref<string | null>(null)
 	const loading = ref(false)
 	const redirectAfterLogin = ref<string | null>(null)
+	/** staff login between the password and the 2FA code */
+	const loginChallenge = ref<string | null>(null)
+	/** critical actions work without another 2FA code until then (ms) */
+	const freshCodeUntil = ref(0)
 
 	let refreshing: Promise<boolean> | null = null
 
@@ -92,6 +97,7 @@ export const useAuthStore = defineStore('auth', () => {
 	function setSession(type: AuthType, response: AuthResponse) {
 		accessToken.value = response.accessToken
 		accessTokenExpiresAt.value = Date.parse(response.accessTokenExpiresAt)
+		freshCodeUntil.value = response.freshCodeUntil ? Date.parse(response.freshCodeUntil) : 0
 		user.value = response.user
 		authType.value = type
 		storage((s) => s.setItem(AUTH_TYPE_KEY, type))
@@ -100,6 +106,7 @@ export const useAuthStore = defineStore('auth', () => {
 	function clearAuthData() {
 		accessToken.value = null
 		accessTokenExpiresAt.value = null
+		freshCodeUntil.value = 0
 		user.value = null
 		authType.value = null
 		storage((s) => s.removeItem(AUTH_TYPE_KEY))
@@ -133,11 +140,66 @@ export const useAuthStore = defineStore('auth', () => {
 		return run(() => postApiAuthStaffRegister({ body: request }))
 	}
 
-	function login(type: AuthType, email: string, password: string) {
+	function loginCustomer(email: string, password: string) {
 		return run(
-			() => authEndpoints[type].login({ body: { email, password } }),
-			(data) => setSession(type, data),
+			() => postApiAuthCustomerLogin({ body: { email, password } }),
+			(data) => setSession('customer', data),
 		)
+	}
+
+	/** Step 1. Afterwards signed in (no 2FA yet: the set-up comes next), or `loginChallenge` waits for `verifyLogin`. */
+	function loginStaff(email: string, password: string) {
+		return run(
+			() => postApiAuthStaffLogin({ body: { email, password } }),
+			(data) => {
+				loginChallenge.value = data.challenge ?? null
+				if (data.session) setSession('staff', data.session)
+			},
+		)
+	}
+
+	/** Step 2: the code of the authenticator app or a recovery code. */
+	function verifyLogin(code: string) {
+		return run(
+			() =>
+				postApiAuthStaffLoginVerify({ body: { challenge: loginChallenge.value!, code } }).catch(
+					(err: unknown) => {
+						// expired or used up: back to the password
+						if (err instanceof ApiError && err.status === 401) loginChallenge.value = null
+						throw err
+					},
+				),
+			(data) => {
+				loginChallenge.value = null
+				setSession('staff', data)
+			},
+		)
+	}
+
+	function cancelLogin() {
+		loginChallenge.value = null
+		clearError()
+	}
+
+	/** A code within the session, before critical actions. */
+	function confirmCode(code: string) {
+		return run(
+			() => postApiAuthStaff2FaVerify({ body: { code } }),
+			(data) => setSession('staff', data),
+		)
+	}
+
+	/** First code of a new authenticator app; the recovery codes, or null when it failed. */
+	async function enableTwoFactor(code: string): Promise<string[] | null> {
+		let codes: string[] | null = null
+		await run(
+			() => postApiAuthStaff2FaConfirm({ body: { code } }),
+			(data) => {
+				setSession('staff', data.session)
+				codes = data.recoveryCodes
+			},
+		)
+		return codes
 	}
 
 	async function logout() {
@@ -254,9 +316,16 @@ export const useAuthStore = defineStore('auth', () => {
 		error,
 		loading,
 		redirectAfterLogin,
+		loginChallenge,
+		freshCodeUntil,
 		register,
 		registerStaff,
-		login,
+		loginCustomer,
+		loginStaff,
+		verifyLogin,
+		cancelLogin,
+		confirmCode,
+		enableTwoFactor,
 		logout,
 		fetchCurrentUser,
 		refreshAuth,

@@ -203,6 +203,7 @@ public class InstanceConfigTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 		var staff = new Staff
 		{
+			TotpConfirmedAt = DateTimeOffset.UtcNow,
 			Email = $"editor-{Guid.NewGuid()}@test.com",
 			PasswordHash = scope.ServiceProvider.GetRequiredService<PasswordHashService>().Hash("password123"),
 		};

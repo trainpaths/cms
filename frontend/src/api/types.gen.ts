@@ -8,6 +8,7 @@ export type AuthResponse = {
     accessToken: string;
     accessTokenExpiresAt: string;
     user: UserInfo;
+    freshCodeUntil?: string | null;
 };
 
 export type BackupInfo = {
@@ -429,6 +430,10 @@ export type PublicStateResponse = {
     posts: Array<PublicPostSummary>;
 };
 
+export type RecoveryCodesResponse = {
+    recoveryCodes: Array<string>;
+};
+
 export type RegisterRequest = {
     email: string;
     password: string;
@@ -510,6 +515,11 @@ export type StaffChangePasswordRequest = {
     newPassword: string;
 };
 
+export type StaffLoginResponse = {
+    session?: AuthResponse | null;
+    challenge?: string | null;
+};
+
 export type StaffRegisterRequest = {
     email: string;
     password: string;
@@ -526,6 +536,7 @@ export type StaffUser = {
     isSuperAdmin: boolean;
     isActive: boolean;
     mustChangePassword: boolean;
+    twoFactorEnabled: boolean;
     createdAt: string;
     lastLoginAt?: string | null;
 };
@@ -545,6 +556,25 @@ export type TranslateRequest = {
 
 export type TranslateResponse = {
     texts: Array<string>;
+};
+
+export type TwoFactorCodeRequest = {
+    code: string;
+};
+
+export type TwoFactorEnabled = {
+    session: AuthResponse;
+    recoveryCodes: Array<string>;
+};
+
+export type TwoFactorSetup = {
+    secret: string;
+    uri: string;
+};
+
+export type TwoFactorStatus = {
+    enabledAt: string;
+    recoveryCodesLeft: number;
 };
 
 export type UpdateBackupSettingsRequest = {
@@ -617,6 +647,12 @@ export type UserInfo = {
     roles: Array<string>;
     organizationId?: string | null;
     mustChangePassword: boolean;
+    twoFactorSetupRequired: boolean;
+};
+
+export type VerifyLoginRequest = {
+    challenge: string;
+    code: string;
 };
 
 export type GetApiBackupsSettingsData = {
@@ -1693,10 +1729,106 @@ export type PostApiAuthStaffLoginResponses = {
     /**
      * OK
      */
-    200: AuthResponse;
+    200: StaffLoginResponse;
 };
 
 export type PostApiAuthStaffLoginResponse = PostApiAuthStaffLoginResponses[keyof PostApiAuthStaffLoginResponses];
+
+export type PostApiAuthStaffLoginVerifyData = {
+    body?: VerifyLoginRequest;
+    path?: never;
+    query?: never;
+    url: '/api/auth/staff/login/verify';
+};
+
+export type PostApiAuthStaffLoginVerifyResponses = {
+    /**
+     * OK
+     */
+    200: AuthResponse;
+};
+
+export type PostApiAuthStaffLoginVerifyResponse = PostApiAuthStaffLoginVerifyResponses[keyof PostApiAuthStaffLoginVerifyResponses];
+
+export type GetApiAuthStaff2FaData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/staff/2fa';
+};
+
+export type GetApiAuthStaff2FaResponses = {
+    /**
+     * OK
+     */
+    200: TwoFactorStatus;
+};
+
+export type GetApiAuthStaff2FaResponse = GetApiAuthStaff2FaResponses[keyof GetApiAuthStaff2FaResponses];
+
+export type PostApiAuthStaff2FaVerifyData = {
+    body?: TwoFactorCodeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/auth/staff/2fa/verify';
+};
+
+export type PostApiAuthStaff2FaVerifyResponses = {
+    /**
+     * OK
+     */
+    200: AuthResponse;
+};
+
+export type PostApiAuthStaff2FaVerifyResponse = PostApiAuthStaff2FaVerifyResponses[keyof PostApiAuthStaff2FaVerifyResponses];
+
+export type PostApiAuthStaff2FaSetupData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/staff/2fa/setup';
+};
+
+export type PostApiAuthStaff2FaSetupResponses = {
+    /**
+     * OK
+     */
+    200: TwoFactorSetup;
+};
+
+export type PostApiAuthStaff2FaSetupResponse = PostApiAuthStaff2FaSetupResponses[keyof PostApiAuthStaff2FaSetupResponses];
+
+export type PostApiAuthStaff2FaConfirmData = {
+    body?: TwoFactorCodeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/auth/staff/2fa/confirm';
+};
+
+export type PostApiAuthStaff2FaConfirmResponses = {
+    /**
+     * OK
+     */
+    200: TwoFactorEnabled;
+};
+
+export type PostApiAuthStaff2FaConfirmResponse = PostApiAuthStaff2FaConfirmResponses[keyof PostApiAuthStaff2FaConfirmResponses];
+
+export type PostApiAuthStaff2FaRecoveryCodesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/staff/2fa/recovery-codes';
+};
+
+export type PostApiAuthStaff2FaRecoveryCodesResponses = {
+    /**
+     * OK
+     */
+    200: RecoveryCodesResponse;
+};
+
+export type PostApiAuthStaff2FaRecoveryCodesResponse = PostApiAuthStaff2FaRecoveryCodesResponses[keyof PostApiAuthStaff2FaRecoveryCodesResponses];
 
 export type PostApiAuthStaffRefreshData = {
     body?: never;
@@ -1841,6 +1973,24 @@ export type PostApiStaffByIdPasswordResponses = {
 };
 
 export type PostApiStaffByIdPasswordResponse = PostApiStaffByIdPasswordResponses[keyof PostApiStaffByIdPasswordResponses];
+
+export type DeleteApiStaffById2FaData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/staff/{id}/2fa';
+};
+
+export type DeleteApiStaffById2FaResponses = {
+    /**
+     * OK
+     */
+    200: StaffUser;
+};
+
+export type DeleteApiStaffById2FaResponse = DeleteApiStaffById2FaResponses[keyof DeleteApiStaffById2FaResponses];
 
 export type GetApiTagsData = {
     body?: never;

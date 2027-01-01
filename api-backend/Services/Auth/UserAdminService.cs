@@ -3,6 +3,7 @@ using api_backend.Models.Auth;
 using api_backend.Models.Auth.JWT;
 using api_backend.Models.Dto;
 using api_backend.Services.Auth.JWT;
+using api_backend.Services.Auth.TwoFactor;
 using Microsoft.EntityFrameworkCore;
 
 namespace api_backend.Services.Auth;
@@ -12,7 +13,7 @@ namespace api_backend.Services.Auth;
 /// is <see cref="StaffAuthService.RegisterAsync"/>. Nobody can lock themselves out: the acting super admin can't demote,
 /// block, delete or reset their own account, so an active super admin always remains.
 /// </summary>
-public class UserAdminService(AppDbContext db, PasswordHashService hasher, RefreshTokenService refreshTokens)
+public class UserAdminService(AppDbContext db, PasswordHashService hasher, RefreshTokenService refreshTokens, TwoFactorService twoFactor)
 {
 	private static readonly Expression<Func<Customer, CustomerUser>> ToCustomerUser = c =>
 		new CustomerUser(c.Id, c.Email, c.DisplayName, c.IsEmailConfirmed, c.IsActive, c.CreatedAt, c.LastLoginAt);
@@ -71,10 +72,27 @@ public class UserAdminService(AppDbContext db, PasswordHashService hasher, Refre
 
 		staff.PasswordHash = hasher.Hash(password);
 		staff.MustChangePassword = true;
+		staff.FailedPasswords = 0;
+		staff.PasswordLockedUntil = null;
 		staff.UpdatedAt = DateTimeOffset.UtcNow;
 		await refreshTokens.SaveAndRevokeAllAsync(UserType.Staff, id, ct);
 		return ServiceResult.Ok(ToStaffUser(staff));
 	}
+
+	/// <summary>For a lost phone: ends the sessions, the next login sets 2FA up again.</summary>
+	public async Task<ServiceResult<StaffUser>> ResetTwoFactorAsync(Guid id, Guid actorId, CancellationToken ct = default)
+	{
+		if (id == actorId)
+			return ServiceResult.Invalid("Set up your own new phone under Profile.");
+
+		var staff = await StaffWithRoles.FirstOrDefaultAsync(s => s.Id == id, ct);
+		if (staff is null) return ServiceResult.NotFound;
+		await twoFactor.ResetAsync(staff, ct);
+		return ServiceResult.Ok(ToStaffUser(staff));
+	}
+
+	public Task<bool> IsSuperAdminAsync(Guid id, CancellationToken ct = default) =>
+		db.StaffRoles.AnyAsync(sr => sr.StaffId == id && sr.Role.Name == StaffBootstrapper.SuperAdminRole, ct);
 
 	/// <summary>Sessions go with the account (cascade); pages, media and menus stay, without their author.</summary>
 	public async Task<ServiceResult<bool>> DeleteStaffAsync(Guid id, Guid actorId, CancellationToken ct = default)
@@ -140,7 +158,7 @@ public class UserAdminService(AppDbContext db, PasswordHashService hasher, Refre
 
 	private static StaffUser ToStaffUser(Staff s) =>
 		new(s.Id, s.Email, s.DisplayName, s.StaffRoles.Select(sr => sr.Role.Name).Order().ToArray(), IsSuperAdmin(s),
-			s.IsActive, s.MustChangePassword, s.CreatedAt, s.LastLoginAt);
+			s.IsActive, s.MustChangePassword, s.TotpConfirmedAt is not null, s.CreatedAt, s.LastLoginAt);
 
 	private static ServiceResult<StaffUser> EmailTaken() =>
 		ServiceResult.Conflict("Another admin already uses this email.");

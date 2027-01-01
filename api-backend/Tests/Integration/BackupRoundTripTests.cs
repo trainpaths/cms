@@ -135,18 +135,28 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 		using (var scope = _factory.Services.CreateScope())
 			await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlRawAsync("""
 				ALTER TABLE media_assets DROP COLUMN "Width", DROP COLUMN "Height", DROP COLUMN "VariantWidths", DROP COLUMN "VariantsVersion";
+				ALTER TABLE staff DROP COLUMN "TotpSecret", DROP COLUMN "TotpPendingSecret", DROP COLUMN "TotpConfirmedAt", DROP COLUMN "TotpLastStep",
+					DROP COLUMN "FailedCodes", DROP COLUMN "CodesLockedUntil", DROP COLUMN "FailedPasswords", DROP COLUMN "PasswordLockedUntil";
+				ALTER TABLE refresh_tokens DROP COLUMN "TwoFactorAt";
+				DROP TABLE staff_recovery_codes;
 				DROP TABLE newsletter_emails, newsletter_subscribers, newsletter_settings;
 				ALTER TABLE pages ADD COLUMN "RichText" jsonb, ADD COLUMN "PublishedRichText" jsonb, DROP COLUMN "PublishedExcerpts",
 					DROP COLUMN "ExternalUrl", DROP COLUMN "PublishedExternalUrl";
 				UPDATE pages SET "RichText" = {0}::jsonb WHERE "Id" = {1};
 				DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" >= '20261226162434_MediaVariants';
 				""", ["""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Old text"}]}]}""", post], Ct);
-		var backup = (await (await Send(HttpMethod.Post, Base, admin)).Content.ReadFromJsonAsync<BackupInfo>(Ct))!;
 		foreach (var key in VariantKeys(asset))
 			_factory.BlobStorage.Blobs.TryRemove(key, out _);
 
-		var restore = await Send(HttpMethod.Post, $"{Base}/{backup.Name}/restore", admin);
-		restore.StatusCode.Should().Be(HttpStatusCode.OK, await restore.Content.ReadAsStringAsync(Ct));
+		// not over HTTP: this version can't sign anyone in on the old schema
+		using (var scope = _factory.Services.CreateScope())
+		{
+			var backups = scope.ServiceProvider.GetRequiredService<BackupService>();
+			var backup = (await backups.CreateAsync(BackupKind.Manual, Ct)).Value!;
+			(await backups.RestoreAsync(backup.Name, Ct)).Error.Should().BeNull();
+			(await scope.ServiceProvider.GetRequiredService<AppDbContext>().Staff.AnyAsync(s => s.TotpConfirmedAt != null, Ct))
+				.Should().BeFalse("a backup from before 2FA: everyone sets it up again");
+		}
 
 		var restored = await WaitForVariantsAsync(asset.Id);
 		(restored.Width, restored.Height).Should().Be((700, 100));

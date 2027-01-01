@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { ConfirmDialog, ToastContainer } from '@trainpaths/nb-ui'
 import AppNav from './components/AppNav.vue'
+import CodeDialog from './components/two-factor/CodeDialog.vue'
 import { useAuthStore } from './stores/auth'
 
 const route = useRoute()
@@ -21,4 +22,5 @@ const showNav = computed(() => !!route.meta.requiresAuth && !route.meta.hideNav 
 	<!-- bottom right, ~70% down: clear of the editor header + bottom-edge controls -->
 	<ToastContainer position="right-16 bottom-[25vh]" />
 	<ConfirmDialog />
+	<CodeDialog />
 </template>

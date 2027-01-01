@@ -32,10 +32,34 @@ public class Staff : IAuthPrincipal
 	/// </summary>
 	public bool MustChangePassword { get; set; }
 
+	/// <summary>Secret of the authenticator app, encrypted (<see cref="Services.Auth.TwoFactor.TwoFactorCrypto"/>).</summary>
+	public string? TotpSecret { get; set; }
+
+	/// <summary>A new secret until its first code was confirmed (set-up, new phone).</summary>
+	public string? TotpPendingSecret { get; set; }
+
+	/// <summary>Since when 2FA is on; null = still to set up, which every staff policy but StaffSession waits for.</summary>
+	public DateTimeOffset? TotpConfirmedAt { get; set; }
+
+	/// <summary>Time step of the last code used: each works once.</summary>
+	public long? TotpLastStep { get; set; }
+
+	/// <summary>Wrong codes in a row. Only someone with the password gets that far.</summary>
+	public int FailedCodes { get; set; }
+	public DateTimeOffset? CodesLockedUntil { get; set; }
+
+	/// <summary>
+	/// Wrong passwords in a row. Anybody can cause these, so the lock doesn't apply to networks the account logged in from
+	/// before: a stranger can't keep the owner out.
+	/// </summary>
+	public int FailedPasswords { get; set; }
+	public DateTimeOffset? PasswordLockedUntil { get; set; }
+
 	public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	public DateTimeOffset? UpdatedAt { get; set; }
 	public DateTimeOffset? LastLoginAt { get; set; }
 
 	public ICollection<StaffRole> StaffRoles { get; set; } = new List<StaffRole>();
+	public ICollection<StaffRecoveryCode> RecoveryCodes { get; set; } = new List<StaffRecoveryCode>();
 	public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 }

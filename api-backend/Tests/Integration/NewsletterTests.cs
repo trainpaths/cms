@@ -166,7 +166,7 @@ public class NewsletterTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
 		using var scope = app.Services.CreateScope();
 		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-		var staff = new Staff { Email = $"news-{Guid.NewGuid()}@test.com", PasswordHash = "x" };
+		var staff = new Staff { TotpConfirmedAt = DateTimeOffset.UtcNow, Email = $"news-{Guid.NewGuid()}@test.com", PasswordHash = "x" };
 		db.Staff.Add(staff);
 		await db.SaveChangesAsync(Ct);
 		var token = app.Services.GetRequiredService<JwtTokenService>()

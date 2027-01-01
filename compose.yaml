@@ -79,6 +79,7 @@ services:
       Jwt__Audience: ${API_JWT_AUDIENCE:-website-template-clients}
       Jwt__AccessTokenMinutes: ${API_JWT_ACCESS_MINUTES:-15}
       Jwt__RefreshTokenDays: ${API_JWT_REFRESH_DAYS:-30}
+      TwoFactor__Key: ${TWO_FACTOR_KEY:?Set TWO_FACTOR_KEY in .env (openssl rand -hex 32)}
       Cors__Origins: ${CORS_ORIGINS:-http://localhost:5173}
       RateLimiting__PermitLimit: ${RATE_LIMIT_PERMIT:-10}
       RateLimiting__WindowSeconds: ${RATE_LIMIT_WINDOW_SECONDS:-60}

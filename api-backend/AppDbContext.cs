@@ -22,6 +22,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 	public DbSet<Staff> Staff => Set<Staff>();
 	public DbSet<Role> Roles => Set<Role>();
 	public DbSet<StaffRole> StaffRoles => Set<StaffRole>();
+	public DbSet<StaffRecoveryCode> StaffRecoveryCodes => Set<StaffRecoveryCode>();
 	public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 	public DbSet<VerificationToken> VerificationTokens => Set<VerificationToken>();
 	public DbSet<Page> Pages => Set<Page>();
@@ -86,6 +87,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 				.OnDelete(DeleteBehavior.Cascade);
 		});
 
+		b.Entity<StaffRecoveryCode>(e =>
+		{
+			e.ToTable("staff_recovery_codes");
+			e.HasKey(x => x.Id);
+			e.Property(x => x.CodeHash).HasMaxLength(64).IsRequired();
+			e.HasOne(x => x.Staff).WithMany(s => s.RecoveryCodes).HasForeignKey(x => x.StaffId).OnDelete(DeleteBehavior.Cascade);
+		});
+
 		b.Entity<RefreshToken>(e =>
 		{
 			e.ToTable("refresh_tokens", t =>
@@ -130,7 +139,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 				.HasForeignKey(x => x.CustomerId)
 				.OnDelete(DeleteBehavior.Cascade);
 
-			// No staff flows yet; FK exists for owner XOR constraint + future use.
 			e.HasOne(x => x.Staff)
 				.WithMany()
 				.HasForeignKey(x => x.StaffId)

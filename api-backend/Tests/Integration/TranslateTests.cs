@@ -64,7 +64,7 @@ public class TranslateTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		var email = $"tr-{Guid.NewGuid()}@test.com";
 		if (userType == "staff")
 		{
-			var staff = new Staff { Email = email, PasswordHash = "x" };
+			var staff = new Staff { TotpConfirmedAt = DateTimeOffset.UtcNow, Email = email, PasswordHash = "x" };
 			db.Staff.Add(staff);
 			await db.SaveChangesAsync(Ct);
 			return jwt.CreateAccessToken(staff.Id, email, "staff", ["staff"]).Token;

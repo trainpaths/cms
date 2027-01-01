@@ -4,12 +4,15 @@ public enum VerificationTokenPurpose
 {
 	EmailVerification = 0,
 	PasswordReset = 1,
+
+	/// <summary>Staff login between the password and the 2FA code.</summary>
+	StaffLogin = 2,
 }
 
 /// <summary>
-/// A single-purpose, hashed token backing the email-verification and password-reset flows.
+/// A single-purpose, hashed token backing the email-verification, password-reset and staff login (2FA) flows.
 /// Mirrors <see cref="JWT.RefreshToken"/>: only the SHA-256 hash is stored at rest (the raw token
-/// lives only in the emailed link) and the token belongs to exactly one principal — a
+/// lives only in the emailed link or the login page) and the token belongs to exactly one principal — a
 /// <see cref="Customer"/> or a <see cref="Staff"/> — enforced by a DB check constraint.
 /// </summary>
 public class VerificationToken
