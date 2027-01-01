@@ -494,7 +494,8 @@ Tables `newsletter_emails`, `newsletter_subscribers` (unique `Email`, `Token`; i
 In docker these are overridden by env vars from `.env` (mapped via `Section__Key` in
 compose); host-side `dotnet run` uses the appsettings values below.
 ```
-ConnectionStrings:Postgres          # injected from DB_* env vars in compose.yaml
+ConnectionStrings:Postgres          # the app's own role, from DB_NAME + DB_APP_* in compose.yaml
+ConnectionStrings:PostgresAdmin     # superuser; only `--setup-database-role` (the db-init container, Services/DatabaseRole.cs) reads it
 Jwt:Issuer                          # "website-template"          ← API_JWT_ISSUER
 Jwt:Audience                        # "website-template-clients"  ← API_JWT_AUDIENCE
 Jwt:SigningKey                      # from API_JWT_KEY env var
@@ -643,14 +644,16 @@ Integration/          ApiFactory.cs (WebApplicationFactory + Testcontainers Post
                       browser leaving mid-restore),
                       WriteConflictTests (same new tag / slug / handle at the same moment),
                       NewsletterTests (batches run by hand, query budgets, series order, refusals, off = 404),
+                      DatabaseRoleTests (older install handed over, repeatable, new password),
                       TextBlockMigrationTests (own database, migrated from the schema before),
                       BackupRoundTripTests (real pg tools, own DB: backup → change → restore → undo, download/upload,
-                      scheduled run + retention; skipped without pg_dump)
+                      scheduled run + retention, crafted dumps run no programs; skipped without pg_dump)
                       (CollectingEmailSender + InMemoryBlobStorage test doubles in ApiFactory)
 ```
 Run: `dotnet test --project api-backend/Tests/Tests.csproj` (needs Docker for the Testcontainers PostgreSQL).
 No local SDK? See the `docker run ... mcr.microsoft.com/dotnet/sdk:11.0` recipe in the root `CLAUDE.md`.
 New rate-limit policies need a high override in `Integration/ApiFactory.cs` (tests run from one IP).
+`ApiFactory` connects the app as a non-superuser role (`DatabaseRole`, as in compose); `AdminConnectionString` = superuser.
 `ApiFactory` gives each factory its own `Backup:Directory` (temp, deleted on dispose) and removes `BackupScheduler`.
 Tests that build their own `WebApplicationFactory` must add `ApiFactory.StorageSettings` (S3 start validation), and
 `ApiFactory.Cms` (defaults + public auth on) when they call customer endpoints. `ApiFactory` registers `ApiFactory.Cms`.
