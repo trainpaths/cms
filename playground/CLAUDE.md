@@ -77,6 +77,9 @@ up -d --build` (own BACKUP_DIR: the default ./backups is shared), `PLAYWRIGHT_BA
 `docker compose -p cmse2e down -v` (only that project's volumes).
 After changing frontend code, rebuild `frontend` **and** `renderer` together: the renderer's public.html must reference the
 same asset hashes, else public pages render unstyled and never hydrate.
+The super admin has 2FA: `global-setup.ts` sets it up, `fixtures/two-factor.ts` is the authenticator (state in the git-ignored
+`e2e/.two-factor.json`). `staffPage` continues the last test's session, as a code works only once per 30 s; specs with critical
+actions use `test.use({ freshCode: true })`. An account set up by hand: reset it with `--reset-2fa`.
 Editor specs need staff credentials in the Playwright env — the same values as the stack's
 `BOOTSTRAP_SUPERADMIN_*` (or `E2E_STAFF_EMAIL/PASSWORD`); without them they are skipped:
 ```bash

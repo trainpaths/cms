@@ -296,12 +296,14 @@ StaffUsersController        /api/staff               [Authorize(SuperAdmin)], ra
   GET    /                     → StaffUser[] (by email)
   PUT    /{id}                 UpdateStaffUserRequest (partial; displayName "" clears) → StaffUser | 400 own block/role | 404 | 409 email
   POST   /{id}/password        SetStaffPasswordRequest(min12) → StaffUser (temporary: MustChangePassword) | 400 own | 404
+  DELETE /{id}/2fa             → StaffUser (set up again at the next login) | 400 own | 404
   DELETE /{id}                 → 204 (their pages/media/menus stay) | 400 own | 404          create: POST /api/auth/staff/register
 CustomersController         /api/customers           [Authorize(StaffOnly)] [PublicAuthGate], rate limit "auth" (general)
   GET    /?search=&page=&pageSize=  → CustomerUserPage (items newest first, total; search = part of email/name, pageSize ≤100)
   PUT    /{id}                 UpdateCustomerUserRequest(isActive) → CustomerUser | 404
   DELETE /{id}                 [Authorize(SuperAdmin)] → 204 | 404
 ```
+`[RequireFreshCode]` (403 `two_factor_required`): password, 2fa, register; PUT only when the role changes.
 Role change = swap `super_admin` / `staff`, other roles stay. Block, role change and password reset revoke all refresh tokens.
 
 ## Site config
@@ -353,6 +355,11 @@ POST /refresh            (reads the refresh_token cookie; rotates it)
 POST /logout             (revokes the cookie's token and clears the cookie)
 GET  /me                 (customer: CustomerOnly | staff: StaffSession)
 POST /change-password    (customer: CustomerOnly | staff: StaffSession, new = current → 400) — verifies current password, updates hash, revokes all refresh tokens
+Staff only (why: ARCHITECTURE.md → Two-factor login):
+POST /login              → StaffLoginResponse(session? | challenge?)   POST /login/verify  VerifyLoginRequest(challenge, code) → AuthResponse | 400 wrong/locked | 401 start over
+GET  /2fa                StaffOnly → TwoFactorStatus     POST /2fa/verify  StaffOnly, code → AuthResponse with a fresh code
+POST /2fa/setup          StaffSession + live cookie → secret + otpauth URI   POST /2fa/confirm  code → new session + recovery codes
+POST /2fa/recovery-codes StaffOnly + fresh code → 10 new codes
 POST /profile            (customer: CustomerOnly | staff: StaffOnly) — updates display name
 ```
 
@@ -369,6 +376,7 @@ gated on confirmation — confirming only flips the flag.
 ## JWT
 - Access token: 15 min, signed HS256, claims: `sub` `email` `jti` `user_type` `role` `org_id`, `pwd_change`
   (only while `Staff.MustChangePassword`)
+  `2fa_setup` (no 2FA yet), `2fa_at` (last code of the session, `FreshCode`)
 - Refresh token: `SecureToken` (64 random bytes → base64url, SHA-256 hash stored), 30-day expiry.
   Sent only as an HttpOnly, SameSite=Strict `refresh_token` cookie scoped to `/api/auth/{customer|staff}`
   (Secure unless Development; `Auth:SecureCookie` overrides). Never in response bodies.
@@ -383,9 +391,9 @@ gated on confirmation — confirming only flips the flag.
 ## Authorization policies (Program.cs)
 ```
 CustomerOnly  → user_type == "customer"
-StaffSession  → user_type == "staff" (also with a temporary password: only /me and /change-password)
-StaffOnly     → user_type == "staff" AND no pwd_change claim (temporary password not replaced yet) AND the account in the
-                database is active (ActiveStaffRequirement: one query; blocked / deleted / reset → 403 at once)
+StaffSession  → user_type == "staff" (also with a temporary password or without 2FA: only /me, /change-password, /2fa/setup, /2fa/confirm)
+StaffOnly     → user_type == "staff" AND no pwd_change / 2fa_setup claim AND the account in the
+                database is active with 2FA on (ActiveStaffRequirement: one query; blocked / deleted / reset → 403 at once)
 SuperAdmin    → StaffOnly AND role == "super_admin", role checked in the same query
 ```
 
@@ -396,6 +404,8 @@ JwtTokenService       Singleton   access tokens (JsonWebTokenHandler), refresh-t
 RefreshTokenService   Scoped      refresh-token issue / rotate / revoke / revoke-all
 CustomerAuthService   Scoped      customer register + shared flows (PrincipalAuthService)
 StaffAuthService      Scoped      staff register + shared flows (PrincipalAuthService)
+TwoFactorCrypto       Singleton   2FA secrets encrypted, recovery codes hashed (TwoFactor:Key)
+TwoFactorService      Scoped      2FA set-up, codes, recovery codes, reset
 UserAdminService      Scoped      user management: staff (super admins) + customer logins
 ActiveStaffHandler    Scoped      authorization handler of ActiveStaffRequirement
 AccountService        Scoped      customer email-verification + password-reset flows
@@ -501,6 +511,7 @@ Jwt:Audience                        # "website-template-clients"  ← API_JWT_AU
 Jwt:SigningKey                      # from API_JWT_KEY env var
 Jwt:AccessTokenMinutes              # 15                          ← API_JWT_ACCESS_MINUTES
 Jwt:RefreshTokenDays                # 30                          ← API_JWT_REFRESH_DAYS
+TwoFactor:Key                       # required outside Development ← TWO_FACTOR_KEY
 Cors:Origins                        # comma-separated string      ← CORS_ORIGINS
 RateLimiting:PermitLimit/WindowSeconds/QueueLimit                ← RATE_LIMIT_* (credential endpoints)
 RateLimiting:General:PermitLimit/WindowSeconds                   ← RATE_LIMIT_GENERAL_*
@@ -580,7 +591,7 @@ UpdateSiteConfigRequest   Fields {key: value}, Groups {key: ConfigEntryValue[]},
 5. Controller in `Controllers/` → inject service, apply `[Authorize(Policy="...")]`, errors via `this.ToProblem(result, Titles)`
 
 ## DB tables
-`customers`, `staff`, `roles` (seeded), `staff_roles` (junction), `refresh_tokens`,
+`customers`, `staff`, `staff_recovery_codes`, `roles` (seeded), `staff_roles` (junction), `refresh_tokens`,
 `verification_tokens`, `pages` (unique `Slug`, index on `Status`, `Blocks` jsonb + the `Published*` snapshot,
 `CreatedById`/`UpdatedById` → staff ON DELETE SET NULL), `media_assets` (unique `StorageKey`, index on `CreatedAt`,
 `CreatedById` → staff ON DELETE SET NULL), `site_config` (singleton, `Values` jsonb, logo/icon/share image →
@@ -606,7 +617,7 @@ with `Retry-After`.
 - `newsletter` — signup, confirm, unsubscribe: `RateLimiting:Newsletter:*` (default 5/600 s)
 - `pages` — page editor + public page reads: `RateLimiting:Pages:*` (default 600/60 s; the editor autosaves)
 
-Account lockout is intentionally out of scope (no schema change).
+Staff accounts also lock after wrong passwords / codes (`LoginLockout`, ARCHITECTURE.md → Two-factor login); customers don't.
 
 ### Other hardening
 Security headers (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Cache-Control: no-store`
@@ -644,6 +655,7 @@ Integration/          ApiFactory.cs (WebApplicationFactory + Testcontainers Post
                       browser leaving mid-restore),
                       WriteConflictTests (same new tag / slug / handle at the same moment),
                       NewsletterTests (batches run by hand, query budgets, series order, refusals, off = 404),
+                      TwoFactorTests (set-up, login steps, lockout, fresh codes, resets; `StaffTwoFactor.cs` = client helpers incl. an authenticator),
                       DatabaseRoleTests (older install handed over, repeatable, new password),
                       TextBlockMigrationTests (own database, migrated from the schema before),
                       BackupRoundTripTests (real pg tools, own DB: backup → change → restore → undo, download/upload,
@@ -653,6 +665,7 @@ Integration/          ApiFactory.cs (WebApplicationFactory + Testcontainers Post
 Run: `dotnet test --project api-backend/Tests/Tests.csproj` (needs Docker for the Testcontainers PostgreSQL).
 No local SDK? See the `docker run ... mcr.microsoft.com/dotnet/sdk:11.0` recipe in the root `CLAUDE.md`.
 New rate-limit policies need a high override in `Integration/ApiFactory.cs` (tests run from one IP).
+Staff rows made by tests need `TotpConfirmedAt`, tokens for critical actions `twoFactorAt: DateTimeOffset.UtcNow`.
 `ApiFactory` connects the app as a non-superuser role (`DatabaseRole`, as in compose); `AdminConnectionString` = superuser.
 `ApiFactory` gives each factory its own `Backup:Directory` (temp, deleted on dispose) and removes `BackupScheduler`.
 Tests that build their own `WebApplicationFactory` must add `ApiFactory.StorageSettings` (S3 start validation), and

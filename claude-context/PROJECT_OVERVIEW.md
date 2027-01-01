@@ -25,6 +25,7 @@ It grew out of two projects:
 | Feature | Where |
 |---------|-------|
 | Staff login, sessions, password flows | template auth (`api-backend/Controllers/*AuthController.cs`, `frontend/src/stores/auth.ts`) |
+| Two-factor login for every staff account (authenticator app, recovery codes), fresh code for critical actions | `api-backend/Services/Auth/TwoFactor/`, `frontend/src/components/two-factor/` |
 | User management (Profile → Users: super admins create, edit, block, delete admins and set temporary passwords, changed at the first login; with `publicAuth` every admin searches and blocks customer logins) | `frontend/src/components/users/`; API `StaffUsersController.cs`, `CustomersController.cs`, `Services/Auth/UserAdminService.cs` |
 | Page list / create / view / delete | `/admin/pages` → `frontend/src/views/admin/Pages.vue` |
 | Posts (pages of kind post: fixed layout with hero image, text blocks, tags as categories; post lists from the public state, built-in `posts` block; external posts = a card with a link, no page, edited in a modal) | `/admin/posts` (same list view), editor post mode (`editor/PostHeroEdit.vue`), public `views/PostContent.vue`, `stores/posts.ts`, `lib/posts.ts`; API `GET /api/public/posts`, `PublicPageService.GetPublishedPostsAsync`; ARCHITECTURE.md → Posts |
