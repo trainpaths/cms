@@ -39,6 +39,19 @@ if (args.Contains("--healthcheck"))
 	}
 }
 
+// one-shot db-init container: the only process that gets the superuser's connection string
+if (args.Contains(DatabaseRole.SetupSwitch))
+{
+	var settings = new ConfigurationBuilder().AddEnvironmentVariables().Build();
+	await DatabaseRole.EnsureAsync(
+		settings.GetConnectionString(DatabaseRole.AdminConnectionName)
+			?? throw new InvalidOperationException($"ConnectionStrings:{DatabaseRole.AdminConnectionName} is not configured."),
+		settings.GetConnectionString("Postgres")
+			?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured."));
+	Console.WriteLine("Database role ready.");
+	return 0;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Build-time OpenAPI gen (`dotnet getdocument`) boots the app just to list endpoints:
@@ -310,6 +323,11 @@ if (!generatingOpenApi)
 {
 	app.Services.GetRequiredService<CmsConfig>();
 	await DatabaseSetup.RunAsync(app.Services);
+	// an instance whose compose.yaml has no db-init yet: works, but a crafted backup could run programs in the database container
+	using var scope = app.Services.CreateScope();
+	if (await DatabaseRole.IsSuperuserAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>()))
+		app.Logger.LogWarning(
+			"The app connects to Postgres as a superuser. Give it its own role: INSTANCE_GUIDE → Database roles.");
 }
 
 app.UseForwardedHeaders();

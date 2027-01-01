@@ -182,6 +182,56 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 		uploaded.Size.Should().Be(backup.Size);
 	}
 
+	/// <summary>
+	/// A dump is a program: pg_restore prints its statements, psql runs them. Neither the database container (as the
+	/// superuser) nor the api's (psql's <c>\!</c>) may execute what a crafted one asks for.
+	/// </summary>
+	[Theory]
+	[InlineData("COPY pages FROM PROGRAM 'id';", "permission denied to COPY to or from an external program")]
+	[InlineData("\n\\! touch {0}\n", "backslash commands are restricted")]
+	public async Task Restore_CraftedDump_RunsNoPrograms_AndChangesNothing(string payload, string error)
+	{
+		Assert.SkipUnless(BackupTestHelpers.PgToolsAvailable, "pg_dump not installed (postgresql-client-19)");
+		var admin = await BackupTestHelpers.CreateStaffTokenAsync(_factory, superAdmin: true);
+		var marker = Path.Combine(_factory.BackupDirectory, "executed");
+		payload = string.Format(payload, marker);
+
+		// a comment reserves the room in the dump: same length, so its format stays intact
+		var comment = new string('x', 300);
+		byte[] dump;
+		using (var scope = _factory.Services.CreateScope())
+		{
+			var database = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database;
+#pragma warning disable EF1002 // constant text
+			await database.ExecuteSqlRawAsync($"COMMENT ON TABLE tags IS '{comment}'", Ct);
+			var backup = (await (await Send(HttpMethod.Post, Base, admin)).Content.ReadFromJsonAsync<BackupInfo>(Ct))!;
+			await database.ExecuteSqlRawAsync("COMMENT ON TABLE tags IS NULL", Ct);
+#pragma warning restore EF1002
+			var file = Path.Combine(_factory.BackupDirectory, "crafted.dump");
+			await BackupArchive.ScanAsync(Path.Combine(_factory.BackupDirectory, backup.Name), file, null, Ct);
+			dump = await File.ReadAllBytesAsync(file, Ct);
+			File.Delete(file);
+		}
+		var statement = System.Text.Encoding.UTF8.GetBytes($"COMMENT ON TABLE public.tags IS '{comment}';");
+		var at = dump.AsSpan().IndexOf(statement);
+		at.Should().BePositive("the dump holds the statement to replace");
+		System.Text.Encoding.UTF8.GetBytes(payload.PadRight(statement.Length)).CopyTo(dump, at);
+
+		string lastMigration;
+		using (var scope = _factory.Services.CreateScope())
+			lastMigration = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.GetMigrations().Last();
+		var upload = await BackupTestHelpers.UploadAsync(_client, admin,
+			BackupTestHelpers.Archive(BackupTestHelpers.Manifest(lastMigration), dump), Ct);
+		var crafted = (await upload.Content.ReadFromJsonAsync<BackupInfo>(Ct))!;
+
+		var restore = await Send(HttpMethod.Post, $"{Base}/{crafted.Name}/restore", admin);
+
+		restore.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+		(await restore.Content.ReadAsStringAsync(Ct)).Should().Contain(error).And.Contain("nothing was changed");
+		File.Exists(marker).Should().BeFalse();
+		(await Send(HttpMethod.Get, Base, admin)).StatusCode.Should().Be(HttpStatusCode.OK, "the accounts are still there");
+	}
+
 	[Fact]
 	public async Task ScheduledRun_CreatesAutoBackups_AndPrunesToRetention()
 	{
