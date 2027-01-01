@@ -303,6 +303,8 @@ belong to someone who has not replaced the temporary password yet. The same goes
 **Two-factor login**: every admin needs an authenticator app, set up at the first login; 10 recovery codes replace a lost phone once
 each. Critical actions (backups, admins) ask for a fresh code. Lost phone without codes: a super admin resets it under
 Profile → Users; the only super admin does it on the server: `docker compose exec api dotnet api-backend.dll --reset-2fa mail@example.com`.
+Somebody else may know the password? Change it first: until the new set-up it is enough to log in. Restoring a backup brings back
+its 2FA state too.
 
 Header/footer overrides and templates should read the menu and site config **reactively** (the props, or
 `usePublicMenusStore().menus.main` / `useSiteConfigStore().config` from `@trainpaths/cms/site`), not copy them once in
@@ -534,6 +536,16 @@ write to the `active` ones. An address starting with `=`, `+` or `-` gets a `'` 
 backups: with another one everybody sets 2FA up again. After the upgrade every admin, signed in or not, must set it up
 before anything else opens; do that right away, until then the password alone is enough. A service of your own that checks
 CMS tokens must refuse `2fa_setup`. `POST /api/auth/staff/login` answers `{ session, challenge }` now.
+
+Order, for both this and the database role below:
+1. Before: back up and download it, ask the admins to save and close the editor (open tabs get errors until they are reloaded).
+2. `.env` and `compose.yaml` on the server first, then the new images. Start the new compose file only together with the new images:
+   the old api image doesn't know `--setup-database-role`.
+3. A server that runs prebuilt images has no `build:`: `db-init` gets the same `image:` as the api there.
+4. Your CI: fill `TWO_FACTOR_KEY` and `DB_APP_PASSWORD` in its `.env` too; e2e logins need the second step.
+5. Afterwards every admin logs in and sets 2FA up, super admins first.
+
+Back to the old version: old images and old `compose.yaml` together. The migrated database keeps working with them.
 
 **Own database role for the api** (since the release with `db-init`): add `DB_APP_PASSWORD` to `.env` (`openssl rand -hex 32`) and the
 `db-init` service to `compose.yaml` (see Running and deploying → Database roles). Existing data stays, the next
