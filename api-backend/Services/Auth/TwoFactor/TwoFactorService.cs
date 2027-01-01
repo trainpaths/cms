@@ -128,14 +128,13 @@ public class TwoFactorService(
 	/// <summary>Takes the second factor away and ends the sessions: the next login sets it up again.</summary>
 	public async Task ResetAsync(Staff staff, CancellationToken ct)
 	{
-		staff.TotpSecret = staff.TotpPendingSecret = null;
-		staff.TotpConfirmedAt = null;
-		staff.TotpLastStep = null;
-		staff.FailedCodes = staff.FailedPasswords = 0;
-		staff.CodesLockedUntil = staff.PasswordLockedUntil = null;
+		await using var tx = await db.Database.BeginTransactionAsync(ct);
+		staff.ClearTwoFactor();
 		staff.UpdatedAt = DateTimeOffset.UtcNow;
+		await db.SaveChangesAsync(ct);
 		await db.StaffRecoveryCodes.Where(c => c.StaffId == staff.Id).ExecuteDeleteAsync(ct);
-		await refreshTokens.SaveAndRevokeAllAsync(UserType.Staff, staff.Id, ct);
+		await refreshTokens.RevokeAllAsync(UserType.Staff, staff.Id, ct);
+		await tx.CommitAsync(ct);
 		logger.LogWarning("Two-factor login of staff {StaffId} was reset.", staff.Id);
 	}
 

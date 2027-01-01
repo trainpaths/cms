@@ -308,8 +308,9 @@ public sealed class BackupService(
 				await db.BackupSettings.ExecuteDeleteAsync(ct);
 				db.BackupSettings.Add(schedule);
 				await db.SaveChangesAsync(ct);
-				// wrong logins at the time of the backup don't count now
+				// wrong logins at the time of the backup don't count now; access tokens from before the restore end
 				await db.Staff.ExecuteUpdateAsync(set => set
+					.SetProperty(s => s.SessionsEndedAt, DateTimeOffset.UtcNow)
 					.SetProperty(s => s.FailedPasswords, 0).SetProperty(s => s.PasswordLockedUntil, (DateTimeOffset?)null)
 					.SetProperty(s => s.FailedCodes, 0).SetProperty(s => s.CodesLockedUntil, (DateTimeOffset?)null), ct);
 

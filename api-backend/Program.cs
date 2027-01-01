@@ -190,6 +190,7 @@ builder.Services.AddScoped<TwoFactorService>();
 builder.Services.AddScoped<StaffAuthService>();
 builder.Services.AddScoped<UserAdminService>();
 builder.Services.AddScoped<IAuthorizationHandler, ActiveStaffHandler>();
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, SessionEndedResultHandler>();
 builder.Services.AddHostedService<TokenCleanupService>();
 
 // Email + account flows
