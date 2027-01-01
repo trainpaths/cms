@@ -36,13 +36,13 @@ public partial class RenderingTests
 	}
 
 	[Fact]
-	public async Task Robots_KeepsTheAdminOut_AndNamesTheSitemap()
+	public async Task Robots_NamesTheSitemap_NotTheAdmin()
 	{
 		await using var site = await StartAsync();
 		var response = await GetAsync(site, "/api/public/robots.txt");
 		response.Content.Headers.ContentType!.MediaType.Should().Be("text/plain");
-		(await response.Content.ReadAsStringAsync(Ct)).Split('\n').Should().Contain(
-			["User-agent: *", "Disallow: /admin$", "Disallow: /admin/", "Sitemap: https://site.test/sitemap.xml"]);
+		(await response.Content.ReadAsStringAsync(Ct)).Should()
+			.Be("User-agent: *\nDisallow:\n\nSitemap: https://site.test/sitemap.xml\n");
 	}
 
 	[Fact]
