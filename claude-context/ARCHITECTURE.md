@@ -122,6 +122,19 @@ Visitors get a WebP about as large as the image is shown; owners upload what the
   1654, renderer node, frontend nginx 101, postgres 70, seaweedfs 1000). Only the postgres/seaweedfs entrypoints run
   as root briefly (chown their data dir, then drop) and keep CHOWN/DAC_OVERRIDE/FOWNER/SETUID/SETGID; backups-init keeps CHOWN.
 
+## Database roles
+- The api connects as its own role (`DB_APP_USER`, default `cms_app`): owner of the `public` schema, **no superuser**. Why:
+  restoring an uploaded backup runs the SQL in it, and a superuser's SQL can start programs in the database container
+  (`COPY … FROM PROGRAM`) or read its files. psql's own shell commands (`\!`, they would run in the api container) are
+  blocked by pg_restore's `\restrict`. Both are pinned by `BackupRoundTripTests`.
+- `POSTGRES_USER` (`DB_USER`) has to be a superuser, so the one-shot `db-init` service creates the other role: the api image
+  with `--setup-database-role` (`Services/DatabaseRole.cs`), the only container besides postgres that gets `DB_PASSWORD`. In the api
+  image rather than an init script of the postgres image: those run only on an empty volume, and instances would need a
+  copy. It runs at every start, so older volumes are handed over (tables of `public` change owner) and a new
+  `DB_APP_PASSWORD` applies.
+- The role may create schemas in its database (a restore drops and creates `public`), not databases or roles.
+- Without `db-init` (an instance's older `compose.yaml`) everything still works as a superuser; the api logs a warning at start.
+
 ## Backups: one archive = pg_dump + every media blob
 Super admins (Profile → Backups) back up on demand or on a daily/weekly/biweekly/monthly schedule, and restore; staff can also export
 single pages as JSON (`lib/pageExport.ts`, `POST /api/pages/import`, always a new draft). Code: `api-backend/Services/Backup/`.
@@ -152,7 +165,7 @@ single pages as JSON (`lib/pageExport.ts`, `POST /api/pages/import`, always a ne
   re-render everything (and once more when the variants are ready). From the schema swap on it runs to the end even when
   the browser disconnects: stopping there would leave an old schema without its migrations.
   Not `pg_restore --clean`: it drops only what the dump has, so tables of newer migrations would survive and break the
-  migrate. The DB user must own the `public` schema (the compose superuser does; managed DBs: the database owner).
+  migrate. The DB user must own the `public` schema (see Database roles).
 - **Schedule** (`BackupSchedule`, UTC): daily (time), weekly (weekday), biweekly (every 14 days from the first
   matching weekday after saving: the save is the anchor), monthly (day 1-28, so every month has it). A slot counts once
   it passed after the last run *and* after the settings were saved (turning it on at 10:00 with a 03:00 slot waits for

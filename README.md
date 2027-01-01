@@ -57,7 +57,7 @@ compose.yaml       full local stack (postgres + seaweedfs + api + renderer + fro
 ## Developing the CMS
 
 ```bash
-cp .env.example .env     # set API_JWT_KEY, S3_SECRET_KEY (openssl rand -hex 32), BOOTSTRAP_SUPERADMIN_* (first admin)
+cp .env.example .env     # set API_JWT_KEY, DB_APP_PASSWORD, S3_SECRET_KEY (openssl rand -hex 32), BOOTSTRAP_SUPERADMIN_* (first admin)
 pnpm install
 pnpm docker:up                    # full stack → http://localhost:5173, admin at /admin/login
 pnpm dev                          # postgres + seaweedfs + api in docker, playground Vite dev server with hot reload

@@ -426,7 +426,7 @@ server doesn't serve them.
   not-found page (404; only `/admin/…` falls back to `index.html`): keep that in a custom config, and take the package's new `nginx.conf` when you upgrade), **renderer** (Node: `server/render-server.js` + `template.js` from the package, `dist/public.html`,
   `dist-ssr/`; run from that directory), **api** (`FROM ghcr.io/trainpaths/cms-api:<version>` +
   `COPY cms.config.json /app/`).
-- Environment: the CMS repo's `.env.example` lists every variable (DB, JWT key, S3 keys, SMTP, first admin).
+- Environment: the CMS repo's `.env.example` lists every variable (DB and its app role, JWT key, S3 keys, SMTP, first admin).
 - **Network** (the starter's `compose.yaml`): postgres + seaweedfs on an internal `backend` network (only the api joins
   it; seaweedfs's master/filer ports have no auth). Only the frontend publishes a port, on **127.0.0.1** (Docker
   ports bypass ufw). The api port for the Vite dev proxy lives in `compose.override.yaml`, which `docker compose`
@@ -448,6 +448,12 @@ server doesn't serve them.
   `chown 1654:1654 /backups`, api `depends_on` it with `service_completed_successfully`). Keep `backups` in
   `.gitignore` and `.dockerignore`. Copy archives off the server (download, or sync the folder). The api image
   ships the PostgreSQL 19 client tools for this; with a managed Postgres the DB user must own the `public` schema.
+- **Database roles**: the api must not connect as the Postgres superuser (`POSTGRES_USER`), because restoring a backup runs the
+  SQL in it: a crafted one could start programs in the database container. The one-shot `db-init` service (your api image,
+  `command: ["--setup-database-role"]`, on the `backend` network) creates the api's role from `DB_APP_USER` / `DB_APP_PASSWORD`, hands it the
+  existing tables and runs again at every start. Copy the service, the api's `ConnectionStrings__Postgres` and its
+  `depends_on: db-init` from the CMS repo's `compose.yaml`. Managed Postgres: leave `db-init` out and use a normal role
+  that owns `public`.
 
 ## Newsletter
 
@@ -518,6 +524,10 @@ write to the `active` ones. An address starting with `=`, `+` or `-` gets a `'` 
    `bump-cms` does not touch them), drop the old volume (`docker compose down`, `docker volume rm <project>_pgdata`),
    `docker compose up -d --build`, sign in as the bootstrap super admin from `.env` and restore the backup
    (Profile → Backups → upload it, then Restore; media comes back from the archive too).
+
+**Own database role for the api** (since the release with `db-init`): add `DB_APP_PASSWORD` to `.env` (`openssl rand -hex 32`) and the
+`db-init` service to `compose.yaml` (see Running and deploying → Database roles). Existing data stays, the next
+`docker compose up -d --build` hands it over. Without it the site keeps running as before and the api logs a warning at start.
 
 **SMTP login only over TLS** (since the release with the newsletter): with `SMTP_USER` set, a server that offers no TLS is
 refused instead of getting the password unencrypted. Port 465 is supported.
