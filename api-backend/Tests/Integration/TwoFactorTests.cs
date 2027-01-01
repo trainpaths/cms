@@ -78,6 +78,41 @@ public class TwoFactorTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		(await _client.CodeAsync(second.Challenge!, code, Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest, "the code was used");
 	}
 
+	/// <summary>The password is checked before the account is locked: whatever ends the sessions in between must win.</summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Login_ThatOverlapsTheSetUpOrANewPassword_GetsNoSession(bool newPassword)
+	{
+		var email = await CreateAsync();
+		var id = await IdAsync(email);
+		await using var scope = factory.Services.CreateAsyncScope();
+		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+		await using var tx = await db.Database.BeginTransactionAsync(Ct);
+		var staff = await db.Staff.SingleAsync(s => s.Id == id, Ct);
+		if (newPassword)
+		{
+			staff.PasswordHash = scope.ServiceProvider.GetRequiredService<PasswordHashService>().Hash("another-password");
+		}
+		else
+		{
+			staff.TotpSecret = scope.ServiceProvider.GetRequiredService<TwoFactorCrypto>().Protect(id, new byte[Totp.SecretBytes]);
+			staff.TotpConfirmedAt = DateTimeOffset.UtcNow;
+		}
+		await db.SaveChangesAsync(Ct); // holds the row lock
+
+		var login = _client.PostAsJsonAsync($"{Base}/login", new LoginRequest(email, Password), Ct);
+		await WaitForLockAsync();
+		await tx.CommitAsync(Ct);
+
+		var response = await login;
+		if (newPassword)
+			response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+		else
+			(await response.Content.ReadFromJsonAsync<StaffLoginResponse>(Ct))!.Session.Should().BeNull("the code is needed now");
+		(await db.RefreshTokens.AnyAsync(t => t.StaffId == id, Ct)).Should().BeFalse();
+	}
+
 	[Fact]
 	public async Task RecoveryCode_LogsInOnce_AlsoWhenUsedInParallel()
 	{
@@ -284,6 +319,20 @@ public class TwoFactorTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		await using var app = factory.WithWebHostBuilder(b => b.UseSetting("TwoFactor:Key", "another-key-another-key-another-key"));
 		using var client = app.CreateCookielessClient();
 		(await client.PasswordAsync(email, Password, Ct)).Login.Session!.User.TwoFactorSetupRequired.Should().BeTrue();
+	}
+
+	/// <summary>Until a request waits for the row lock this test holds.</summary>
+	private async Task WaitForLockAsync()
+	{
+		await using var scope = factory.Services.CreateAsyncScope();
+		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+		for (var i = 0; i < 100; i++)
+		{
+			if (await db.Database.SqlQuery<bool>($"""SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted) AS "Value" """).SingleAsync(Ct))
+				return;
+			await Task.Delay(50, Ct);
+		}
+		throw new TimeoutException("No request waited for the lock.");
 	}
 
 	private Task<HttpResponseMessage> Get(string url, Session session) => _client.SendAsync(HttpMethod.Get, url, session, null, Ct);
