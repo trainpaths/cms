@@ -14,9 +14,11 @@ public static class TwoFactorResetCommand
 	{
 		await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
 		var address = email.Trim().ToLowerInvariant();
+		await using var tx = await db.Database.BeginTransactionAsync(ct);
+		// locked before it is read: a set-up confirmed at the same moment must not survive
+		await db.Database.ExecuteSqlAsync($"""SELECT 1 FROM staff WHERE "Email" = {address} FOR NO KEY UPDATE""", ct);
 		if (await db.Staff.FirstOrDefaultAsync(s => s.Email == address, ct) is not { } staff) return false;
 
-		await using var tx = await db.Database.BeginTransactionAsync(ct);
 		var now = DateTimeOffset.UtcNow;
 		staff.ClearTwoFactor();
 		staff.SessionsEndedAt = staff.UpdatedAt = now;
