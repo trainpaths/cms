@@ -135,18 +135,29 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 		using (var scope = _factory.Services.CreateScope())
 			await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlRawAsync("""
 				ALTER TABLE media_assets DROP COLUMN "Width", DROP COLUMN "Height", DROP COLUMN "VariantWidths", DROP COLUMN "VariantsVersion";
+				ALTER TABLE staff DROP COLUMN "TotpSecret", DROP COLUMN "TotpPendingSecret", DROP COLUMN "TotpConfirmedAt", DROP COLUMN "TotpLastStep",
+					DROP COLUMN "FailedCodes", DROP COLUMN "CodesLockedUntil", DROP COLUMN "FailedPasswords", DROP COLUMN "PasswordLockedUntil",
+					DROP COLUMN "SessionsEndedAt";
+				ALTER TABLE refresh_tokens DROP COLUMN "TwoFactorAt";
+				DROP TABLE staff_recovery_codes;
 				DROP TABLE newsletter_emails, newsletter_subscribers, newsletter_settings;
 				ALTER TABLE pages ADD COLUMN "RichText" jsonb, ADD COLUMN "PublishedRichText" jsonb, DROP COLUMN "PublishedExcerpts",
 					DROP COLUMN "ExternalUrl", DROP COLUMN "PublishedExternalUrl";
 				UPDATE pages SET "RichText" = {0}::jsonb WHERE "Id" = {1};
 				DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" >= '20261226162434_MediaVariants';
 				""", ["""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Old text"}]}]}""", post], Ct);
-		var backup = (await (await Send(HttpMethod.Post, Base, admin)).Content.ReadFromJsonAsync<BackupInfo>(Ct))!;
 		foreach (var key in VariantKeys(asset))
 			_factory.BlobStorage.Blobs.TryRemove(key, out _);
 
-		var restore = await Send(HttpMethod.Post, $"{Base}/{backup.Name}/restore", admin);
-		restore.StatusCode.Should().Be(HttpStatusCode.OK, await restore.Content.ReadAsStringAsync(Ct));
+		// not over HTTP: this version can't sign anyone in on the old schema
+		using (var scope = _factory.Services.CreateScope())
+		{
+			var backups = scope.ServiceProvider.GetRequiredService<BackupService>();
+			var backup = (await backups.CreateAsync(BackupKind.Manual, Ct)).Value!;
+			(await backups.RestoreAsync(backup.Name, Ct)).Error.Should().BeNull();
+			(await scope.ServiceProvider.GetRequiredService<AppDbContext>().Staff.AnyAsync(s => s.TotpConfirmedAt != null, Ct))
+				.Should().BeFalse("a backup from before 2FA: everyone sets it up again");
+		}
 
 		var restored = await WaitForVariantsAsync(asset.Id);
 		(restored.Width, restored.Height).Should().Be((700, 100));
@@ -180,6 +191,56 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 		uploaded.Kind.Should().Be(BackupKind.Upload);
 		uploaded.CreatedAt.Should().Be(backup.CreatedAt);
 		uploaded.Size.Should().Be(backup.Size);
+	}
+
+	/// <summary>
+	/// A dump is a program: pg_restore prints its statements, psql runs them. Neither the database container (as the
+	/// superuser) nor the api's (psql's <c>\!</c>) may execute what a crafted one asks for.
+	/// </summary>
+	[Theory]
+	[InlineData("COPY pages FROM PROGRAM 'id';", "permission denied to COPY to or from an external program")]
+	[InlineData("\n\\! touch {0}\n", "backslash commands are restricted")]
+	public async Task Restore_CraftedDump_RunsNoPrograms_AndChangesNothing(string payload, string error)
+	{
+		Assert.SkipUnless(BackupTestHelpers.PgToolsAvailable, "pg_dump not installed (postgresql-client-19)");
+		var admin = await BackupTestHelpers.CreateStaffTokenAsync(_factory, superAdmin: true);
+		var marker = Path.Combine(_factory.BackupDirectory, "executed");
+		payload = string.Format(payload, marker);
+
+		// a comment reserves the room in the dump: same length, so its format stays intact
+		var comment = new string('x', 300);
+		byte[] dump;
+		using (var scope = _factory.Services.CreateScope())
+		{
+			var database = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database;
+#pragma warning disable EF1002 // constant text
+			await database.ExecuteSqlRawAsync($"COMMENT ON TABLE tags IS '{comment}'", Ct);
+			var backup = (await (await Send(HttpMethod.Post, Base, admin)).Content.ReadFromJsonAsync<BackupInfo>(Ct))!;
+			await database.ExecuteSqlRawAsync("COMMENT ON TABLE tags IS NULL", Ct);
+#pragma warning restore EF1002
+			var file = Path.Combine(_factory.BackupDirectory, "crafted.dump");
+			await BackupArchive.ScanAsync(Path.Combine(_factory.BackupDirectory, backup.Name), file, null, Ct);
+			dump = await File.ReadAllBytesAsync(file, Ct);
+			File.Delete(file);
+		}
+		var statement = System.Text.Encoding.UTF8.GetBytes($"COMMENT ON TABLE public.tags IS '{comment}';");
+		var at = dump.AsSpan().IndexOf(statement);
+		at.Should().BePositive("the dump holds the statement to replace");
+		System.Text.Encoding.UTF8.GetBytes(payload.PadRight(statement.Length)).CopyTo(dump, at);
+
+		string lastMigration;
+		using (var scope = _factory.Services.CreateScope())
+			lastMigration = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.GetMigrations().Last();
+		var upload = await BackupTestHelpers.UploadAsync(_client, admin,
+			BackupTestHelpers.Archive(BackupTestHelpers.Manifest(lastMigration), dump), Ct);
+		var crafted = (await upload.Content.ReadFromJsonAsync<BackupInfo>(Ct))!;
+
+		var restore = await Send(HttpMethod.Post, $"{Base}/{crafted.Name}/restore", admin);
+
+		restore.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+		(await restore.Content.ReadAsStringAsync(Ct)).Should().Contain(error).And.Contain("nothing was changed");
+		File.Exists(marker).Should().BeFalse();
+		(await Send(HttpMethod.Get, Base, admin)).StatusCode.Should().Be(HttpStatusCode.OK, "the accounts are still there");
 	}
 
 	[Fact]

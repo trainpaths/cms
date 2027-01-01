@@ -36,6 +36,7 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 					 (HttpMethod.Get, StaffBase, null),
 					 (HttpMethod.Put, $"{StaffBase}/{other.Id}", new { isActive = false }),
 					 (HttpMethod.Post, $"{StaffBase}/{other.Id}/password", new { password = "temporary-password" }),
+					 (HttpMethod.Delete, $"{StaffBase}/{other.Id}/2fa", null),
 					 (HttpMethod.Delete, $"{StaffBase}/{other.Id}", null),
 				 })
 		{
@@ -200,7 +201,7 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		(await _client.PostWithRefreshCookieAsync("/api/auth/staff/refresh", refresh, Ct))
 			.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 		var login = await _client.PostAsJsonAsync("/api/auth/staff/login", new LoginRequest(admin.Email, "temporary-password"), Ct);
-		(await login.Content.ReadFromJsonAsync<AuthResponse>(Ct))!.User.MustChangePassword.Should().BeTrue();
+		(await login.Content.ReadFromJsonAsync<StaffLoginResponse>(Ct))!.Session!.User.MustChangePassword.Should().BeTrue();
 	}
 
 	[Fact]
@@ -340,6 +341,7 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 		var staff = new Staff
 		{
+			TotpConfirmedAt = DateTimeOffset.UtcNow,
 			Email = $"staff-{Guid.NewGuid()}@test.com",
 			PasswordHash = scope.ServiceProvider.GetRequiredService<PasswordHashService>().Hash(Password),
 		};
@@ -349,7 +351,7 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		await db.SaveChangesAsync(Ct);
 
 		var token = factory.Services.GetRequiredService<JwtTokenService>()
-			.CreateAccessToken(staff.Id, staff.Email, AuthClaims.StaffUserType, roles).Token;
+			.CreateAccessToken(staff.Id, staff.Email, AuthClaims.StaffUserType, roles, twoFactorAt: DateTimeOffset.UtcNow).Token;
 		return new Account(staff.Id, staff.Email, token);
 	}
 }

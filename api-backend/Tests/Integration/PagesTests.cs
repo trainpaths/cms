@@ -418,7 +418,7 @@ public class PagesTests : IClassFixture<ApiFactory>
 		using var scope = _factory.Services.CreateScope();
 		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 		var hasher = scope.ServiceProvider.GetRequiredService<PasswordHashService>();
-		var staff = new Staff { Email = $"editor-{Guid.NewGuid()}@test.com", PasswordHash = hasher.Hash("password123") };
+		var staff = new Staff { TotpConfirmedAt = DateTimeOffset.UtcNow, Email = $"editor-{Guid.NewGuid()}@test.com", PasswordHash = hasher.Hash("password123") };
 		db.Staff.Add(staff);
 		await db.SaveChangesAsync(Ct);
 		return CreateToken(staff.Id, "staff", ["staff"]);

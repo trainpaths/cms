@@ -22,6 +22,7 @@ services:
     # entrypoint runs as root only to fix data-dir ownership, then drops to its user
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     environment:
+      # DB_USER is the superuser: only db-init gets its password, the api has its own role (DB_APP_USER)
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
@@ -72,12 +73,13 @@ services:
     networks: [backend, default]
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
-      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=${DB_NAME};Username=${DB_APP_USER:-cms_app};Password=${DB_APP_PASSWORD}"
       Jwt__SigningKey: ${API_JWT_KEY:?Set API_JWT_KEY in .env (openssl rand -base64 48)}
       Jwt__Issuer: ${API_JWT_ISSUER:-website-template}
       Jwt__Audience: ${API_JWT_AUDIENCE:-website-template-clients}
       Jwt__AccessTokenMinutes: ${API_JWT_ACCESS_MINUTES:-15}
       Jwt__RefreshTokenDays: ${API_JWT_REFRESH_DAYS:-30}
+      TwoFactor__Key: ${TWO_FACTOR_KEY:?Set TWO_FACTOR_KEY in .env (openssl rand -hex 32)}
       Cors__Origins: ${CORS_ORIGINS:-http://localhost:5173}
       RateLimiting__PermitLimit: ${RATE_LIMIT_PERMIT:-10}
       RateLimiting__WindowSeconds: ${RATE_LIMIT_WINDOW_SECONDS:-60}
@@ -117,6 +119,8 @@ services:
     depends_on:
       backups-init:
         condition: service_completed_successfully
+      db-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       seaweedfs:
@@ -127,6 +131,22 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+  # Creates the api's database role (no superuser) and hands it the tables: a restored backup runs the SQL in it with the
+  # api's rights. Every start: also upgrades older volumes, and a changed DB_APP_PASSWORD applies.
+  db-init:
+    logging: *logging
+    build:
+      target: api
+    command: ["--setup-database-role"]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      ConnectionStrings__PostgresAdmin: "Host=postgres;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=${DB_NAME};Username=${DB_APP_USER:-cms_app};Password=${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env (openssl rand -hex 32)}"
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
   # Docker creates a missing bind folder as root; the api runs as uid 1654 (.NET image `app` user).
   backups-init:
     logging: *logging

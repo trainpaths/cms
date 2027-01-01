@@ -122,6 +122,19 @@ Visitors get a WebP about as large as the image is shown; owners upload what the
   1654, renderer node, frontend nginx 101, postgres 70, seaweedfs 1000). Only the postgres/seaweedfs entrypoints run
   as root briefly (chown their data dir, then drop) and keep CHOWN/DAC_OVERRIDE/FOWNER/SETUID/SETGID; backups-init keeps CHOWN.
 
+## Database roles
+- The api connects as its own role (`DB_APP_USER`, default `cms_app`): owner of the `public` schema, **no superuser**. Why:
+  restoring an uploaded backup runs the SQL in it, and a superuser's SQL can start programs in the database container
+  (`COPY … FROM PROGRAM`) or read its files. psql's own shell commands (`\!`, they would run in the api container) are
+  blocked by pg_restore's `\restrict`. Both are pinned by `BackupRoundTripTests`.
+- `POSTGRES_USER` (`DB_USER`) has to be a superuser, so the one-shot `db-init` service creates the other role: the api image
+  with `--setup-database-role` (`Services/DatabaseRole.cs`), the only container besides postgres that gets `DB_PASSWORD`. In the api
+  image rather than an init script of the postgres image: those run only on an empty volume, and instances would need a
+  copy. It runs at every start, so older volumes are handed over (tables of `public` change owner) and a new
+  `DB_APP_PASSWORD` applies.
+- The role may create schemas in its database (a restore drops and creates `public`), not databases or roles.
+- Without `db-init` (an instance's older `compose.yaml`) everything still works as a superuser; the api logs a warning at start.
+
 ## Backups: one archive = pg_dump + every media blob
 Super admins (Profile → Backups) back up on demand or on a daily/weekly/biweekly/monthly schedule, and restore; staff can also export
 single pages as JSON (`lib/pageExport.ts`, `POST /api/pages/import`, always a new draft). Code: `api-backend/Services/Backup/`.
@@ -152,7 +165,7 @@ single pages as JSON (`lib/pageExport.ts`, `POST /api/pages/import`, always a ne
   re-render everything (and once more when the variants are ready). From the schema swap on it runs to the end even when
   the browser disconnects: stopping there would leave an old schema without its migrations.
   Not `pg_restore --clean`: it drops only what the dump has, so tables of newer migrations would survive and break the
-  migrate. The DB user must own the `public` schema (the compose superuser does; managed DBs: the database owner).
+  migrate. The DB user must own the `public` schema (see Database roles).
 - **Schedule** (`BackupSchedule`, UTC): daily (time), weekly (weekday), biweekly (every 14 days from the first
   matching weekday after saving: the save is the anchor), monthly (day 1-28, so every month has it). A slot counts once
   it passed after the last run *and* after the settings were saved (turning it on at 10:00 with a 03:00 slot waits for
@@ -322,12 +335,46 @@ snapshot** (`PublishedTitle`, `PublishedMetaTitle`, `PublishedMetaDescription`, 
   API: the access token carries a `pwd_change` claim, refused by every staff policy except `StaffSession` (`/me`,
   `/change-password`). A claim, not a query, so the editor's requests cost nothing extra. A site's own service that checks
   CMS tokens itself must refuse the claim too (INSTANCE_GUIDE → Users).
+- **Two-factor login**: every staff account, see the next section.
 - **Blocked accounts**: blocking, a role change and a password reset revoke the refresh tokens, but an access token lives
   up to 15 more minutes, long enough to deface the site or, as a super admin, to create a new account. So `StaffOnly` and
   `SuperAdmin` also check the account in the database (`ActiveStaffRequirement`), reads included (drafts aren't public):
   one primary key lookup per staff request, no version stamp in the token and no cache that would bring the delay back.
 - Public reads: `GET /api/public/pages/{slug}` is anonymous and only returns **published** pages (404 otherwise), as
   their published snapshot.
+
+## Two-factor login (staff)
+Every staff account needs an authenticator app (TOTP, RFC 6238: app and server share a secret, both compute the code from it
+and the time) or one of 10 recovery codes. Not email codes: staff must work without SMTP. Code: `Services/Auth/TwoFactor/`.
+- **Two steps**: `login` with the right password returns no session but a challenge (`verification_tokens`, `StaffLogin`,
+  5 min, hashed); `login/verify` takes it with the code. The session lasts as before (30 days).
+- **No 2FA yet** (new account, upgrade, reset): the password alone gives a session whose token carries `2fa_setup`, refused like
+  `pwd_change` by every policy except `StaffSession`. `ActiveStaffRequirement` checks `TotpConfirmedAt` too, so older tokens are
+  no way around it. The temporary password comes first. Weak spot by nature: until the set-up the password is enough.
+- **Set-up needs the live refresh cookie**, not only the access token: that one outlives a reset by up to 15 minutes, and
+  whoever lost the account could connect their own phone in that time. A new secret is pending until its first code.
+- **A code works once** (`TotpLastStep`), ±30 s of clock difference. Checks run under the account's row lock, so parallel
+  requests can't use a code twice or guess past the limit.
+- **At rest**: secrets AES-GCM encrypted, recovery codes keyed hashes, keys derived from `TWO_FACTOR_KEY`: a stolen database
+  or backup is not enough. Not the JWT key, which must stay free to rotate. Unreadable secrets (another key, a backup of
+  another server) count as "no 2FA yet"; nothing is deleted, so the right key brings them back.
+- **Fresh code**: `[RequireFreshCode]` refuses critical actions (backup download / upload / restore / delete, new admin, role change,
+  someone's password or 2FA reset, new phone, new recovery codes) without a code from the last 10 minutes: 403 with
+  `code: two_factor_required`, the admin asks and repeats the request. Kept as `refresh_tokens.TwoFactorAt` + the `2fa_at` claim.
+- **Ending all sessions** (new password, block, role change, 2FA set-up or reset, restore) also ends the access tokens: they would live
+  on for up to 15 minutes, with a fresh code in them. `Staff.SessionsEndedAt` against the token's `iat`, in the query of
+  `ActiveStaffRequirement`; 401, not 403, so another tab of the session that goes on refreshes. Logging in takes the row lock after
+  the password check for the same reason: a login under way must not outlive the set-up or a new password.
+- **Lockout** (`LoginLockout`): 5 wrong in a row → 1 min, doubling up to 15. Two counters: wrong *codes* lock for everyone
+  (only someone with the password gets there), wrong *passwords* lock except for networks the account has sessions from.
+  Anybody can send wrong passwords, a plain lock would let a stranger keep the owner out. Limits: a stranger who keeps trying does
+  lock the owner out on a network without a session of the last days, and everybody right after a restore (sessions aren't in
+  backups). Open sessions go on, but a code lock also stops their critical actions. A code that was already used is refused
+  without counting.
+- **Lost phone**: recovery code, a super admin (`DELETE /api/staff/{id}/2fa`), or on the server `--reset-2fa <email>`. The password
+  stays and is enough until the set-up: somebody else may know it → new password first.
+- **Restore** brings the 2FA state of the backup back: from before 2FA everybody sets it up again, a phone replaced since works again.
+- A phishing page that passes a code on live still works; passkeys would stop that (not built).
 
 ## Slugs and the public route
 - Public URL is `/{slug}` (clean, single segment). vue-router ranks static routes above `/:slug`, so app

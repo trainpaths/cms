@@ -1,13 +1,21 @@
 using api_backend.Models.Dto;
 using api_backend.Services;
 using api_backend.Services.Auth;
+using api_backend.Services.Auth.TwoFactor;
+using api_backend.Services.Email;
 using AwesomeAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace api_backend.Tests.Unit.Services;
 
+/// <summary>Logins that succeed take the account's row lock, which needs Postgres: Integration/StaffAuthTests, TwoFactorTests.</summary>
 public class StaffAuthServiceTests : AuthServiceTestBase
 {
-	private StaffAuthService CreateSut(AppDbContext db) => new(db, Hasher, Tokens, RefreshTokens(db));
+	private StaffAuthService CreateSut(AppDbContext db) => new(db, Hasher, Tokens, RefreshTokens(db),
+		new TwoFactorService(db, new TwoFactorCrypto(Options.Create(new TwoFactorOptions { Key = new string('k', 32) })),
+			RefreshTokens(db), Options.Create(new EmailOptions()), NullLogger<TwoFactorService>.Instance),
+		NullLogger<StaffAuthService>.Instance);
 
 	private static StaffRegisterRequest Request(string email, string[]? roles = null, string? org = null) =>
 		new(email, "password123", "Test", org, roles);
@@ -86,32 +94,6 @@ public class StaffAuthServiceTests : AuthServiceTestBase
 	}
 
 	[Fact]
-	public async Task LoginAsync_ValidCredentials_ReturnsTokensWithRoles()
-	{
-		using var db = TestDbContextFactory.Create();
-		var sut = CreateSut(db);
-		await sut.RegisterAsync(Request("login@test.com", ["staff"]), Ct);
-
-		var result = await sut.LoginAsync(new LoginRequest("login@test.com", "password123"), "127.0.0.1", Ct);
-
-		result!.AccessToken.Should().NotBeNullOrWhiteSpace();
-		result.Refresh.RawToken.Should().NotBeNullOrWhiteSpace();
-		result.User.Roles.Should().Contain("staff");
-	}
-
-	[Fact]
-	public async Task LoginAsync_WrongPassword_ReturnsNull()
-	{
-		using var db = TestDbContextFactory.Create();
-		var sut = CreateSut(db);
-		await sut.RegisterAsync(Request("wrongpw@test.com"), Ct);
-
-		var result = await sut.LoginAsync(new LoginRequest("wrongpw@test.com", "wrongpassword"), "127.0.0.1", Ct);
-
-		result.Should().BeNull();
-	}
-
-	[Fact]
 	public async Task LoginAsync_NonExistentUser_ReturnsNull()
 	{
 		using var db = TestDbContextFactory.Create();
@@ -133,46 +115,5 @@ public class StaffAuthServiceTests : AuthServiceTestBase
 		var result = await sut.LoginAsync(new LoginRequest("inactive@test.com", "password123"), "127.0.0.1", Ct);
 
 		result.Should().BeNull();
-	}
-
-	[Fact]
-	public async Task LoginAsync_UpdatesLastLoginAt()
-	{
-		using var db = TestDbContextFactory.Create();
-		var sut = CreateSut(db);
-		await sut.RegisterAsync(Request("lastlogin@test.com"), Ct);
-
-		var before = DateTimeOffset.UtcNow;
-		await sut.LoginAsync(new LoginRequest("lastlogin@test.com", "password123"), "127.0.0.1", Ct);
-
-		db.Staff.First(s => s.Email == "lastlogin@test.com").LastLoginAt.Should().BeOnOrAfter(before);
-	}
-
-	[Fact]
-	public async Task LogoutAsync_RevokesToken()
-	{
-		using var db = TestDbContextFactory.Create();
-		var sut = CreateSut(db);
-		await sut.RegisterAsync(Request("logout@test.com"), Ct);
-		var auth = await sut.LoginAsync(new LoginRequest("logout@test.com", "password123"), "127.0.0.1", Ct);
-
-		var result = await sut.LogoutAsync(auth!.Refresh.RawToken, Ct);
-
-		result.Should().BeTrue();
-		db.RefreshTokens.Single().RevokedAt.Should().NotBeNull();
-	}
-
-	[Fact]
-	public async Task LogoutAsync_AlreadyRevokedToken_ReturnsFalse()
-	{
-		using var db = TestDbContextFactory.Create();
-		var sut = CreateSut(db);
-		await sut.RegisterAsync(Request("revoked@test.com"), Ct);
-		var auth = await sut.LoginAsync(new LoginRequest("revoked@test.com", "password123"), "127.0.0.1", Ct);
-
-		await sut.LogoutAsync(auth!.Refresh.RawToken, Ct);
-		var result = await sut.LogoutAsync(auth.Refresh.RawToken, Ct);
-
-		result.Should().BeFalse();
 	}
 }

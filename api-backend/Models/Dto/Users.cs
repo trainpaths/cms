@@ -11,6 +11,7 @@ public record StaffUser(
 	bool IsSuperAdmin,
 	bool IsActive,
 	bool MustChangePassword,
+	bool TwoFactorEnabled,
 	DateTimeOffset CreatedAt,
 	DateTimeOffset? LastLoginAt);
 

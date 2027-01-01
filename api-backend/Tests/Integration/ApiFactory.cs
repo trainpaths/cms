@@ -1,4 +1,5 @@
 using api_backend;
+using api_backend.Services;
 using api_backend.Services.Backup;
 using api_backend.Services.Cms;
 using api_backend.Services.Email;
@@ -9,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 using Testcontainers.PostgreSql;
 
 namespace api_backend.Tests.Integration;
@@ -20,6 +22,15 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 		.WithUsername("testuser")
 		.WithPassword("testpass")
 		.Build();
+
+	/// <summary>The app's own role, as in compose (<see cref="DatabaseRole"/>): every test also shows it needs no superuser.</summary>
+	public string AppConnectionString => new NpgsqlConnectionStringBuilder(AdminConnectionString)
+	{
+		Username = "cms_app",
+		Password = "app's \"pass\"",
+	}.ConnectionString;
+
+	public string AdminConnectionString => _postgres.GetConnectionString();
 
 	/// <summary>Captures emails so tests can recover the verification / reset token.</summary>
 	public CollectingEmailSender EmailSender { get; } = new();
@@ -53,7 +64,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 			services.AddHttpContextAccessor();
 			services.AddSingleton<QueryCounter>();
 			services.AddDbContext<AppDbContext>((sp, options) => options
-				.UseNpgsql(_postgres.GetConnectionString())
+				.UseNpgsql(AppConnectionString)
 				.AddInterceptors(sp.GetRequiredService<QueryCounter>()));
 
 			services.RemoveAll<IEmailSender>();
@@ -73,7 +84,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 		{
 			config.AddInMemoryCollection(new Dictionary<string, string?>
 			{
-				["ConnectionStrings:Postgres"] = _postgres.GetConnectionString(),
+				["ConnectionStrings:Postgres"] = AppConnectionString,
 				["RateLimiting:PermitLimit"] = "100000",
 				["RateLimiting:WindowSeconds"] = "1",
 				["RateLimiting:General:PermitLimit"] = "100000",
@@ -93,6 +104,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 	public async ValueTask InitializeAsync()
 	{
 		await _postgres.StartAsync();
+		await DatabaseRole.EnsureAsync(AdminConnectionString, AppConnectionString);
 	}
 
 	public new async ValueTask DisposeAsync()

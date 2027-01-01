@@ -202,9 +202,7 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 			new StaffChangePasswordRequest("password1234", "my-own-password"));
 		change.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-		var login = await _client.PostAsJsonAsync(
-			$"{Base}/login", new LoginRequest(temporary.User.Email, "my-own-password"), Ct);
-		var own = (await login.Content.ReadFromJsonAsync<AuthResponse>(Ct))!;
+		var ((own, _), _) = await _client.EnrollAsync(temporary.User.Email, "my-own-password", Ct);
 		own.User.MustChangePassword.Should().BeFalse();
 		(await SendAsync(HttpMethod.Get, "/api/pages", own.AccessToken)).StatusCode.Should().Be(HttpStatusCode.OK);
 	}
@@ -265,7 +263,7 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 
 		var login = await _client.PostAsJsonAsync($"{Base}/login", new LoginRequest(email, "password1234"), Ct);
 		login.StatusCode.Should().Be(HttpStatusCode.OK);
-		var auth = await login.Content.ReadFromJsonAsync<AuthResponse>(Ct);
+		var auth = (await login.Content.ReadFromJsonAsync<StaffLoginResponse>(Ct))!.Session;
 		return (auth!, AuthCookies.RefreshTokenFrom(login)!);
 	}
 
@@ -279,6 +277,7 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 		var superAdminRole = await db.Roles.FirstAsync(r => r.Name == "super_admin", Ct);
 		var staff = new Staff
 		{
+			TotpConfirmedAt = DateTimeOffset.UtcNow,
 			Email = $"superadmin-{Guid.NewGuid()}@test.com",
 			PasswordHash = hasher.Hash("password1234"),
 			DisplayName = "Super Admin",
@@ -287,6 +286,6 @@ public class StaffAuthTests : IClassFixture<ApiFactory>
 		db.Staff.Add(staff);
 		await db.SaveChangesAsync(Ct);
 
-		return tokens.CreateAccessToken(staff.Id, staff.Email, "staff", ["super_admin"]).Token;
+		return tokens.CreateAccessToken(staff.Id, staff.Email, "staff", ["super_admin"], twoFactorAt: DateTimeOffset.UtcNow).Token;
 	}
 }

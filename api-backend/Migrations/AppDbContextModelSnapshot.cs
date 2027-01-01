@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228180928_ExternalPosts";
+    public override string LastMigrationId => "20270101225745_StaffSessionsEnded";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -100,6 +100,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<DateTimeOffset?>("TwoFactorAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<int>("UserType")
                     .HasColumnType("integer");
 
@@ -163,6 +166,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.Property<DateTimeOffset?>("CodesLockedUntil")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -174,6 +180,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
+
+                b.Property<int>("FailedCodes")
+                    .HasColumnType("integer");
+
+                b.Property<int>("FailedPasswords")
+                    .HasColumnType("integer");
 
                 b.Property<bool>("IsActive")
                     .HasColumnType("boolean");
@@ -192,6 +204,24 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<DateTimeOffset?>("PasswordLockedUntil")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("SessionsEndedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("TotpConfirmedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<long?>("TotpLastStep")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("TotpPendingSecret")
+                    .HasColumnType("text");
+
+                b.Property<string>("TotpSecret")
+                    .HasColumnType("text");
+
                 b.Property<DateTimeOffset?>("UpdatedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -203,6 +233,30 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OrganizationId");
 
                 b.ToTable("staff");
+            });
+
+        modelBuilder.Entity("api_backend.Models.Auth.StaffRecoveryCode", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CodeHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid>("StaffId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("UsedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("StaffId");
+
+                b.ToTable("staff_recovery_codes");
             });
 
         modelBuilder.Entity("api_backend.Models.Auth.StaffRole", b =>
@@ -785,6 +839,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Staff");
             });
 
+        modelBuilder.Entity("api_backend.Models.Auth.StaffRecoveryCode", b =>
+            {
+                b.HasOne("api_backend.Models.Auth.Staff", "Staff")
+                    .WithMany("RecoveryCodes")
+                    .HasForeignKey("StaffId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Staff");
+            });
+
         modelBuilder.Entity("api_backend.Models.Auth.StaffRole", b =>
             {
                 b.HasOne("api_backend.Models.Auth.Role", "Role")
@@ -933,6 +998,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("api_backend.Models.Auth.Staff", b =>
             {
+                b.Navigation("RecoveryCodes");
+
                 b.Navigation("RefreshTokens");
 
                 b.Navigation("StaffRoles");

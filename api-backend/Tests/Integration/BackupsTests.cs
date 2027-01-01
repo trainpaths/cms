@@ -322,14 +322,14 @@ internal static class BackupTestHelpers
 		using var scope = factory.Services.CreateScope();
 		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 		var hasher = scope.ServiceProvider.GetRequiredService<PasswordHashService>();
-		var staff = new Staff { Email = $"backup-{Guid.NewGuid()}@test.com", PasswordHash = hasher.Hash("password123") };
+		var staff = new Staff { TotpConfirmedAt = DateTimeOffset.UtcNow, Email = $"backup-{Guid.NewGuid()}@test.com", PasswordHash = hasher.Hash("password123") };
 		string[] roles = superAdmin ? ["super_admin"] : ["staff"];
 		// the SuperAdmin policy checks the role in the database too
 		staff.StaffRoles.Add(new StaffRole { Staff = staff, Role = await db.Roles.SingleAsync(r => r.Name == roles[0]) });
 		db.Staff.Add(staff);
 		await db.SaveChangesAsync();
 		var tokens = factory.Services.GetRequiredService<JwtTokenService>();
-		return tokens.CreateAccessToken(staff.Id, staff.Email, "staff", roles).Token;
+		return tokens.CreateAccessToken(staff.Id, staff.Email, "staff", roles, twoFactorAt: DateTimeOffset.UtcNow).Token;
 	}
 
 	public static BackupManifest Manifest(string lastMigration) =>

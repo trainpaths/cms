@@ -1,6 +1,7 @@
 using api_backend.Models.Auth.JWT;
 using api_backend.Models.Dto;
 using api_backend.Services;
+using api_backend.Services.Auth.TwoFactor;
 using api_backend.Services.Backup;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -34,6 +35,7 @@ public class BackupsController(BackupService backups) : ControllerBase
 		RunAsync(async () => Map(await backups.CreateAsync(BackupKind.Manual, ct), created: true));
 
 	[HttpGet("{name}")]
+	[RequireFreshCode]
 	[ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK, "application/gzip")]
 	public IActionResult Download(string name) =>
 		backups.PathOf(name) is { } path
@@ -41,6 +43,7 @@ public class BackupsController(BackupService backups) : ControllerBase
 			: NotFoundProblem();
 
 	[HttpDelete("{name}")]
+	[RequireFreshCode]
 	public IActionResult Delete(string name)
 	{
 		var result = backups.Delete(name);
@@ -49,6 +52,7 @@ public class BackupsController(BackupService backups) : ControllerBase
 
 	/// <summary>Adds an archive from elsewhere (stored as <c>upload-…</c>); restore it afterwards.</summary>
 	[HttpPost("upload")]
+	[RequireFreshCode]
 	[Consumes("multipart/form-data")]
 	[DisableRequestSizeLimit]
 	[RequestFormLimits(MultipartBodyLengthLimit = long.MaxValue)]
@@ -67,6 +71,7 @@ public class BackupsController(BackupService backups) : ControllerBase
 	/// <c>pre-restore</c> backup first; every session ends (sign in again).
 	/// </summary>
 	[HttpPost("{name}/restore")]
+	[RequireFreshCode]
 	public Task<ActionResult<RestoreResult>> Restore(string name, CancellationToken ct) =>
 		RunAsync<RestoreResult>(async () =>
 		{

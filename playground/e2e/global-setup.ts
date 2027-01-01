@@ -1,4 +1,6 @@
-import { chromium, type FullConfig } from '@playwright/test'
+import { chromium, request, type FullConfig } from '@playwright/test'
+import { staffCredentials } from './fixtures/staff.fixture'
+import { apiLogin } from './fixtures/two-factor'
 
 export default async function globalSetup(config: FullConfig) {
 	const baseURL = config.projects[0].use.baseURL || 'http://localhost:5173'
@@ -19,5 +21,12 @@ export default async function globalSetup(config: FullConfig) {
 		)
 	} finally {
 		await browser.close()
+	}
+
+	// the super admin's authenticator app, before the first spec logs in
+	if (staffCredentials.email && staffCredentials.password) {
+		const api = await request.newContext()
+		await apiLogin(api, staffCredentials.email, staffCredentials.password)
+		await api.dispose()
 	}
 }
