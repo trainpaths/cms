@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Alert, Badge, Button, Card, Loading, useConfirm, useToast } from '@trainpaths/nb-ui'
-import { deleteApiStaffById, getApiStaff, putApiStaffById } from '../../api/sdk.gen'
+import { deleteApiStaffById, deleteApiStaffById2Fa, getApiStaff, putApiStaffById } from '../../api/sdk.gen'
 import type { StaffUser } from '../../api/types.gen'
 import { errorMessage } from '../../api-error'
 import { useFormat } from '../../i18n'
@@ -85,9 +85,34 @@ async function remove(user: StaffUser) {
 	}
 }
 
+async function resetTwoFactor(user: StaffUser) {
+	const ok = await confirm({
+		title: t('admin.twoFactor.resetTitle', { name: nameOf(user) }),
+		message: t('admin.twoFactor.resetHint'),
+		confirmText: t('admin.twoFactor.reset'),
+		cancelText: t('common.cancel'),
+		danger: true,
+	})
+	if (!ok) return
+	error.value = null
+	try {
+		await deleteApiStaffById2Fa({ path: { id: user.id } })
+		await load()
+	} catch (err: unknown) {
+		error.value = errorMessage(err, t('admin.users.saveFailed'))
+	}
+}
+
 function actions(user: StaffUser): ActionItem[] {
 	// the API refuses these on the own account (no lock-out)
 	const own = isSelf(user) ? { disabled: true, title: t('admin.users.ownAccount') } : {}
+	const reset: ActionItem = {
+		label: t('admin.twoFactor.reset'),
+		icon: 'smartphone',
+		testId: 'user-reset-2fa',
+		onSelect: () => resetTwoFactor(user),
+		...own,
+	}
 	return [
 		{
 			label: t('common.edit'),
@@ -102,6 +127,7 @@ function actions(user: StaffUser): ActionItem[] {
 			onSelect: () => (dialog.value = { type: 'password', user }),
 			...own,
 		},
+		...(user.twoFactorEnabled ? [reset] : []),
 		user.isActive
 			? {
 					label: t('admin.users.block'),
@@ -196,6 +222,12 @@ function details(user: StaffUser): string[] {
 						size="sm"
 						color="warning"
 						>{{ $t('admin.users.temporaryPassword') }}</Badge
+					>
+					<Badge
+						v-if="!user.twoFactorEnabled"
+						size="sm"
+						color="warning"
+						>{{ $t('admin.twoFactor.missing') }}</Badge
 					>
 				</UserRow>
 			</ul>

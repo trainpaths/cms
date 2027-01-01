@@ -156,7 +156,7 @@ public class TranslationsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 	{
 		await using var scope = app.Services.CreateAsyncScope();
 		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-		var staff = new Staff { Email = $"tr-{Guid.NewGuid()}@test.com", PasswordHash = "x" };
+		var staff = new Staff { TotpConfirmedAt = DateTimeOffset.UtcNow, Email = $"tr-{Guid.NewGuid()}@test.com", PasswordHash = "x" };
 		db.Staff.Add(staff);
 		await db.SaveChangesAsync(Ct);
 		return app.Services.GetRequiredService<JwtTokenService>()

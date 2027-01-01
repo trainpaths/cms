@@ -6,6 +6,7 @@ using api_backend.Models.Auth.JWT;
 using api_backend.Services;
 using api_backend.Services.Auth;
 using api_backend.Services.Auth.JWT;
+using api_backend.Services.Auth.TwoFactor;
 using api_backend.Services.Backup;
 using api_backend.Services.Cms;
 using api_backend.Services.Email;
@@ -50,6 +51,15 @@ if (args.Contains(DatabaseRole.SetupSwitch))
 			?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured."));
 	Console.WriteLine("Database role ready.");
 	return 0;
+}
+
+if (args is [TwoFactorResetCommand.Switch, var resetEmail])
+{
+	var connection = new ConfigurationBuilder().AddEnvironmentVariables().Build().GetConnectionString("Postgres")
+		?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured.");
+	var found = await TwoFactorResetCommand.RunAsync(connection, resetEmail);
+	Console.WriteLine(found ? "Done: the next login sets two-factor login up again." : "No admin has this email address.");
+	return found ? 0 : 1;
 }
 
 var builder = WebApplication.CreateBuilder(args);
@@ -108,6 +118,19 @@ else if (knownPublicKeys.Contains(jwt.SigningKey) && !builder.Environment.IsDeve
 		"Jwt:SigningKey is a publicly known placeholder. Generate one with `openssl rand -base64 48`.");
 }
 
+// like the JWT key: required outside Development, validated at host start so test overrides apply
+builder.Services.AddOptions<TwoFactorOptions>()
+	.Bind(builder.Configuration.GetSection(TwoFactorOptions.SectionName))
+	.PostConfigure(o =>
+	{
+		if (o.Key.Length == 0 && (builder.Environment.IsDevelopment() || generatingOpenApi)) o.Key = devFallbackKey;
+	})
+	.Validate(o => o.Key.Length >= TwoFactorOptions.MinKeyLength,
+		"TwoFactor:Key must be set (>=32 chars, TWO_FACTOR_KEY in .env). Generate one with `openssl rand -hex 32` and keep it: with a new one every admin has to set up two-factor login again.")
+	.Validate(o => o.Key != devFallbackKey || builder.Environment.IsDevelopment() || generatingOpenApi,
+		"TwoFactor:Key is a publicly known placeholder.")
+	.ValidateOnStart();
+
 // JwtTokenService reads key via DI, needs fallback too
 if (builder.Environment.IsDevelopment() || generatingOpenApi)
 {
@@ -150,10 +173,11 @@ builder.Services.AddAuthorization(options =>
 		RequireStaff(p).RequireRole(StaffBootstrapper.SuperAdminRole)
 			.AddRequirements(new ActiveStaffRequirement(StaffBootstrapper.SuperAdminRole)));
 
-	// a temporary password opens nothing but the password change
+	// a temporary password opens nothing but its change, an account without 2FA nothing but the set-up
 	static AuthorizationPolicyBuilder RequireStaff(AuthorizationPolicyBuilder p) =>
 		p.RequireClaim(AuthClaims.UserType, AuthClaims.StaffUserType)
-		 .RequireAssertion(c => !c.User.HasClaim(claim => claim.Type == AuthClaims.PasswordChangeRequired));
+		 .RequireAssertion(c => !c.User.HasClaim(claim =>
+			 claim.Type is AuthClaims.PasswordChangeRequired or AuthClaims.TwoFactorSetupRequired));
 });
 
 // services
@@ -161,6 +185,8 @@ builder.Services.AddSingleton<PasswordHashService>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<RefreshTokenService>();
 builder.Services.AddScoped<CustomerAuthService>();
+builder.Services.AddSingleton<TwoFactorCrypto>();
+builder.Services.AddScoped<TwoFactorService>();
 builder.Services.AddScoped<StaffAuthService>();
 builder.Services.AddScoped<UserAdminService>();
 builder.Services.AddScoped<IAuthorizationHandler, ActiveStaffHandler>();

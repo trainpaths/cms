@@ -81,7 +81,7 @@ public class WriteConflictTests(ApiFactory factory) : IClassFixture<ApiFactory>
 	{
 		using var scope = factory.Services.CreateScope();
 		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-		var staff = new Staff { Email = $"race-{Guid.NewGuid()}@test.com", PasswordHash = "x" };
+		var staff = new Staff { TotpConfirmedAt = DateTimeOffset.UtcNow, Email = $"race-{Guid.NewGuid()}@test.com", PasswordHash = "x" };
 		db.Staff.Add(staff);
 		await db.SaveChangesAsync(Ct);
 		return factory.Services.GetRequiredService<JwtTokenService>()

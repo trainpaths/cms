@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace api_backend.Services.Auth;
 
 /// <summary>
-/// The staff account behind the token is still usable right now: not deleted, blocked or reset, and still holds
+/// The staff account behind the token is still usable right now: not deleted, blocked or reset (password or 2FA), and still holds
 /// <paramref name="Role"/> if one is given. Access tokens outlive such a change by up to 15 minutes, long enough to
 /// deface the site or create a new account. Costs a primary key lookup per request.
 /// </summary>
@@ -20,7 +20,7 @@ public class ActiveStaffHandler(AppDbContext db) : AuthorizationHandler<ActiveSt
 
 		var id = context.User.GetUserId();
 		var role = requirement.Role;
-		if (await db.Staff.AnyAsync(s => s.Id == id && s.IsActive && !s.MustChangePassword
+		if (await db.Staff.AnyAsync(s => s.Id == id && s.IsActive && !s.MustChangePassword && s.TotpConfirmedAt != null
 				&& (role == null || s.StaffRoles.Any(sr => sr.Role.Name == role))))
 			context.Succeed(requirement);
 	}

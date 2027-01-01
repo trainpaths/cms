@@ -4,6 +4,7 @@ import App from './App.vue'
 import router from './router'
 import { client } from './api/client.gen'
 import { setupInterceptors } from './interceptors'
+import { askForCode } from './lib/freshCode'
 import { useAuthStore } from './stores/auth'
 import { useInstanceStore } from './stores/instance'
 import {
@@ -57,6 +58,6 @@ export async function createAdmin(): Promise<void> {
 	])
 
 	app.use(router)
-	setupInterceptors(() => router.push({ name: 'admin-login' }))
+	setupInterceptors(() => router.push({ name: 'admin-login' }), askForCode)
 	app.mount('#app')
 }

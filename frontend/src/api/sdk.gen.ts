@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiBackupsByNameData, DeleteApiBackupsByNameResponses, DeleteApiCustomersByIdData, DeleteApiCustomersByIdResponses, DeleteApiMediaByIdData, DeleteApiMediaByIdResponses, DeleteApiMenusByIdData, DeleteApiMenusByIdResponses, DeleteApiNewsletterEmailsByIdData, DeleteApiNewsletterEmailsByIdResponses, DeleteApiNewsletterSubscribersByIdData, DeleteApiNewsletterSubscribersByIdResponses, DeleteApiPagesByIdData, DeleteApiPagesByIdResponses, DeleteApiStaffByIdData, DeleteApiStaffByIdResponses, GetApiAuthCustomerMeData, GetApiAuthCustomerMeResponses, GetApiAuthStaffMeData, GetApiAuthStaffMeResponses, GetApiBackupsByNameData, GetApiBackupsByNameResponses, GetApiBackupsData, GetApiBackupsResponses, GetApiBackupsSettingsData, GetApiBackupsSettingsResponses, GetApiCustomersData, GetApiCustomersResponses, GetApiMediaByIdData, GetApiMediaByIdResponses, GetApiMediaData, GetApiMediaResponses, GetApiMenusByIdData, GetApiMenusByIdResponses, GetApiMenusData, GetApiMenusResponses, GetApiNewsletterData, GetApiNewsletterResponses, GetApiNewsletterSubscribersData, GetApiNewsletterSubscribersExportData, GetApiNewsletterSubscribersExportResponses, GetApiNewsletterSubscribersResponses, GetApiPagesByIdData, GetApiPagesByIdResponses, GetApiPagesData, GetApiPagesResponses, GetApiPublicInstanceData, GetApiPublicInstanceResponses, GetApiPublicMediaByKeyData, GetApiPublicMediaByKeyErrors, GetApiPublicMediaByKeyResponses, GetApiPublicMenusByHandleData, GetApiPublicMenusByHandleResponses, GetApiPublicPagesBySlugData, GetApiPublicPagesBySlugResponses, GetApiPublicPostsData, GetApiPublicPostsResponses, GetApiPublicSiteConfigData, GetApiPublicSiteConfigResponses, GetApiPublicStateBySlugData, GetApiPublicStateBySlugResponses, GetApiPublicStateData, GetApiPublicStateResponses, GetApiSiteConfigData, GetApiSiteConfigResponses, GetApiStaffData, GetApiStaffResponses, GetApiTagsData, GetApiTagsResponses, PostApiAuthCustomerChangePasswordData, PostApiAuthCustomerChangePasswordResponses, PostApiAuthCustomerConfirmEmailData, PostApiAuthCustomerConfirmEmailResponses, PostApiAuthCustomerForgotPasswordData, PostApiAuthCustomerForgotPasswordResponses, PostApiAuthCustomerLoginData, PostApiAuthCustomerLoginResponses, PostApiAuthCustomerLogoutData, PostApiAuthCustomerLogoutResponses, PostApiAuthCustomerProfileData, PostApiAuthCustomerProfileResponses, PostApiAuthCustomerRefreshData, PostApiAuthCustomerRefreshResponses, PostApiAuthCustomerRegisterData, PostApiAuthCustomerRegisterResponses, PostApiAuthCustomerRequestVerificationData, PostApiAuthCustomerRequestVerificationResponses, PostApiAuthCustomerResetPasswordData, PostApiAuthCustomerResetPasswordResponses, PostApiAuthStaffChangePasswordData, PostApiAuthStaffChangePasswordResponses, PostApiAuthStaffLoginData, PostApiAuthStaffLoginResponses, PostApiAuthStaffLogoutData, PostApiAuthStaffLogoutResponses, PostApiAuthStaffProfileData, PostApiAuthStaffProfileResponses, PostApiAuthStaffRefreshData, PostApiAuthStaffRefreshResponses, PostApiAuthStaffRegisterData, PostApiAuthStaffRegisterResponses, PostApiBackupsByNameRestoreData, PostApiBackupsByNameRestoreResponses, PostApiBackupsData, PostApiBackupsResponses, PostApiBackupsUploadData, PostApiBackupsUploadResponses, PostApiMediaData, PostApiMediaResponses, PostApiMenusData, PostApiMenusResponses, PostApiNewsletterEmailsByIdTestData, PostApiNewsletterEmailsByIdTestResponses, PostApiNewsletterEmailsData, PostApiNewsletterEmailsResponses, PostApiPagesByIdDuplicateData, PostApiPagesByIdDuplicateResponses, PostApiPagesData, PostApiPagesImportData, PostApiPagesImportResponses, PostApiPagesResponses, PostApiPublicNewsletterConfirmData, PostApiPublicNewsletterConfirmResponses, PostApiPublicNewsletterSubscribeData, PostApiPublicNewsletterSubscribeResponses, PostApiPublicNewsletterUnsubscribeData, PostApiPublicNewsletterUnsubscribeResponses, PostApiStaffByIdPasswordData, PostApiStaffByIdPasswordResponses, PostApiTranslateData, PostApiTranslateResponses, PutApiBackupsSettingsData, PutApiBackupsSettingsResponses, PutApiCustomersByIdData, PutApiCustomersByIdResponses, PutApiMediaByIdData, PutApiMediaByIdResponses, PutApiMenusByIdData, PutApiMenusByIdResponses, PutApiNewsletterEmailsByIdData, PutApiNewsletterEmailsByIdResponses, PutApiNewsletterEmailsOrderData, PutApiNewsletterEmailsOrderResponses, PutApiNewsletterSettingsData, PutApiNewsletterSettingsResponses, PutApiPagesByIdData, PutApiPagesByIdResponses, PutApiSiteConfigData, PutApiSiteConfigResponses, PutApiStaffByIdData, PutApiStaffByIdResponses } from './types.gen';
+import type { DeleteApiBackupsByNameData, DeleteApiBackupsByNameResponses, DeleteApiCustomersByIdData, DeleteApiCustomersByIdResponses, DeleteApiMediaByIdData, DeleteApiMediaByIdResponses, DeleteApiMenusByIdData, DeleteApiMenusByIdResponses, DeleteApiNewsletterEmailsByIdData, DeleteApiNewsletterEmailsByIdResponses, DeleteApiNewsletterSubscribersByIdData, DeleteApiNewsletterSubscribersByIdResponses, DeleteApiPagesByIdData, DeleteApiPagesByIdResponses, DeleteApiStaffById2FaData, DeleteApiStaffById2FaResponses, DeleteApiStaffByIdData, DeleteApiStaffByIdResponses, GetApiAuthCustomerMeData, GetApiAuthCustomerMeResponses, GetApiAuthStaff2FaData, GetApiAuthStaff2FaResponses, GetApiAuthStaffMeData, GetApiAuthStaffMeResponses, GetApiBackupsByNameData, GetApiBackupsByNameResponses, GetApiBackupsData, GetApiBackupsResponses, GetApiBackupsSettingsData, GetApiBackupsSettingsResponses, GetApiCustomersData, GetApiCustomersResponses, GetApiMediaByIdData, GetApiMediaByIdResponses, GetApiMediaData, GetApiMediaResponses, GetApiMenusByIdData, GetApiMenusByIdResponses, GetApiMenusData, GetApiMenusResponses, GetApiNewsletterData, GetApiNewsletterResponses, GetApiNewsletterSubscribersData, GetApiNewsletterSubscribersExportData, GetApiNewsletterSubscribersExportResponses, GetApiNewsletterSubscribersResponses, GetApiPagesByIdData, GetApiPagesByIdResponses, GetApiPagesData, GetApiPagesResponses, GetApiPublicInstanceData, GetApiPublicInstanceResponses, GetApiPublicMediaByKeyData, GetApiPublicMediaByKeyErrors, GetApiPublicMediaByKeyResponses, GetApiPublicMenusByHandleData, GetApiPublicMenusByHandleResponses, GetApiPublicPagesBySlugData, GetApiPublicPagesBySlugResponses, GetApiPublicPostsData, GetApiPublicPostsResponses, GetApiPublicSiteConfigData, GetApiPublicSiteConfigResponses, GetApiPublicStateBySlugData, GetApiPublicStateBySlugResponses, GetApiPublicStateData, GetApiPublicStateResponses, GetApiSiteConfigData, GetApiSiteConfigResponses, GetApiStaffData, GetApiStaffResponses, GetApiTagsData, GetApiTagsResponses, PostApiAuthCustomerChangePasswordData, PostApiAuthCustomerChangePasswordResponses, PostApiAuthCustomerConfirmEmailData, PostApiAuthCustomerConfirmEmailResponses, PostApiAuthCustomerForgotPasswordData, PostApiAuthCustomerForgotPasswordResponses, PostApiAuthCustomerLoginData, PostApiAuthCustomerLoginResponses, PostApiAuthCustomerLogoutData, PostApiAuthCustomerLogoutResponses, PostApiAuthCustomerProfileData, PostApiAuthCustomerProfileResponses, PostApiAuthCustomerRefreshData, PostApiAuthCustomerRefreshResponses, PostApiAuthCustomerRegisterData, PostApiAuthCustomerRegisterResponses, PostApiAuthCustomerRequestVerificationData, PostApiAuthCustomerRequestVerificationResponses, PostApiAuthCustomerResetPasswordData, PostApiAuthCustomerResetPasswordResponses, PostApiAuthStaff2FaConfirmData, PostApiAuthStaff2FaConfirmResponses, PostApiAuthStaff2FaRecoveryCodesData, PostApiAuthStaff2FaRecoveryCodesResponses, PostApiAuthStaff2FaSetupData, PostApiAuthStaff2FaSetupResponses, PostApiAuthStaff2FaVerifyData, PostApiAuthStaff2FaVerifyResponses, PostApiAuthStaffChangePasswordData, PostApiAuthStaffChangePasswordResponses, PostApiAuthStaffLoginData, PostApiAuthStaffLoginResponses, PostApiAuthStaffLoginVerifyData, PostApiAuthStaffLoginVerifyResponses, PostApiAuthStaffLogoutData, PostApiAuthStaffLogoutResponses, PostApiAuthStaffProfileData, PostApiAuthStaffProfileResponses, PostApiAuthStaffRefreshData, PostApiAuthStaffRefreshResponses, PostApiAuthStaffRegisterData, PostApiAuthStaffRegisterResponses, PostApiBackupsByNameRestoreData, PostApiBackupsByNameRestoreResponses, PostApiBackupsData, PostApiBackupsResponses, PostApiBackupsUploadData, PostApiBackupsUploadResponses, PostApiMediaData, PostApiMediaResponses, PostApiMenusData, PostApiMenusResponses, PostApiNewsletterEmailsByIdTestData, PostApiNewsletterEmailsByIdTestResponses, PostApiNewsletterEmailsData, PostApiNewsletterEmailsResponses, PostApiPagesByIdDuplicateData, PostApiPagesByIdDuplicateResponses, PostApiPagesData, PostApiPagesImportData, PostApiPagesImportResponses, PostApiPagesResponses, PostApiPublicNewsletterConfirmData, PostApiPublicNewsletterConfirmResponses, PostApiPublicNewsletterSubscribeData, PostApiPublicNewsletterSubscribeResponses, PostApiPublicNewsletterUnsubscribeData, PostApiPublicNewsletterUnsubscribeResponses, PostApiStaffByIdPasswordData, PostApiStaffByIdPasswordResponses, PostApiTranslateData, PostApiTranslateResponses, PutApiBackupsSettingsData, PutApiBackupsSettingsResponses, PutApiCustomersByIdData, PutApiCustomersByIdResponses, PutApiMediaByIdData, PutApiMediaByIdResponses, PutApiMenusByIdData, PutApiMenusByIdResponses, PutApiNewsletterEmailsByIdData, PutApiNewsletterEmailsByIdResponses, PutApiNewsletterEmailsOrderData, PutApiNewsletterEmailsOrderResponses, PutApiNewsletterSettingsData, PutApiNewsletterSettingsResponses, PutApiPagesByIdData, PutApiPagesByIdResponses, PutApiSiteConfigData, PutApiSiteConfigResponses, PutApiStaffByIdData, PutApiStaffByIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -512,6 +512,54 @@ export const postApiAuthStaffLogin = <ThrowOnError extends boolean = true>(optio
     }
 });
 
+export const postApiAuthStaffLoginVerify = <ThrowOnError extends boolean = true>(options?: Options<PostApiAuthStaffLoginVerifyData, ThrowOnError>): RequestResult<PostApiAuthStaffLoginVerifyResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostApiAuthStaffLoginVerifyResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/auth/staff/login/verify',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const getApiAuthStaff2Fa = <ThrowOnError extends boolean = true>(options?: Options<GetApiAuthStaff2FaData, ThrowOnError>): RequestResult<GetApiAuthStaff2FaResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetApiAuthStaff2FaResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/auth/staff/2fa',
+    ...options
+});
+
+export const postApiAuthStaff2FaVerify = <ThrowOnError extends boolean = true>(options?: Options<PostApiAuthStaff2FaVerifyData, ThrowOnError>): RequestResult<PostApiAuthStaff2FaVerifyResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostApiAuthStaff2FaVerifyResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/auth/staff/2fa/verify',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postApiAuthStaff2FaSetup = <ThrowOnError extends boolean = true>(options?: Options<PostApiAuthStaff2FaSetupData, ThrowOnError>): RequestResult<PostApiAuthStaff2FaSetupResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostApiAuthStaff2FaSetupResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/auth/staff/2fa/setup',
+    ...options
+});
+
+export const postApiAuthStaff2FaConfirm = <ThrowOnError extends boolean = true>(options?: Options<PostApiAuthStaff2FaConfirmData, ThrowOnError>): RequestResult<PostApiAuthStaff2FaConfirmResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostApiAuthStaff2FaConfirmResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/auth/staff/2fa/confirm',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postApiAuthStaff2FaRecoveryCodes = <ThrowOnError extends boolean = true>(options?: Options<PostApiAuthStaff2FaRecoveryCodesData, ThrowOnError>): RequestResult<PostApiAuthStaff2FaRecoveryCodesResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostApiAuthStaff2FaRecoveryCodesResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/auth/staff/2fa/recovery-codes',
+    ...options
+});
+
 export const postApiAuthStaffRefresh = <ThrowOnError extends boolean = true>(options?: Options<PostApiAuthStaffRefreshData, ThrowOnError>): RequestResult<PostApiAuthStaffRefreshResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostApiAuthStaffRefreshResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/auth/staff/refresh',
@@ -580,6 +628,12 @@ export const postApiStaffByIdPassword = <ThrowOnError extends boolean = true>(op
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+export const deleteApiStaffById2Fa = <ThrowOnError extends boolean = true>(options: Options<DeleteApiStaffById2FaData, ThrowOnError>): RequestResult<DeleteApiStaffById2FaResponses, unknown, ThrowOnError> => (options.client ?? client).delete<DeleteApiStaffById2FaResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/staff/{id}/2fa',
+    ...options
 });
 
 export const getApiTags = <ThrowOnError extends boolean = true>(options?: Options<GetApiTagsData, ThrowOnError>): RequestResult<GetApiTagsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetApiTagsResponses, unknown, ThrowOnError>({

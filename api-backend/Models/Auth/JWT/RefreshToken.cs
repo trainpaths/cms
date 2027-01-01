@@ -29,6 +29,9 @@ public class RefreshToken
 	public DateTimeOffset ExpiresAt { get; set; }
 	public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
+	/// <summary>Staff: when this session last got a 2FA code; kept on rotation (<see cref="Services.Auth.TwoFactor.FreshCode"/>).</summary>
+	public DateTimeOffset? TwoFactorAt { get; set; }
+
 	public DateTimeOffset? RevokedAt { get; set; }
 	/// <summary>Id of the token that replaced this one (rotation chain).</summary>
 	public Guid? ReplacedByTokenId { get; set; }

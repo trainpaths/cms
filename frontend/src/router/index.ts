@@ -54,6 +54,13 @@ const router = createRouter({
 			component: () => import('../views/ChangePassword.vue'),
 			meta: staffOnly,
 		},
+		{
+			// full screen: also while the recovery codes are shown, already signed in
+			path: '/admin/two-factor',
+			name: 'two-factor',
+			component: () => import('../views/TwoFactorSetup.vue'),
+			meta: { ...staffOnly, hideNav: true },
+		},
 		// Block editor
 		{
 			path: '/admin/pages',
@@ -146,6 +153,16 @@ router.beforeEach(async (to) => {
 	// temporary password: the API refuses everything else until it is replaced
 	if (to.meta.requiresStaff && authStore.user?.mustChangePassword && to.name !== 'change-password') {
 		return { name: 'change-password' }
+	}
+
+	// no 2FA yet: the same, after the password
+	if (
+		to.meta.requiresStaff &&
+		authStore.user?.twoFactorSetupRequired &&
+		!authStore.user.mustChangePassword &&
+		to.name !== 'two-factor'
+	) {
+		return { name: 'two-factor' }
 	}
 
 	// a valid token, not just one: expired with the refresh unanswered, the dashboard would send them back here, forever

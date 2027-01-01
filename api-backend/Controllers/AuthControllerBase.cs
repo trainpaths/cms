@@ -19,9 +19,12 @@ public abstract class AuthControllerBase : ControllerBase
 
 	protected ActionResult<AuthResponse> StartSession(AuthResult result)
 	{
-		Response.Cookies.Append(RefreshCookieName, result.Refresh.RawToken, BuildCookieOptions(result.Refresh.ExpiresAt));
+		SetSessionCookie(result);
 		return Ok(result.Response);
 	}
+
+	protected void SetSessionCookie(AuthResult result) =>
+		Response.Cookies.Append(RefreshCookieName, result.Refresh.RawToken, BuildCookieOptions(result.Refresh.ExpiresAt));
 
 	protected void EndSession() => Response.Cookies.Delete(RefreshCookieName, BuildCookieOptions(expires: null));
 

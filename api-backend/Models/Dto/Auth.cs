@@ -4,7 +4,7 @@ namespace api_backend.Models.Dto;
 
 // Max lengths match the DB columns and cap PBKDF2 input.
 
-/// <summary>Shortest new passwords. Staff can change the whole site, and nothing locks an account after failed logins.</summary>
+/// <summary>Shortest new passwords. Staff can change the whole site.</summary>
 public static class PasswordMinLength
 {
 	public const int Customer = 8;
@@ -27,11 +27,15 @@ public record LoginRequest(
 	[Required, EmailAddress, MaxLength(256)] string Email,
 	[Required, MaxLength(128)] string Password);
 
-/// <summary>The refresh token is sent as an HttpOnly <c>refresh_token</c> cookie, not in the body.</summary>
+/// <summary>
+/// The refresh token is sent as an HttpOnly <c>refresh_token</c> cookie, not in the body.
+/// <paramref name="FreshCodeUntil"/> (staff): critical actions work without another 2FA code until then.
+/// </summary>
 public record AuthResponse(
 	string AccessToken,
 	DateTimeOffset AccessTokenExpiresAt,
-	UserInfo User);
+	UserInfo User,
+	DateTimeOffset? FreshCodeUntil = null);
 
 public record UserInfo(
 	Guid Id,
@@ -40,7 +44,8 @@ public record UserInfo(
 	string UserType,
 	string[] Roles,
 	string? OrganizationId,
-	bool MustChangePassword);
+	bool MustChangePassword,
+	bool TwoFactorSetupRequired);
 
 public record ChangePasswordRequest(
 	[Required, MaxLength(128)] string CurrentPassword,

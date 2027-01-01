@@ -442,7 +442,7 @@ public class PostsTests : IClassFixture<ApiFactory>
 		using var scope = _factory.Services.CreateScope();
 		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 		var hasher = scope.ServiceProvider.GetRequiredService<PasswordHashService>();
-		var staff = new Staff { Email = $"poster-{Guid.NewGuid()}@test.com", PasswordHash = hasher.Hash("password123") };
+		var staff = new Staff { TotpConfirmedAt = DateTimeOffset.UtcNow, Email = $"poster-{Guid.NewGuid()}@test.com", PasswordHash = hasher.Hash("password123") };
 		db.Staff.Add(staff);
 		await db.SaveChangesAsync(Ct);
 		var tokens = _factory.Services.GetRequiredService<JwtTokenService>();

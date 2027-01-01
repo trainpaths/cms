@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text;
 using api_backend.Models.Auth.JWT;
@@ -31,7 +32,9 @@ public class JwtTokenService
 		string userType,
 		IEnumerable<string> roles,
 		string? organizationId = null,
-		bool passwordChangeRequired = false)
+		bool passwordChangeRequired = false,
+		bool twoFactorSetupRequired = false,
+		DateTimeOffset? twoFactorAt = null)
 	{
 		var now = DateTime.UtcNow;
 		var expires = now.AddMinutes(_o.AccessTokenMinutes);
@@ -49,6 +52,10 @@ public class JwtTokenService
 
 		if (passwordChangeRequired)
 			claims.Add(new Claim(AuthClaims.PasswordChangeRequired, "true"));
+		if (twoFactorSetupRequired)
+			claims.Add(new Claim(AuthClaims.TwoFactorSetupRequired, "true"));
+		if (twoFactorAt is { } at)
+			claims.Add(new Claim(AuthClaims.TwoFactorAt, at.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)));
 
 		claims.AddRange(roles.Select(r => new Claim("role", r)));
 

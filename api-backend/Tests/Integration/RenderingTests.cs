@@ -129,7 +129,7 @@ public partial class RenderingTests(ApiFactory factory) : IClassFixture<ApiFacto
 
 		using var scope = app.Services.CreateScope();
 		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-		var staff = new Staff { Email = $"render-{Guid.NewGuid()}@test.com", PasswordHash = "x" };
+		var staff = new Staff { TotpConfirmedAt = DateTimeOffset.UtcNow, Email = $"render-{Guid.NewGuid()}@test.com", PasswordHash = "x" };
 		db.Staff.Add(staff);
 		await db.SaveChangesAsync(Ct);
 		var token = app.Services.GetRequiredService<JwtTokenService>()

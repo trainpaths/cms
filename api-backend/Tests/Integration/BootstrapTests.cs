@@ -27,7 +27,7 @@ public class BootstrapTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
 			var login = await client.PostAsJsonAsync("/api/auth/staff/login", new LoginRequest(email, password), Ct);
 			login.StatusCode.Should().Be(HttpStatusCode.OK);
-			(await login.Content.ReadFromJsonAsync<AuthResponse>(Ct))!.User.Roles.Should().Contain("super_admin");
+			(await login.Content.ReadFromJsonAsync<StaffLoginResponse>(Ct))!.Session!.User.Roles.Should().Contain("super_admin");
 		}
 
 		using var scope = factory.Services.CreateScope();
