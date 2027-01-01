@@ -361,10 +361,19 @@ and the time) or one of 10 recovery codes. Not email codes: staff must work with
 - **Fresh code**: `[RequireFreshCode]` refuses critical actions (backup download / upload / restore / delete, new admin, role change,
   someone's password or 2FA reset, new phone, new recovery codes) without a code from the last 10 minutes: 403 with
   `code: two_factor_required`, the admin asks and repeats the request. Kept as `refresh_tokens.TwoFactorAt` + the `2fa_at` claim.
+- **Ending all sessions** (new password, block, role change, 2FA set-up or reset, restore) also ends the access tokens: they would live
+  on for up to 15 minutes, with a fresh code in them. `Staff.SessionsEndedAt` against the token's `iat`, in the query of
+  `ActiveStaffRequirement`; 401, not 403, so another tab of the session that goes on refreshes. Logging in takes the row lock after
+  the password check for the same reason: a login under way must not outlive the set-up or a new password.
 - **Lockout** (`LoginLockout`): 5 wrong in a row → 1 min, doubling up to 15. Two counters: wrong *codes* lock for everyone
   (only someone with the password gets there), wrong *passwords* lock except for networks the account has sessions from.
-  Anybody can send wrong passwords, a plain lock would let a stranger keep the owner out. Open sessions are never affected.
-- **Lost phone**: recovery code, a super admin (`DELETE /api/staff/{id}/2fa`), or on the server `--reset-2fa <email>`.
+  Anybody can send wrong passwords, a plain lock would let a stranger keep the owner out. Limits: a stranger who keeps trying does
+  lock the owner out on a network without a session of the last days, and everybody right after a restore (sessions aren't in
+  backups). Open sessions go on, but a code lock also stops their critical actions. A code that was already used is refused
+  without counting.
+- **Lost phone**: recovery code, a super admin (`DELETE /api/staff/{id}/2fa`), or on the server `--reset-2fa <email>`. The password
+  stays and is enough until the set-up: somebody else may know it → new password first.
+- **Restore** brings the 2FA state of the backup back: from before 2FA everybody sets it up again, a phone replaced since works again.
 - A phishing page that passes a code on live still works; passkeys would stop that (not built).
 
 ## Slugs and the public route

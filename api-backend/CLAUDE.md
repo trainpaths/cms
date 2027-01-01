@@ -393,7 +393,8 @@ gated on confirmation — confirming only flips the flag.
 CustomerOnly  → user_type == "customer"
 StaffSession  → user_type == "staff" (also with a temporary password or without 2FA: only /me, /change-password, /2fa/setup, /2fa/confirm)
 StaffOnly     → user_type == "staff" AND no pwd_change / 2fa_setup claim AND the account in the
-                database is active with 2FA on (ActiveStaffRequirement: one query; blocked / deleted / reset → 403 at once)
+                database is active with 2FA on (ActiveStaffRequirement: one query; blocked / deleted / reset → 403 at once;
+                token older than Staff.SessionsEndedAt → 401, SessionEndedResultHandler)
 SuperAdmin    → StaffOnly AND role == "super_admin", role checked in the same query
 ```
 
