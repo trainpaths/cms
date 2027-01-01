@@ -114,6 +114,24 @@ public class TwoFactorTests(ApiFactory factory) : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
+	public async Task NewPassword_EndsAccessTokensToo()
+	{
+		var email = await CreateAsync();
+		var (session, _) = await _client.EnrollAsync(email, Password, Ct);
+		await Task.Delay(1100, Ct); // tokens carry whole seconds
+
+		(await _client.SendAsync(HttpMethod.Post, $"{Base}/change-password", session,
+			new StaffChangePasswordRequest(Password, "another-password"), Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+		// 401, not 403: the browser tries to refresh
+		(await Get("/api/pages", session)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+		(await _client.SendAsync(HttpMethod.Post, $"{Base}/2fa/recovery-codes", session, null, Ct))
+			.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+		(await _client.SendAsync(HttpMethod.Post, $"{Base}/register", session, new { email = "thief@test.com", password = Password }, Ct))
+			.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+	}
+
+	[Fact]
 	public async Task RecoveryCode_LogsInOnce_AlsoWhenUsedInParallel()
 	{
 		var email = await CreateAsync();

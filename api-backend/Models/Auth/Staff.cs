@@ -55,6 +55,9 @@ public class Staff : IAuthPrincipal
 	public int FailedPasswords { get; set; }
 	public DateTimeOffset? PasswordLockedUntil { get; set; }
 
+	/// <summary>When all sessions were ended last: access tokens from before are refused (<see cref="Services.Auth.ActiveStaffHandler"/>).</summary>
+	public DateTimeOffset? SessionsEndedAt { get; set; }
+
 	public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	public DateTimeOffset? UpdatedAt { get; set; }
 	public DateTimeOffset? LastLoginAt { get; set; }
@@ -62,4 +65,14 @@ public class Staff : IAuthPrincipal
 	public ICollection<StaffRole> StaffRoles { get; set; } = new List<StaffRole>();
 	public ICollection<StaffRecoveryCode> RecoveryCodes { get; set; } = new List<StaffRecoveryCode>();
 	public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
+
+	/// <summary>Back to "2FA still to set up", locks included. The recovery codes are rows of their own.</summary>
+	public void ClearTwoFactor()
+	{
+		TotpSecret = TotpPendingSecret = null;
+		TotpConfirmedAt = null;
+		TotpLastStep = null;
+		FailedCodes = FailedPasswords = 0;
+		CodesLockedUntil = PasswordLockedUntil = null;
+	}
 }

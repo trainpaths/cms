@@ -71,7 +71,11 @@ public class RefreshTokenService(AppDbContext db, JwtTokenService tokens, ILogge
 				.SetProperty(t => t.RevokedAt, now)
 				.SetProperty(t => t.ReplacedByTokenId, (Guid?)replacementId), ct);
 
-		return claimed == 1 ? new RefreshTokenRotation(userId, replacementId, existing.TwoFactorAt) : null;
+		if (claimed == 0) return null;
+
+		// read under the lock: a 2FA code may have been entered since `existing` was loaded
+		var twoFactorAt = await db.RefreshTokens.Where(t => t.Id == existing.Id).Select(t => t.TwoFactorAt).SingleAsync(ct);
+		return new RefreshTokenRotation(userId, replacementId, twoFactorAt);
 	}
 
 	public async Task<bool> RevokeAsync(string rawToken, UserType type, CancellationToken ct = default)
@@ -127,8 +131,12 @@ public class RefreshTokenService(AppDbContext db, JwtTokenService tokens, ILogge
 
 	public async Task<int> RevokeAllAsync(UserType type, Guid userId, CancellationToken ct = default)
 	{
-		if (type == UserType.Staff) await EndPendingLoginsAsync(userId, ct);
 		var now = DateTimeOffset.UtcNow;
+		if (type == UserType.Staff)
+		{
+			await EndPendingLoginsAsync(userId, ct);
+			await db.Staff.Where(s => s.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.SessionsEndedAt, now), ct);
+		}
 		var active = db.RefreshTokens.Where(t => t.RevokedAt == null && t.ExpiresAt > now);
 		active = type == UserType.Customer
 			? active.Where(t => t.CustomerId == userId)

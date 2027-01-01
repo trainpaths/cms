@@ -136,7 +136,8 @@ public class BackupRoundTripTests : IClassFixture<ApiFactory>
 			await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlRawAsync("""
 				ALTER TABLE media_assets DROP COLUMN "Width", DROP COLUMN "Height", DROP COLUMN "VariantWidths", DROP COLUMN "VariantsVersion";
 				ALTER TABLE staff DROP COLUMN "TotpSecret", DROP COLUMN "TotpPendingSecret", DROP COLUMN "TotpConfirmedAt", DROP COLUMN "TotpLastStep",
-					DROP COLUMN "FailedCodes", DROP COLUMN "CodesLockedUntil", DROP COLUMN "FailedPasswords", DROP COLUMN "PasswordLockedUntil";
+					DROP COLUMN "FailedCodes", DROP COLUMN "CodesLockedUntil", DROP COLUMN "FailedPasswords", DROP COLUMN "PasswordLockedUntil",
+					DROP COLUMN "SessionsEndedAt";
 				ALTER TABLE refresh_tokens DROP COLUMN "TwoFactorAt";
 				DROP TABLE staff_recovery_codes;
 				DROP TABLE newsletter_emails, newsletter_subscribers, newsletter_settings;
