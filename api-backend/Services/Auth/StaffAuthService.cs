@@ -46,25 +46,35 @@ public class StaffAuthService(
 	{
 		var email = NormalizeEmail(req.Email);
 		var now = DateTimeOffset.UtcNow;
-		var staff = await Users.FirstOrDefaultAsync(s => s.Email == email, ct);
-		if (staff is null || !staff.IsActive
-			|| staff.PasswordLockedUntil > now && !await IsKnownNetworkAsync(staff.Id, ip, ct))
+		var found = await Db.Staff.AsNoTracking().FirstOrDefaultAsync(s => s.Email == email, ct);
+		if (found is null || !found.IsActive
+			|| found.PasswordLockedUntil > now && !await IsKnownNetworkAsync(found.Id, ip, ct))
 		{
 			Hasher.VerifyDummy(req.Password);
 			return null;
 		}
-		if (!VerifyPassword(staff, req.Password))
+		var checkedHash = found.PasswordHash;
+		if (!VerifyPassword(found, req.Password))
 		{
-			await CountWrongPasswordAsync(staff, ct);
+			await CountWrongPasswordAsync(found.Id, ct);
 			return null;
 		}
+
+		// hashing takes a while: a password change or the 2FA set-up meanwhile has ended all sessions, this one must not
+		// slip through after it
+		await using var tx = await Db.Database.BeginTransactionAsync(ct);
+		var staff = await LockAsync(found.Id, ct);
+		if (staff is null || staff.PasswordHash != checkedHash) return null;
+		staff.PasswordHash = found.PasswordHash; // a new hash if the old one was outdated
 		staff.FailedPasswords = 0;
 		staff.PasswordLockedUntil = null;
 
 		if (!twoFactor.IsSetUp(staff))
 		{
 			staff.LastLoginAt = now;
-			return new StaffLogin(await IssueAsync(staff, ip, ct), null);
+			var session = await IssueAsync(staff, ip, ct);
+			await tx.CommitAsync(ct);
+			return new StaffLogin(session, null);
 		}
 
 		var challenge = SecureToken.Create();
@@ -76,6 +86,7 @@ public class StaffAuthService(
 			ExpiresAt = now + ChallengeLifetime,
 		});
 		await Db.SaveChangesAsync(ct);
+		await tx.CommitAsync(ct);
 		return new StaffLogin(null, challenge.RawToken);
 	}
 
@@ -177,11 +188,10 @@ public class StaffAuthService(
 		return await Users.FirstOrDefaultAsync(s => s.Id == staffId && s.IsActive, ct);
 	}
 
-	private async Task CountWrongPasswordAsync(Staff staff, CancellationToken ct)
+	private async Task CountWrongPasswordAsync(Guid staffId, CancellationToken ct)
 	{
 		await using var tx = await Db.Database.BeginTransactionAsync(ct);
-		await RefreshTokens.LockUserAsync(Type, staff.Id, ct);
-		await Db.Entry(staff).ReloadAsync(ct);
+		if (await LockAsync(staffId, ct) is not { } staff) return;
 		staff.FailedPasswords++;
 		staff.PasswordLockedUntil = LoginLockout.Until(staff.FailedPasswords, DateTimeOffset.UtcNow);
 		await Db.SaveChangesAsync(ct);
