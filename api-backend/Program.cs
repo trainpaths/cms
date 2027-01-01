@@ -53,8 +53,13 @@ if (args.Contains(DatabaseRole.SetupSwitch))
 	return 0;
 }
 
-if (args is [TwoFactorResetCommand.Switch, var resetEmail])
+if (args is [TwoFactorResetCommand.Switch, ..])
 {
+	if (args is not [_, var resetEmail])
+	{
+		Console.Error.WriteLine($"Usage: dotnet api-backend.dll {TwoFactorResetCommand.Switch} <email>");
+		return 2;
+	}
 	var connection = new ConfigurationBuilder().AddEnvironmentVariables().Build().GetConnectionString("Postgres")
 		?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured.");
 	var found = await TwoFactorResetCommand.RunAsync(connection, resetEmail);
@@ -349,6 +354,8 @@ var app = builder.Build();
 if (!generatingOpenApi)
 {
 	app.Services.GetRequiredService<CmsConfig>();
+	// ValidateOnStart comes later: without the key, stop before the database is migrated
+	_ = app.Services.GetRequiredService<IOptions<TwoFactorOptions>>().Value;
 	await DatabaseSetup.RunAsync(app.Services);
 	// an instance whose compose.yaml has no db-init yet: works, but a crafted backup could run programs in the database container
 	using var scope = app.Services.CreateScope();

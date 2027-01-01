@@ -79,7 +79,7 @@ public class StaffAuthController(StaffAuthService auth) : AuthControllerBase
 	[HttpPost("2fa/setup")]
 	public async Task<ActionResult<TwoFactorSetup>> SetUpTwoFactor(CancellationToken ct)
 	{
-		if (!User.HasFreshCode() && await auth.HasTwoFactorAsync(CurrentUserId, ct)) return FreshCode.Problem();
+		if (await ReplacesWithoutFreshCodeAsync(ct)) return FreshCode.Problem();
 		var result = await auth.BeginSetupAsync(CurrentUserId, RefreshCookie, ct);
 		return result.Error is null ? Ok(result.Value) : SessionProblem(result);
 	}
@@ -90,12 +90,16 @@ public class StaffAuthController(StaffAuthService auth) : AuthControllerBase
 	[EnableRateLimiting(RateLimitPolicies.Credentials)]
 	public async Task<ActionResult<TwoFactorEnabled>> ConfirmTwoFactor(TwoFactorCodeRequest req, CancellationToken ct)
 	{
-		if (!User.HasFreshCode() && await auth.HasTwoFactorAsync(CurrentUserId, ct)) return FreshCode.Problem();
+		if (await ReplacesWithoutFreshCodeAsync(ct)) return FreshCode.Problem();
 		var result = await auth.ConfirmSetupAsync(CurrentUserId, RefreshCookie, req.Code, ClientIp, ct);
 		if (result.Error is not null) return SessionProblem(result);
 		SetSessionCookie(result.Value.Session);
 		return Ok(new TwoFactorEnabled(result.Value.Session.Response, result.Value.RecoveryCodes));
 	}
+
+	// swapping a working second factor is a critical action, the first set-up isn't
+	private async Task<bool> ReplacesWithoutFreshCodeAsync(CancellationToken ct) =>
+		!User.HasFreshCode() && await auth.HasTwoFactorAsync(CurrentUserId, ct);
 
 	/// <summary>Ten new recovery codes; the old ones stop working.</summary>
 	[Authorize(Policy = AuthPolicies.StaffOnly)]
