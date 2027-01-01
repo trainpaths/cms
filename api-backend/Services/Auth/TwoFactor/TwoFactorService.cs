@@ -86,7 +86,11 @@ public class TwoFactorService(
 		var now = DateTimeOffset.UtcNow;
 		if (staff.CodesLockedUntil > now) return Locked(staff.CodesLockedUntil.Value, now);
 
-		if (await MatchesAsync(staff, Normalize(code), now, ct))
+		code = Normalize(code);
+		// two logins within 30 s: the app still shows the same code. No wrong guess, so it doesn't count as one
+		if (IsUsed(staff, code, now)) return "This code was already used. Wait for the next one.";
+
+		if (await MatchesAsync(staff, code, now, ct))
 		{
 			staff.FailedCodes = 0;
 			staff.CodesLockedUntil = null;
@@ -104,6 +108,10 @@ public class TwoFactorService(
 
 	public static string Locked(DateTimeOffset until, DateTimeOffset now) =>
 		$"Too many wrong codes. Try again in {Math.Ceiling((until - now).TotalMinutes)} min.";
+
+	private bool IsUsed(Staff staff, string code, DateTimeOffset now) =>
+		crypto.Unprotect(staff.Id, staff.TotpSecret) is { } secret
+		&& Totp.Match(secret, code, now, null) is not null && Totp.Match(secret, code, now, staff.TotpLastStep) is null;
 
 	private async Task<bool> MatchesAsync(Staff staff, string code, DateTimeOffset now, CancellationToken ct)
 	{

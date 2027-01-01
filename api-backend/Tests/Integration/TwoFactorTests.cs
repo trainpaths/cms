@@ -75,7 +75,9 @@ public class TwoFactorTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
 		(await _client.CodeAsync(first.Challenge!, code, Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 		var (second, _) = await _client.PasswordAsync(email, Password, Ct);
-		(await _client.CodeAsync(second.Challenge!, code, Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest, "the code was used");
+		// what the app still shows: refused, but no wrong guess
+		(await Detail(await _client.CodeAsync(second.Challenge!, code, Ct))).Should().Contain("already used");
+		await ChangeAsync(email, s => s.FailedCodes.Should().Be(0));
 	}
 
 	/// <summary>The password is checked before the account is locked: whatever ends the sessions in between must win.</summary>
