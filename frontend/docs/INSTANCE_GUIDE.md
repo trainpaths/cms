@@ -546,7 +546,9 @@ Order, for both this and the database role below:
 5. Afterwards every admin logs in and sets 2FA up, super admins first.
 
 Back to the old version: old images and old `compose.yaml` together. The migrated database keeps working with them;
-the password alone is enough again, and backups made by the new version can't be restored there.
+the password alone is enough again. Keep the backup from before the upgrade: it is the only one the old version can restore.
+It refuses every later one, also those it makes itself after going back (the database keeps the new migrations). Restoring
+the one from before loses what changed since; from then on its new backups work again.
 
 **Own database role for the api** (since the release with `db-init`): add `DB_APP_PASSWORD` to `.env` (`openssl rand -hex 32`) and the
 `db-init` service to `compose.yaml` (see Running and deploying → Database roles). Existing data stays, the next
