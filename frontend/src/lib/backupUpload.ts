@@ -10,16 +10,30 @@ import { useAuthStore } from '../stores/auth'
 export async function uploadBackup(file: File, onProgress: (fraction: number) => void): Promise<BackupInfo> {
 	const auth = useAuthStore()
 	if (!(await auth.ensureSession())) throw new ApiError('Session expired, log in again.', 401)
-	// ask first (the API refuses it only after the whole file was sent); a margin for the time the upload starts in
-	if (auth.freshCodeUntil < Date.now() + 30_000 && !(await askForCode())) throw codeRequired()
+	await ensureFreshCode()
 	try {
-		return await send(file, onProgress)
+		return await sendInSession(file, onProgress)
 	} catch (err) {
-		// the sessions were ended in another tab (new phone): this one goes on with a new token
-		if (err instanceof ApiError && err.status === 401 && (await auth.refreshAuth())) return send(file, onProgress)
 		// the clocks differ: the API says the code is too old
 		if (!(err instanceof ApiError && err.message === FRESH_CODE_PROBLEM)) throw err
 		if (!(await askForCode())) throw codeRequired()
+		return sendInSession(file, onProgress)
+	}
+}
+
+/** Asks first (the API refuses it only after the whole file was sent); a margin for the time the upload starts in. */
+async function ensureFreshCode() {
+	if (useAuthStore().freshCodeUntil < Date.now() + 30_000 && !(await askForCode())) throw codeRequired()
+}
+
+/** The sessions were ended in another tab (new phone): goes on once with a new token. */
+async function sendInSession(file: File, onProgress: (fraction: number) => void): Promise<BackupInfo> {
+	try {
+		return await send(file, onProgress)
+	} catch (err) {
+		if (!(err instanceof ApiError && err.status === 401 && (await useAuthStore().refreshAuth()))) throw err
+		// long upload: new session's code may be too old by now
+		await ensureFreshCode()
 		return send(file, onProgress)
 	}
 }
