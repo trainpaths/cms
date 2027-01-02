@@ -116,6 +116,51 @@ public class TwoFactorTests(ApiFactory factory) : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
+	public async Task Reset_ThatOverlapsTheSetUp_RemovesIt()
+	{
+		var (super, _) = await _client.EnrollAsync(await CreateAsync(), Password, Ct);
+		var id = await IdAsync(await CreateAsync("staff"));
+		await using var scope = factory.Services.CreateAsyncScope();
+		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+		await using var tx = await db.Database.BeginTransactionAsync(Ct);
+		var staff = await db.Staff.SingleAsync(s => s.Id == id, Ct);
+		staff.TotpSecret = scope.ServiceProvider.GetRequiredService<TwoFactorCrypto>().Protect(id, new byte[Totp.SecretBytes]);
+		staff.TotpConfirmedAt = DateTimeOffset.UtcNow;
+		await db.SaveChangesAsync(Ct); // holds the row lock
+
+		var reset = _client.SendAsync(HttpMethod.Delete, $"/api/staff/{id}/2fa", super, null, Ct);
+		await WaitForLockAsync();
+		await tx.CommitAsync(Ct);
+
+		(await reset).StatusCode.Should().Be(HttpStatusCode.OK);
+		await db.Entry(staff).ReloadAsync(Ct);
+		staff.Should().BeEquivalentTo(new { TotpSecret = (string?)null, TotpConfirmedAt = (DateTimeOffset?)null });
+	}
+
+	[Fact]
+	public async Task ChangePassword_ThatOverlapsAReset_LosesToIt()
+	{
+		var email = await CreateAsync();
+		var (session, _) = await _client.EnrollAsync(email, Password, Ct);
+		await using var scope = factory.Services.CreateAsyncScope();
+		var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+		await using var tx = await db.Database.BeginTransactionAsync(Ct);
+		var staff = await db.Staff.SingleAsync(s => s.Email == email, Ct);
+		var temporary = scope.ServiceProvider.GetRequiredService<PasswordHashService>().Hash("temporary-password");
+		staff.PasswordHash = temporary;
+		await db.SaveChangesAsync(Ct); // holds the row lock
+
+		var change = _client.SendAsync(HttpMethod.Post, $"{Base}/change-password", session,
+			new StaffChangePasswordRequest(Password, "another-password"), Ct);
+		await WaitForLockAsync();
+		await tx.CommitAsync(Ct);
+
+		(await change).IsSuccessStatusCode.Should().BeFalse();
+		await db.Entry(staff).ReloadAsync(Ct);
+		staff.PasswordHash.Should().Be(temporary);
+	}
+
+	[Fact]
 	public async Task NewPassword_EndsAccessTokensToo()
 	{
 		var email = await CreateAsync();

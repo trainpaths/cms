@@ -78,13 +78,23 @@ public abstract class PrincipalAuthService<TUser>(
 	{
 		var user = await Db.Set<TUser>().FirstOrDefaultAsync(u => u.Id == userId, ct);
 		if (user is null || !user.IsActive) return false;
-		if (!Hasher.Verify(user.PasswordHash, currentPassword)) return false;
+		var checkedHash = user.PasswordHash;
+		if (!Hasher.Verify(checkedHash, currentPassword)) return false;
+		var newHash = Hasher.Hash(newPassword);
 
-		user.PasswordHash = Hasher.Hash(newPassword);
+		// hashing takes a while: a password reset meanwhile must win over the holder of the old one
+		await using var tx = await Db.Database.BeginTransactionAsync(ct);
+		await RefreshTokens.LockUserAsync(Type, userId, ct);
+		await Db.Entry(user).ReloadAsync(ct); // detached = deleted
+		if (Db.Entry(user).State == EntityState.Detached || !user.IsActive || user.PasswordHash != checkedHash) return false;
+
+		user.PasswordHash = newHash;
 		user.UpdatedAt = DateTimeOffset.UtcNow;
 		OnPasswordChanged(user);
 
-		await RefreshTokens.SaveAndRevokeAllAsync(Type, userId, ct);
+		await Db.SaveChangesAsync(ct);
+		await RefreshTokens.RevokeAllAsync(Type, userId, ct);
+		await tx.CommitAsync(ct);
 		return true;
 	}
 

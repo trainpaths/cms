@@ -134,8 +134,9 @@ public class RefreshTokenService(AppDbContext db, JwtTokenService tokens, ILogge
 		var now = DateTimeOffset.UtcNow;
 		if (type == UserType.Staff)
 		{
-			await EndPendingLoginsAsync(userId, ct);
+			// staff row first, like every other path: the other order can deadlock with a login under way
 			await db.Staff.Where(s => s.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.SessionsEndedAt, now), ct);
+			await EndPendingLoginsAsync(userId, ct);
 		}
 		var active = db.RefreshTokens.Where(t => t.RevokedAt == null && t.ExpiresAt > now);
 		active = type == UserType.Customer

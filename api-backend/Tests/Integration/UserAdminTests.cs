@@ -124,6 +124,7 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 		var blocked = await CreateStaffAsync("super_admin");
 		var demoted = await CreateStaffAsync("super_admin");
 		var refresh = await LoginAsync(blocked.Email);
+		await Task.Delay(1100, Ct); // tokens carry whole seconds
 
 		await UpdateStaffAsync(super, blocked.Id, new { isActive = false });
 		await UpdateStaffAsync(super, demoted.Id, new { isSuperAdmin = false });
@@ -136,7 +137,8 @@ public class UserAdminTests(ApiFactory factory) : IClassFixture<ApiFactory>
 				.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 		}
 		(await SendAsync(HttpMethod.Get, CustomerBase, blocked.Token)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-		(await SendAsync(HttpMethod.Get, CustomerBase, demoted.Token)).StatusCode.Should().Be(HttpStatusCode.OK);
+		(await SendAsync(HttpMethod.Get, CustomerBase, demoted.Token))
+			.StatusCode.Should().Be(HttpStatusCode.Unauthorized, "still an admin, but the session has ended");
 
 		(await _client.PostWithRefreshCookieAsync("/api/auth/staff/refresh", refresh, Ct))
 			.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
