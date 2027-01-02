@@ -382,7 +382,8 @@ gated on confirmation — confirming only flips the flag.
   (Secure unless Development; `Auth:SecureCookie` overrides). Never in response bodies.
 - Rotation is atomic (conditional `ExecuteUpdate`); reusing a rotated token more than 30 s later
   revokes all of the user's sessions (`RefreshTokenService`). Rotation + new token are one transaction that locks the
-  user's row, so ending the sessions (`SaveAndRevokeAllAsync`: password change/reset) also catches a refresh under way.
+  user's row, so ending the sessions (`SaveAndRevokeAllAsync`: password reset; `ChangePasswordAsync`: lock, reload, then
+  `RevokeAllAsync`) also catches a refresh under way.
 - Signing key: `Jwt:SigningKey` config (≥32 chars outside Development; known placeholder keys rejected)
 - Login for unknown emails runs a dummy PBKDF2 verify (no timing enumeration); outdated hashes are
   rehashed on login.
