@@ -156,6 +156,8 @@ async function handleUpload(event: Event) {
 		toast({ message: t('admin.backups.uploaded', { name: info.name }), type: 'success' })
 	} catch (err: unknown) {
 		error.value = errorMessage(err, t('admin.backups.uploadFailed'))
+		// session refused: no interceptor here (XHR) that goes to the login
+		if (!auth.authType) await router.push({ name: 'admin-login' })
 	} finally {
 		uploadProgress.value = null
 	}
