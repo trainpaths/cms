@@ -137,6 +137,9 @@ public class TwoFactorService(
 	public async Task ResetAsync(Staff staff, CancellationToken ct)
 	{
 		await using var tx = await db.Database.BeginTransactionAsync(ct);
+		// again under the lock: a set-up confirmed since it was read must not survive
+		await refreshTokens.LockUserAsync(UserType.Staff, staff.Id, ct);
+		await db.Entry(staff).ReloadAsync(ct);
 		staff.ClearTwoFactor();
 		staff.UpdatedAt = DateTimeOffset.UtcNow;
 		await db.SaveChangesAsync(ct);
